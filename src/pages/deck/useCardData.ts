@@ -1,8 +1,11 @@
 /**
  * 配信しているカードデータ（public/CardDatas）の読み込み。
  *
- * 3ファイルに分かれているのは更新の都合（scripts/refresh-card-data.mjs が6時間おきに
+ * 3ファイルに分かれているのは更新の都合（scripts/refresh-card-data.mjs が1日5回
  * まとめて作る）。読む側では計算モジュールが期待する2つのテーブルに詰め替える。
+ *
+ * ★ events には、ゲームで表示は始まったがまだ開始していない回（12:00〜15:00 など）も入る（2026-11-30 から）。
+ *   「開催中か」「既定で選ぶ回か」は startAt と今の時刻で決めること（deckInputs.defaultEventId）。
  * 詰め替えの正解は power.real.test.ts 35–43行と同じ。
  *
  * 作法は useRankingMusics.ts に揃えている:
@@ -72,7 +75,7 @@ export interface CardData {
   skills: SkillRow[];
   bonusTables: BonusTables;
   powerTables: PowerTables;
-  /** データの生成時刻(ms)。画面に「いつ時点のデータか」を出すため。 */
+  /** データの中身が最後に変わった取り込みの時刻(ms)。中身が同じ回は前回の値のまま（scripts/lib/cardDataOutput.mjs）。 */
   generatedAt: number | null;
 }
 

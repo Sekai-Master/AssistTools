@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { auditLeaks, derive, isPublished, slimCard, withoutDangling } from "./deriveCardData.mjs";
+import {
+  MAX_DISPLAY_LEAD_MS,
+  auditLeaks,
+  derive,
+  eventPublishAt,
+  isEventPublished,
+  isPublished,
+  publishedIds,
+  slimCard,
+  withoutDangling,
+} from "./deriveCardData.mjs";
 
 const NOW = Date.UTC(2026, 7, 1); // 2026-08-01
 const 過去 = NOW - 86_400_000;
@@ -268,5 +278,169 @@ describe("withoutDangling", () => {
   it("許可されていない参照を落とす", () => {
     const rows = [{ cardId: 1 }, { cardId: 2 }];
     expect(withoutDangling(rows, "cardId", new Set([1]))).toEqual([{ cardId: 1 }]);
+  });
+});
+
+/**
+ * イベントの公開はゲームの表示の開始（eventOnlyComponentDisplayStartAt）で切る（2026-11-30 Nori 決定）。
+ *
+ * ゲームでは、ガチャが開く 12:00 の時点でイベントの編成画面にボーナスキャラ・ボーナスタイプ・
+ * 特定メンバーの加算が出る（開始の 15:00 より前。Nori がゲームの画面で確認）。
+ * カードは今までどおり releaseAt で切るので、15:00 公開の報酬カードとその行は 15:00 まで出ない。
+ *
+ * ★ id・日時はすべて架空（実在の回・カードを書かない）。
+ */
+describe("イベントの公開はゲームの表示の開始で切る", () => {
+  const H = 3_600_000;
+  /** 架空の開催日（2030-01-15）の日本時間 h:m */
+  const jst = (h, m = 0) => Date.UTC(2030, 0, 15, h - 9, m);
+
+  const ev = (id, displayAt, startAt, extra = {}) => ({
+    id,
+    name: `架空イベント${id}`,
+    eventType: "marathon",
+    unit: "none",
+    assetbundleName: `event_fake_${id}`,
+    ...(displayAt === undefined ? {} : { eventOnlyComponentDisplayStartAt: displayAt }),
+    startAt,
+    aggregateAt: startAt + 150 * H,
+    ...extra,
+  });
+
+  const day = () => ({
+    ...src(),
+    cards: [
+      card(1, 過去),
+      card(701, jst(12), { prefix: "架空ガチャカード" }), // ガチャのカード（12:00 公開）
+      card(702, jst(15), { prefix: "架空報酬カード" }), // 報酬のカード（15:00 公開）
+    ],
+    events: [
+      { id: 10, name: "開催中", eventType: "marathon", unit: "none", startAt: 過去, aggregateAt: jst(11) },
+      ev(501, jst(12), jst(15)),
+      // ワールドリンク（12:00 表示・20:00 開始）。総合力の上限もイベント行に乗る。
+      ev(502, jst(12), jst(20), { eventType: "world_bloom" }),
+    ],
+    eventCards: [
+      { cardId: 1, eventId: 10, bonusRate: 30, leaderBonusRate: 0 },
+      { cardId: 701, eventId: 501, bonusRate: 20, leaderBonusRate: 0 },
+      { cardId: 702, eventId: 501, bonusRate: 20, leaderBonusRate: 0 },
+      { cardId: 1, eventId: 501, bonusRate: 10, leaderBonusRate: 0 },
+    ],
+    eventDeckBonuses: [
+      { eventId: 10, gameCharacterUnitId: 1, bonusRate: 25 },
+      { eventId: 501, gameCharacterUnitId: 3, cardAttr: "cool", bonusRate: 50 },
+      { eventId: 502, gameCharacterUnitId: 4, bonusRate: 25 },
+    ],
+    eventCardBonusLimits: [{ eventId: 501, memberCountLimit: 4 }],
+    eventTotalPowerLimits: [{ eventId: 502, upperTotalPower: 300_000 }],
+  });
+
+  const ids = (rows, f = "id") => rows.map((r) => r[f]).sort((a, b) => a - b);
+  const allowedOf = (s, now) => publishedIds(s, now);
+
+  it("11:59 では 12:00 表示・15:00 開始の回も、その子の行も、12:00 のカードも1つも残らない", () => {
+    const out = derive(day(), jst(11, 59));
+    expect(ids(out.events)).toEqual([10]);
+    expect(ids(out.cards)).toEqual([1]);
+    expect(out.deckBonuses.every((b) => b.eventId === 10)).toBe(true);
+    expect(out.cardBonuses.every((b) => b.eventId === 10)).toBe(true);
+    expect(out.bonusLimits).toEqual([]);
+    expect(出力に含まれない(out, "架空イベント501")).toBe(true);
+    expect(出力に含まれない(out, "event_fake_501")).toBe(true);
+    expect(出力に含まれない(out, "架空ガチャカード")).toBe(true);
+  });
+
+  it("12:30 では回・12:00 公開のカード・ボーナスの行が残り、15:00 公開のカードとその行は残らない", () => {
+    const now = jst(12, 30);
+    const out = derive(day(), now);
+    expect(ids(out.events)).toEqual([10, 501, 502]);
+    // 開始の時刻は本当の開始（15:00）のまま出す。「開催中か」は読む側が startAt で決める
+    expect(out.events.find((e) => e.id === 501)).toMatchObject({ startAt: jst(15) });
+    expect(ids(out.cards)).toEqual([1, 701]);
+    expect(out.deckBonuses.filter((b) => b.eventId === 501)).toEqual([
+      { eventId: 501, unitCharacterId: 3, attr: "cool", rate: 50 },
+    ]);
+    expect(out.bonusLimits).toEqual([{ eventId: 501, memberCountLimit: 4 }]);
+    expect(out.cardBonuses.filter((b) => b.eventId === 501).map((b) => b.cardId).sort()).toEqual([1, 701]);
+    expect(out.cardBonuses.some((b) => b.cardId === 702)).toBe(false);
+    expect(出力に含まれない(out, "架空報酬カード")).toBe(true);
+    expect(出力に含まれない(out, "res702")).toBe(true);
+    // ワールドリンクは 12:00 の表示から上限つきで出る（20:00 開始を待たない）
+    expect(out.events.find((e) => e.id === 502)).toMatchObject({ powerLimit: 300_000, startAt: jst(20) });
+    expect(auditLeaks(out, allowedOf(day(), now), now)).toEqual([]);
+  });
+
+  it("15:00 では報酬のカードとその行も出る", () => {
+    const out = derive(day(), jst(15));
+    expect(ids(out.cards)).toEqual([1, 701, 702]);
+    expect(out.cardBonuses.some((b) => b.cardId === 702 && b.eventId === 501)).toBe(true);
+  });
+
+  /** 表示の欄が使えない回は、今までどおり startAt で切る（遅れる方に倒す） */
+  describe("表示の欄が無い・おかしい回は startAt の規則", () => {
+    const cases = [
+      ["欄が無い", undefined],
+      ["null", null],
+      ["数値でない（文字列）", "2030-01-15 12:00"],
+      ["数値でない（NaN）", Number.NaN],
+      ["startAt より後", jst(16)],
+      ["startAt より何日も前（3日と5時間）", jst(15) - 77 * H],
+    ];
+    for (const [label, displayAt] of cases) {
+      it(label, () => {
+        const s = { ...day(), events: [ev(503, displayAt, jst(15))] };
+        expect(eventPublishAt(s.events[0])).toBe(jst(15));
+        expect(derive(s, jst(12, 30)).events).toEqual([]);
+        expect(derive(s, jst(14, 59)).events).toEqual([]);
+        expect(ids(derive(s, jst(15)).events)).toEqual([503]);
+      });
+    }
+  });
+
+  it("表示から開始までの差は MAX_DISPLAY_LEAD_MS（12時間）まで。1ミリ秒でも超えたら startAt", () => {
+    expect(MAX_DISPLAY_LEAD_MS).toBe(12 * H);
+    expect(eventPublishAt(ev(504, jst(20) - 12 * H, jst(20)))).toBe(jst(20) - 12 * H);
+    expect(eventPublishAt(ev(504, jst(20) - 12 * H - 1, jst(20)))).toBe(jst(20));
+    // 表示と開始が同時の回（チアフルカーニバルなど）
+    expect(eventPublishAt(ev(504, jst(21), jst(21)))).toBe(jst(21));
+  });
+
+  it("表示の時刻の1ミリ秒前でも出さない（先読みの猶予を入れない）", () => {
+    expect(isEventPublished(ev(505, jst(12), jst(15)), jst(12) - 1)).toBe(false);
+    expect(isEventPublished(ev(505, jst(12), jst(15)), jst(12))).toBe(true);
+  });
+
+  it("カードとガチャ側の判定は変えない（カードに表示の欄が付いていても releaseAt で切る）", () => {
+    expect(isPublished({ releaseAt: jst(15), eventOnlyComponentDisplayStartAt: jst(12) }, jst(12, 30))).toBe(false);
+  });
+
+  describe("最終検算（auditLeaks）", () => {
+    it("表示がまだ始まっていない回が出力に紛れ込んだら止める", () => {
+      const now = jst(11, 59);
+      const out = derive(day(), now);
+      out.events.push({ id: 501, name: "架空イベント501", startAt: jst(15), aggregateAt: jst(15) + 150 * H });
+      const problems = auditLeaks(out, allowedOf(day(), now), now);
+      expect(problems).toHaveLength(1);
+      expect(problems[0]).toContain("id=501");
+    });
+
+    it("表示が何日も前から始まる回を、開始より前に出していたら止める", () => {
+      const s = { ...day(), events: [ev(506, jst(15) - 77 * H, jst(15))] };
+      const now = jst(15) - 24 * H;
+      const out = derive(s, now);
+      expect(out.events).toEqual([]);
+      out.events.push({ id: 506, name: "架空イベント506", startAt: jst(15), aggregateAt: jst(15) + 150 * H });
+      expect(auditLeaks(out, allowedOf(s, now), now)).toHaveLength(2);
+    });
+
+    it("許可の一覧が何であっても、開始まで12時間より先の回は止める（表示の欄の扱いを誤ったときの網）", () => {
+      const now = jst(4);
+      const out = derive(day(), jst(15));
+      // 許可の一覧を出力から作る（＝規則を通していない）と、表示の欄の扱いの誤りは素通りする。時刻の網で捕まえる
+      const fromOut = { cardIds: new Set(out.cards.map((c) => c.id)), eventIds: new Set(out.events.map((e) => e.id)) };
+      const problems = auditLeaks(out, fromOut, now);
+      expect(problems.some((p) => p.includes("id=502"))).toBe(true);
+      expect(problems.some((p) => p.includes("id=501"))).toBe(false);
+    });
   });
 });
