@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { upsertEvents } from '../src/db.ts'
-import { ANALYSIS_WORKFLOW, SCHEDULE_WORKFLOW, analysisSlotStart, dispatchWorkflow, runAnalysisDispatch, runScheduleDispatch } from '../src/dispatch.ts'
+import { kvGet, upsertEvents } from '../src/db.ts'
+import {
+  ANALYSIS_WORKFLOW,
+  CARD_MIDDAY_SLOT_JST,
+  CARD_REFRESH_SLOTS_UTC,
+  CARD_REFRESH_WORKFLOW,
+  SCHEDULE_WORKFLOW,
+  analysisSlotStart,
+  cardRefreshSlotStart,
+  dispatchWorkflow,
+  runAnalysisDispatch,
+  runCardRefreshDispatch,
+  runScheduleDispatch,
+  slotStartIn,
+} from '../src/dispatch.ts'
 import type { Env } from '../src/env.ts'
 import type { EventMeta } from '../src/model.ts'
 import { createD1 } from './d1shim.ts'
@@ -150,6 +163,84 @@ describe('日程の取り込みを起動する（runScheduleDispatch）', () => 
     const env = envOf(null)
     const net = fetcherOf()
     expect(await runScheduleDispatch(env, HOURLY, net.f)).toEqual({ status: 'skip', reason: 'GITHUB_DISPATCH_TOKEN が無い' })
+    expect(net.calls).toHaveLength(0)
+  })
+})
+
+/** 架空の日（2030-01-15）の日本時間 h:m:s */
+const jst = (h: number, m = 0, s = 0) => Date.UTC(2030, 0, 15, h - 9, m, s)
+
+describe('時間帯の始まり（slotStartIn）', () => {
+  it('UTC の日付をまたぐ時間帯も拾う（23:55 からの15分は、翌日の 0:05 でも前日の 23:55 を返す）', () => {
+    const slots = [[23, 55]] as const
+    expect(slotStartIn(Date.UTC(2030, 0, 16, 0, 5), slots, 15 * M)).toBe(Date.UTC(2030, 0, 15, 23, 55))
+    expect(slotStartIn(Date.UTC(2030, 0, 16, 0, 10), slots, 15 * M)).toBeNull()
+  })
+})
+
+describe('カード・イベントの取り込みの起動の時間帯（cardRefreshSlotStart）', () => {
+  it('0:05・12:05・15:05・20:05・21:05（日本時間）から15分のうちだけ、その時間帯の始まりを返す', () => {
+    for (const [h, m] of [
+      [0, 5],
+      [12, 5],
+      [15, 5],
+      [20, 5],
+      [21, 5],
+    ]) {
+      expect(cardRefreshSlotStart(jst(h, m))).toBe(jst(h, m))
+      expect(cardRefreshSlotStart(jst(h, m + 14, 59))).toBe(jst(h, m))
+      expect(cardRefreshSlotStart(jst(h, m) - 1000)).toBeNull()
+      expect(cardRefreshSlotStart(jst(h, m + 15))).toBeNull()
+    }
+    // 12:00 ちょうど（ガチャの開始の瞬間）はまだ起動しない。先読みしない
+    expect(cardRefreshSlotStart(jst(12))).toBeNull()
+    expect(cardRefreshSlotStart(jst(9, 5))).toBeNull()
+  })
+
+  it('昼の時刻は1つの定数（CARD_MIDDAY_SLOT_JST）から作る', () => {
+    expect(CARD_MIDDAY_SLOT_JST).toEqual([12, 5])
+    const [h, m] = CARD_MIDDAY_SLOT_JST
+    expect(CARD_REFRESH_SLOTS_UTC).toContainEqual([(h + 15) % 24, m])
+  })
+})
+
+describe('カード・イベントの取り込みを起動する（runCardRefreshDispatch）', () => {
+  it('時間帯の最初の見回りで1回だけ refresh-card-data.yml を起動し、同じ時間帯の次の見回りでは起動しない', async () => {
+    const env = envOf()
+    const net = fetcherOf()
+    expect(await runCardRefreshDispatch(env, jst(12, 5, 20), net.f)).toEqual({ status: 'dispatched', workflow: CARD_REFRESH_WORKFLOW })
+    expect(await runCardRefreshDispatch(env, jst(12, 10, 20), net.f)).toEqual({ status: 'idle' })
+    expect(net.calls).toHaveLength(1)
+    expect(net.calls[0].url).toBe('https://api.github.com/repos/Sekai-Master/AssistTools/actions/workflows/refresh-card-data.yml/dispatches')
+    expect(net.calls[0].body).toEqual({ ref: 'main' })
+    // 次の時間帯（15:05）ではまた起動する
+    expect(await runCardRefreshDispatch(env, jst(15, 5, 20), net.f)).toEqual({ status: 'dispatched', workflow: CARD_REFRESH_WORKFLOW })
+    expect(net.calls).toHaveLength(2)
+  })
+
+  it('起動に失敗したら残さず、同じ時間帯の次の見回りでもう一度起動する', async () => {
+    const env = envOf()
+    expect(await runCardRefreshDispatch(env, jst(0, 5, 20), fetcherOf(502, 'bad gateway').f)).toEqual({
+      status: 'skip',
+      reason: 'refresh-card-data.yml の起動が 502（bad gateway）',
+    })
+    const net = fetcherOf()
+    expect(await runCardRefreshDispatch(env, jst(0, 10, 20), net.f)).toEqual({ status: 'dispatched', workflow: CARD_REFRESH_WORKFLOW })
+  })
+
+  it('起動の時刻は解析ジョブとは別の kv（dispatch:cards）に残す', async () => {
+    const env = envOf()
+    await runCardRefreshDispatch(env, jst(20, 5, 20), fetcherOf().f)
+    expect(await kvGet(env.DB, 'dispatch:cards')).toBe(String(jst(20, 5, 20)))
+    expect(await kvGet(env.DB, 'dispatch:analysis')).toBeNull()
+  })
+
+  it('時間帯の外は何もしない（D1 も読まない）。鍵が無ければ起動しない', async () => {
+    const noDb = { ...envOf(), DB: new Proxy({} as D1Database, { get: () => { throw new Error('D1 を読んだ') } }) }
+    const net = fetcherOf()
+    expect(await runCardRefreshDispatch(noDb, jst(13, 0, 20), net.f)).toEqual({ status: 'idle' })
+    expect(await runCardRefreshDispatch(noDb, jst(12, 0, 20), net.f)).toEqual({ status: 'idle' })
+    expect(await runCardRefreshDispatch(envOf(null), jst(15, 5, 20), net.f)).toEqual({ status: 'skip', reason: 'GITHUB_DISPATCH_TOKEN が無い' })
     expect(net.calls).toHaveLength(0)
   })
 })

@@ -18,7 +18,13 @@ jobs:
   check:
     runs-on: ubuntu-latest
     # データ更新が失敗した回にまでデプロイを走らせない。
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    # ★ データ更新が何もコミットしなかった回（main がその実行の始まりから動いていない）もデプロイしない（2026-11-30）。
+    #   workflow_run の github.sha は「いまの main の先頭」、head_sha は「データ更新が走り始めたときの main」。
+    #   同じなら中身は前回のデプロイと同じ。これが無いと、カードの取り込みを1日5回起動した分だけ同じ中身のデプロイが増える
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_sha != github.sha)
     steps:
       - uses: actions/checkout@v4
 

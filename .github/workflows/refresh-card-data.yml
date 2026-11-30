@@ -8,28 +8,46 @@
 #   未公開カードのアセットは要求もしない（要求ログ自体が痕跡になるため）。
 #
 # ★ 頻度の理由: 解禁前のカードは「ビルド時刻」で切っている（先読みの猶予を入れない）。
-#   1日1回だと 15:00 解禁のカードが翌朝まで出ないので、6時間おきにして遅れを詰める。
-#   **早く出るくらいなら遅れる方を選ぶ**という原則は変えない。
+#   遅れは起動の時刻で詰める。**早く出るくらいなら遅れる方を選ぶ**という原則は変えない。
+#   - 主に Worker（workers/border/src/dispatch.ts）が毎日 0:05・12:05・15:05・20:05・21:05（日本時間）に
+#     workflow_dispatch で起動する（2026-11-30）。0:00 誕生日のカード／12:00 ガチャのカードとイベントの表示の開始／
+#     15:00 マラソンの開始と報酬のカード／20:00 周年のワールドリンク／21:00 チアフルカーニバル
+#   - 下の schedule は予備（Worker の鍵が切れたとき用）。GitHub の遅れで、実際は1日2回ほどしか走らない
+#     （2026-10-31〜11-30 の 66 回。日本時間の 15〜18 時台と 4〜8 時台）
+#   - イベントはゲームで表示が始まる時刻で切る（deriveCardData.mjs の eventPublishAt。2026-11-30 Nori 決定）
+#
+# ★ 中身が前回と同じ回はコミットしない（generatedAt も前回のまま。scripts/lib/cardDataOutput.mjs）。
+#   main が動かなければ CI（ci.yml）もデプロイしないので、起動の回数を増やしても Pages のデプロイは増えない。
+#   新しい画像だけ取れた回（前の回で取得元に無かったサムネイルなど）は、それだけでコミットする。
 #
 # ★ マスタ configs.json の event_item_reduction（アナライザーのイベントバッジの除数）も
-#   public/CardDatas/badgeConfig.json に写す。メンテナンスで変わる値なので、6時間おきのこちらに乗せた。
+#   public/CardDatas/badgeConfig.json に写す。メンテナンスで変わる値なので、こちらに乗せた。
 #   取れない・壊れた値の回はファイルを書き換えない（最後に取れた値が残る。カードの更新は止めない）。
 name: Refresh card data
 
 on:
   schedule:
-    # 6時間おき（3:23 / 9:23 / 15:23 / 21:23 JST）。毎時の始まりは GitHub が混んで遅れるので分をずらす（2026-10-13）
+    # 予備。6時間おき（3:23 / 9:23 / 15:23 / 21:23 JST）。毎時の始まりは GitHub が混んで遅れるので分をずらす（2026-10-13）
     - cron: "23 */6 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# ★ Worker の起動と予備の schedule が重なっても1本ずつ走らせる（同じ generatedAt の行を両方が書き換えて push がぶつからないように）。
+#   後の回は前の回のコミットを取り込んでから比べる（下の checkout の ref: main）ので、中身が同じならコミットしない
+concurrency:
+  group: refresh-card-data
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 起動した時点の SHA ではなく、走り始めた時点の main の先頭を取る（待っているあいだに前の回が push していることがある）
+          ref: main
 
       - uses: actions/setup-node@v4
         with:
@@ -45,15 +63,18 @@ jobs:
       - name: Refresh
         run: npm run data:refresh-cards
 
+      # ★ git diff は新しいファイル（初めて取れた画像）を見ないので status で見る。
+      #   JSON の中身が変わらない回でも、前の回で取れなかったサムネイルが取れたらコミットする
       - name: Detect changes
         id: diff
         run: |
-          if git diff --quiet -- public/CardDatas/; then
+          if [ -z "$(git status --porcelain -- public/CardDatas/)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "カードデータに差分なし"
+            echo "カードデータに差分なし（コミットしない）"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat -- public/CardDatas/
+            # head で切ると、画像が多い回に git が SIGPIPE で落ちて pipefail で赤くなる。awk は最後まで読む
+            git status --short -- public/CardDatas/ | awk 'NR <= 50'
           fi
 
       # ★★ ここが門番。未公開データの遮断のテストを含む。赤ければ main に入れない。
