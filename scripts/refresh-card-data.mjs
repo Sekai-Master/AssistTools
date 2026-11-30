@@ -15,7 +15,8 @@ import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import sharp from "sharp";
 import { pickEventItemReduction } from "./lib/badgeConfig.mjs";
-import { auditLeaks, derive } from "./lib/deriveCardData.mjs";
+import { settleGeneratedAt } from "./lib/cardDataOutput.mjs";
+import { auditLeaks, derive, publishedIds } from "./lib/deriveCardData.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(__dirname, "../public/CardDatas");
@@ -294,10 +295,8 @@ async function main() {
   console.log(`未公開として落としたもの: カード ${dropped.cards}枚 / イベント ${dropped.events}件`);
 
   // 最終検算。ここで引っかかったら書き出さない。
-  const problems = auditLeaks(out, {
-    cardIds: new Set(out.cards.map((c) => c.id)),
-    eventIds: new Set(out.events.map((e) => e.id)),
-  });
+  // ★ 出してよい id は生のマスタから規則で作る（出力から作ると、出力に紛れ込んだものを素通しする）。
+  const problems = auditLeaks(out, publishedIds(src, now), now);
   if (problems.length) {
     console.error("未公開データの痕跡が残っています。書き出しを中止します:");
     for (const p of problems) console.error("  - " + p);
@@ -350,12 +349,27 @@ async function main() {
       gates: out.gates,
     },
   };
-  for (const [name, data] of Object.entries(files)) {
-    const json = JSON.stringify(data);
-    fs.writeFileSync(path.join(OUT_DIR, name), json);
-    console.log(
-      `  ${name.padEnd(14)} ${kb(json.length).padStart(8)}  (brotli ${kb(zlib.brotliCompressSync(json).length)})`
-    );
+  // ★ 中身が前回と同じなら generatedAt も前回のまま（ファイルを書き換えない）。差分が出なければ
+  //   ワークフローはコミットせず、Pages のデプロイも走らない（lib/cardDataOutput.mjs）。
+  const previous = Object.fromEntries(
+    Object.keys(files).map((name) => {
+      try {
+        return [name, fs.readFileSync(path.join(OUT_DIR, name), "utf8")];
+      } catch {
+        return [name, null];
+      }
+    })
+  );
+  const { texts, changed } = settleGeneratedAt(files, previous);
+  if (changed) {
+    for (const [name, json] of Object.entries(texts)) {
+      fs.writeFileSync(path.join(OUT_DIR, name), json);
+      console.log(
+        `  ${name.padEnd(14)} ${kb(json.length).padStart(8)}  (brotli ${kb(zlib.brotliCompressSync(json).length)})`
+      );
+    }
+  } else {
+    console.log("  中身は前回と同じ。generatedAt も前回のまま（JSON は書き換えない）");
   }
   await refreshBadgeConfig();
   // ★ 画像は JSON を書き出したあと（＝未公開データの検算を通したあと）に取りに行く。

@@ -67,7 +67,7 @@ export function SiteFooter() {
             v{__APP_VERSION__}
           </Link>
           {dataDate && (
-            <span title="カード・イベントデータを最後に取り込んだ日（日本時間）">
+            <span title="カード・イベントデータの中身が最後に変わった日（日本時間）">
               データ更新 {dataDate}
             </span>
           )}

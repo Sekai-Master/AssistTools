@@ -26,7 +26,7 @@
 - テスト `npm test`（実測: 45ファイル・620件 全パス）、ビルド `npm run build`（tsc -b + vite build。実測パス）。
 - **`npm run lint` は eslint.config.js が無く動かない。既知の状態で、直すのはこのタスクの範囲外。**
 - CI（`.github/workflows/ci.yml`）は npm test → npm run build。lint はコメントアウト済み。
-- データ更新は `.github/workflows/refresh-card-data.yml` が6時間おきに `scripts/refresh-card-data.mjs` を回して `public/CardDatas/` を再生成（main で稼働中）。
+- データ更新は `.github/workflows/refresh-card-data.yml` が `scripts/refresh-card-data.mjs` を回して `public/CardDatas/` を再生成（main で稼働中。2026-11-30 から Worker が1日5回起動。時刻は docs/deck-builder.md の「取り込みの時刻」）。
 
 ### 配信データ（実際に開いて確認した形）
 

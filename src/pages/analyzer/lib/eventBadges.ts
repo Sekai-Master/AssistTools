@@ -19,7 +19,7 @@ import { MEMORY_A_10X, MEMORY_B_10X, MEMORY_C_10X } from "./constants";
  *
  * ## 値の流れ
  *
- *   configs.json → scripts/refresh-card-data.mjs（6時間おき）→ public/CardDatas/badgeConfig.json
+ *   configs.json → scripts/refresh-card-data.mjs（Worker が1日5回起動）→ public/CardDatas/badgeConfig.json
  *   → vite.config.ts の define（ビルド時）→ parseEventItemReduction → EVENT_ITEM_REDUCTION
  *
  * データ更新のコミットは CI（ci.yml の workflow_run）がビルドしてデプロイするので、値が変われば

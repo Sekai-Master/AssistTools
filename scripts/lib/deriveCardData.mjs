@@ -13,13 +13,15 @@
  *      「持っているが UI で出さない」は遮断にならない。出力に存在させない
  *   2. **早く出るくらいなら遅れる方を選ぶ。** ビルド時刻で切り、先読みの猶予を
  *      一切入れない（「あと1時間で解禁だから」は禁止）。遅れはビルド頻度で詰める
+ *      （Worker が 0:05・12:05・15:05・20:05・21:05 に取り込みを起動する。workers/border/src/dispatch.ts）。
+ *      イベントだけは「ゲームで表示が始まる時刻」で切る（eventPublishAt。2026-11-30 Nori 決定）
  *   3. **存在を示唆する経路も塞ぐ。** カード本体を消しても、ボーナス表に
  *      cardId が残っていれば「まだ見ぬカードがある」と分かる。未公開エンティティを
  *      参照する行は、参照元のテーブルからも消す
  * ═══════════════════════════════════════════════════════════════
  */
 
-/** 公開日を持つ項目。どれか1つでも未来なら未公開として扱う。 */
+/** 公開日を持つ項目。どれか1つでも未来なら未公開として扱う（イベントは startAt の代わりに eventPublishAt を見る。isEventPublished）。 */
 const RELEASE_FIELDS = ["releaseAt", "startAt", "publishedAt", "archivePublishedAt"];
 
 /**
@@ -41,6 +43,53 @@ export function isPublished(row, nowMs) {
 /** 公開済みだけを残す。 */
 export function published(rows, nowMs) {
   return (rows ?? []).filter((r) => isPublished(r, nowMs));
+}
+
+/**
+ * イベントの表示の開始から開始（startAt）までの差の上限。これより前から表示が始まる回は startAt で切る。
+ *
+ * 上流の events.json（2026-11-30 時点で開始済みの全227件）の startAt − 表示の開始は、
+ * 0時間 61件・3時間 146件・5時間 1件・8時間 17件と、77時間 1件・125時間 1件。
+ * 0〜8時間は「開始日の 12:00（ガチャの開始）か開始と同時に表示が始まる」形で、
+ * 77・125時間はどちらも周年のワールドリンクで、何日も前から表示が始まっている（ゲームの画面では確かめていない）。
+ * 12時間はその間の切れ目で、21:00 開始の回が 12:00 表示で来ても（9時間）通る。
+ */
+export const MAX_DISPLAY_LEAD_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * イベントを公開してよい時刻。**ゲームでイベントの表示が始まる時刻**（eventOnlyComponentDisplayStartAt）。
+ *
+ * 2026-11-30 Nori 決定: ゲームでは、ガチャが開く 12:00 の時点でイベントの編成画面に
+ * ボーナスキャラ・ボーナスタイプ・特定メンバーの加算が出ている（開始の 15:00 より前。Nori がゲームの画面で確認）。
+ * ゲームが見せているものは公式が公開した情報なので、開始（startAt）まで待たない。
+ *
+ * ★ 次のときは startAt に戻す（遅れる方に倒す）:
+ *   表示の欄が無い・有限の数値でない／startAt より後／startAt より MAX_DISPLAY_LEAD_MS を超えて前。
+ * ★ イベントの表だけに使う。カード（releaseAt）・その他の表は isPublished のまま。
+ */
+export function eventPublishAt(e) {
+  const start = e?.startAt;
+  const display = e?.eventOnlyComponentDisplayStartAt;
+  if (typeof start !== "number" || !Number.isFinite(start)) return start;
+  if (typeof display !== "number" || !Number.isFinite(display)) return start;
+  if (display > start || start - display > MAX_DISPLAY_LEAD_MS) return start;
+  return display;
+}
+
+/** イベントがこの時点で公開済みか。startAt の代わりに eventPublishAt を見る（ほかの日付欄は isPublished と同じ）。 */
+export function isEventPublished(e, nowMs) {
+  return isPublished({ ...e, startAt: eventPublishAt(e) }, nowMs);
+}
+
+/**
+ * 出してよいカードとイベントの id。**生のマスタから規則で作る**（最終検算 auditLeaks に渡す）。
+ * 出力から作ると「出力に入っているものは出してよい」になり、検算が絞り込みの誤りを見逃す。
+ */
+export function publishedIds(src, nowMs) {
+  return {
+    cardIds: new Set(published(src.cards, nowMs).map((c) => c.id)),
+    eventIds: new Set((src.events ?? []).filter((e) => isEventPublished(e, nowMs)).map((e) => e.id)),
+  };
 }
 
 /**
@@ -211,7 +260,9 @@ export function derive(src, nowMs) {
   const slimCards = cards.map(slimCard);
   const skillIds = usedSkillIds(slimCards);
 
-  const events = published(src.events, nowMs);
+  // ★ イベントだけはゲームの表示の開始で切る（eventPublishAt）。子の行（eventCards など）は
+  //   下でカードとイベントの両方が公開済みの行だけ残すので、15:00 公開のカードの行は 15:00 まで出ない。
+  const events = (src.events ?? []).filter((e) => isEventPublished(e, nowMs));
   const eventIds = new Set(events.map((e) => e.id));
 
   /**
@@ -270,6 +321,8 @@ export function derive(src, nowMs) {
       name: e.name,
       type: e.eventType,
       unit: e.unit,
+      // ★ 本当の開始の時刻のまま出す。表示の開始〜開始のあいだは「まだ始まっていない回」が入るので、
+      //   「開催中か」「既定の回か」は読む側が実行時に startAt で決める（deckInputs.defaultEventId・powerLimit.activeLimit）
       startAt: e.startAt,
       aggregateAt: e.aggregateAt,
       // 上限が無いイベントでは欄ごと落とす（「上限0」と読み違えられないように）。
@@ -389,9 +442,12 @@ export function derive(src, nowMs) {
  * 個々のフィルタが正しくても、テーブルを1つ足したときに通し忘れる。
  * 「出してよい ID の集合」に無い ID が出力のどこかに現れたら、そこで止める。
  *
+ * @param allowed 出してよい id。**publishedIds(src, nowMs) で生のマスタから作ったものを渡す**
+ * @param nowMs ビルド時刻。渡すと、開始まで MAX_DISPLAY_LEAD_MS より先の回が出力にあれば止める
+ *   （allowed の作り方や表示の欄の扱いを誤っても、何日も先の回は出さない網）
  * @returns 問題のある箇所（空なら安全）
  */
-export function auditLeaks(out, allowed) {
+export function auditLeaks(out, allowed, nowMs) {
   const problems = [];
   const check = (rows, field, set, where) => {
     for (const r of rows ?? []) {
@@ -407,6 +463,14 @@ export function auditLeaks(out, allowed) {
   check(out.cards, "id", allowed.cardIds, "cards");
   check(out.events, "id", allowed.eventIds, "events");
   check(out.episodes, "cardId", allowed.cardIds, "episodes");
+  // ★ 表示の開始〜開始のあいだの回は出してよいが、開始まで12時間より先の回は表示の欄が何であっても出さない。
+  if (typeof nowMs === "number") {
+    for (const e of out.events ?? []) {
+      if (typeof e.startAt === "number" && e.startAt - nowMs > MAX_DISPLAY_LEAD_MS) {
+        problems.push(`events: id=${e.id} は開始まで12時間より先（表示の開始の扱いを確かめる）`);
+      }
+    }
+  }
   // ★ スキルは日付欄を持たないので、公開済みカードが使っているもの（特訓後スキルを含む）
   //   だけであることをここで確かめる。未公開カード専用の新スキルは説明文だけで内容が漏れる。
   const used = usedSkillIds(out.cards);

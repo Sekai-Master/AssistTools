@@ -47,6 +47,8 @@ function isRow(v: unknown): v is PowerLimitEvent {
  *
  * ★ 判定は「開始済みかつ集計前」。ランキング集計が終われば走る意味が無いので
  *   aggregateAt を終端に使う（編成ビルダーの defaultEventId と同じ考え方）。
+ * ★ 配信データには、ゲームで表示が始まった開始前の回も入る（ワールドリンクなら 12:00〜20:00。2026-11-30 から）。
+ *   その回は latestLimit（下見）には出るが、ここでは startAt まで開催中にしない。
  */
 export function activeLimit(events: PowerLimitEvent[], now: number): PowerLimitEvent | null {
   const live = events.filter((e) => e.startAt <= now && e.aggregateAt >= now);

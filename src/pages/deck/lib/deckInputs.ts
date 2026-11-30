@@ -165,9 +165,9 @@ export interface EventRow {
  * 既定で選ぶイベント。
  *
  * ★ 「開催中（開始済みで集計前）」があればそれ、無ければ**開始済みのうち最新**。
- *   未来のイベントを既定にしない。配信データには公開済みのイベントしか入っていないが
- *   （ビルド時に落としている）、既定の選択で未開催のものを指してしまうと
- *   「まだ始まっていないイベントの編成が組めてしまう」ように見える。
+ *   未来のイベントを既定にしない。配信データには、ゲームで表示が始まった回が**開始の前から**入る
+ *   （12:00 表示・15:00 開始なら 12:00〜15:00。2026-11-30 から。deriveCardData.mjs の eventPublishAt）。
+ *   その回は一覧の先頭に出て選べるが、既定にはしない（この判定が startAt を見ているので、ここを外さないこと）。
  */
 export function defaultEventId(events: EventRow[], now: number): number | undefined {
   const started = events.filter((e) => e.startAt <= now);
