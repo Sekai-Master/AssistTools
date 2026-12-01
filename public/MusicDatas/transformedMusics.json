@@ -18772,6 +18772,31 @@
     "masterNotes": 1011
   },
   {
+    "id": "797",
+    "title": "ラプラスショコラ",
+    "pronunciation": "らぷらすしょこら",
+    "creatorArtistId": 214,
+    "artistName": "Kai",
+    "default": 1371701,
+    "Unit": "2_MMJ",
+    "categories": [
+      "image"
+    ],
+    "publishedAt": 1796104800000,
+    "published": true,
+    "isNewlyWrittenMusic": false,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_797.webp",
+    "music_time": 111.4,
+    "event_rate": 110,
+    "singers": [5, 6, 7, 8, 21],
+    "maxSingers": 5,
+    "dancerCount": 1,
+    "expertLevel": 25,
+    "masterLevel": 30,
+    "masterNotes": 998
+  },
+  {
     "id": "802",
     "title": "君に贈る未来",
     "pronunciation": "きみにおくるみらい",
