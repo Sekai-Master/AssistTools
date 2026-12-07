@@ -150,3 +150,6 @@
 
 ## 継承しないもの
 - Point-Analyzer のダーク基調は持ち込まない。SekaiMaster はライト＋ニューモーフィズムが正。
+
+## ブランド
+アイコンの原本は `public/images/brand/icon.svg`（2026-12-07、画像生成のアイコンを手で組んだ SVG に作り直した。6 粒は 1 つの形の 60° 回し、各粒は `petal-vs` などの別要素で動かせる）。PNG・webp は `scripts/make-brand-icons.mjs` で作る。
