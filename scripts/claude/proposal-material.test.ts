@@ -5,11 +5,14 @@ import type { Report } from '../border/report.ts'
 import { addInsights } from './border-insight-run.ts'
 import { insightUser, proposalUser } from './insight.ts'
 import {
+  CHARACTER_NAMES,
+  UNIT_NAME,
   bandMisses,
   buildMaterial,
   cumulativeAtHours,
   earlyErrors,
   layerRatio,
+  layerSpread,
   offDays,
   offSplit,
   pastPool,
@@ -19,6 +22,7 @@ import {
   type HistorySample,
   type ProposalContext,
 } from './proposal-material.ts'
+import { CHARACTERS, UNIT_NAME as SITE_UNIT_NAME } from '../../src/pages/deck/lib/characters.ts'
 import { bannerChOf, bonusFourOf, parseHistoryRows } from './proposal-sources.ts'
 
 const H = 3_600_000
@@ -71,6 +75,17 @@ describe('上位層の厚み', () => {
     expect(layerRatio(m, e, 1000, 2000, 24)).toBeCloseTo(3)
     // 24時間 ÷ 長さ 100時間（＋1分）の経過率での累積
     expect(cumulativeAtHours(m.get(1000), e, 24)).toBeCloseTo((3000 * 24) / (100 + 1 / 60), 0)
+  })
+
+  it('開き方は 終値の比 ÷ 24時間の比', () => {
+    const e = ev(10, jst(2026, 11, 1), 100)
+    // 1000位は後半寄り（p^2）、2000位は直線: 24時間の比は 3 × p、終値の比は 3
+    const p24 = 24 / (100 + 1 / 60)
+    const m = new Map<number, Shape>([
+      [1000, { eventId: 10, rank: 1000, final: 3000, share: GRID.map((p) => p * p) }],
+      [2000, { eventId: 10, rank: 2000, final: 1000, share: GRID.map((p) => p) }],
+    ])
+    expect(layerSpread(m, e, 1000, 2000)).toBeCloseTo(1 / p24, 1)
   })
 
   it('終了より後の時間は欠測', () => {
@@ -164,6 +179,13 @@ describe('予測の推移', () => {
     expect(errs.map((x) => (x == null ? null : Math.round(x * 1000) / 1000))).toEqual([-0.1, -0.05, 0.01, 0])
     // 終値が無い順位は欠測
     expect(earlyErrors(rows, new Map(), e, 500)).toEqual([null, null, null, null])
+  })
+})
+
+describe('キャラの名前の表', () => {
+  it('サイトの表（src/pages/deck/lib/characters.ts）と同じ', () => {
+    expect(CHARACTER_NAMES).toEqual(Object.fromEntries(CHARACTERS.map((c) => [c.ch, c.name])))
+    expect(UNIT_NAME).toEqual(SITE_UNIT_NAME)
   })
 })
 

@@ -14,7 +14,6 @@ import { HOLIDAY_WEIGHT, holidayRatio } from '../../workers/border/src/fit.ts'
 import { JP_HOLIDAYS, isOffAt, offFraction } from '../../workers/border/src/holidays.ts'
 import { historyMeta, isTestEvent } from '../../workers/border/src/history.ts'
 import { formatMan } from '../../workers/border/src/posts.ts'
-import { CHARACTERS, UNIT_NAME } from '../../src/pages/deck/lib/characters.ts'
 
 const HOUR = 3_600_000
 const DAY = 86_400_000
@@ -65,7 +64,29 @@ export function jstLabel(ms: number): string {
   return `${d.toISOString().slice(0, 10)}(${WEEK[d.getUTCDay()]}) ${d.toISOString().slice(11, 16)}`
 }
 
-const charName = (ch: number) => CHARACTERS.find((c) => c.ch === ch)?.name ?? `キャラ ${ch}`
+/**
+ * キャラの名前（配信データの ch → 名前）とユニットの名前。サイトの src/pages/deck/lib/characters.ts と同じ中身で、
+ * 突き合わせは proposal-material.test.ts。サイトのファイルを直接 import しないのは、解析ジョブ（npm ci なしの素の Node）が
+ * サイト側の書き方の変更（拡張子なしの値の import など）で、日程の取り込みごと読み込めなくなるのを避けるため
+ */
+export const CHARACTER_NAMES: Readonly<Record<number, string>> = {
+  1: '星乃一歌', 2: '天馬咲希', 3: '望月穂波', 4: '日野森志歩',
+  5: '花里みのり', 6: '桐谷遥', 7: '桃井愛莉', 8: '日野森雫',
+  9: '小豆沢こはね', 10: '白石杏', 11: '東雲彰人', 12: '青柳冬弥',
+  13: '天馬司', 14: '鳳えむ', 15: '草薙寧々', 16: '神代類',
+  17: '宵崎奏', 18: '朝比奈まふゆ', 19: '東雲絵名', 20: '暁山瑞希',
+  21: '初音ミク', 22: '鏡音リン', 23: '鏡音レン', 24: '巡音ルカ', 25: 'MEIKO', 26: 'KAITO',
+}
+export const UNIT_NAME: Readonly<Record<string, string>> = {
+  light_sound: 'Leo/need',
+  idol: 'MORE MORE JUMP!',
+  street: 'Vivid BAD SQUAD',
+  theme_park: 'ワンダーランズ×ショウタイム',
+  school_refusal: '25時、ナイトコードで。',
+  piapro: 'VIRTUAL SINGER',
+}
+
+const charName = (ch: number) => CHARACTER_NAMES[ch] ?? `キャラ ${ch}`
 const unitName = (u: string) => (u === 'none' ? '混合' : (UNIT_NAME[u] ?? u))
 
 /** 長さ（時間）。開始から終了（集計の終わり + 1 分）まで */
@@ -226,6 +247,13 @@ export function layerRatio(shapes: ReadonlyMap<number, Shape> | undefined, e: Ev
   return x != null && y != null && y > 0 ? x / y : null
 }
 
+/** 開き方: 終値の比 ÷ 開始24時間の比（1 より大きいほど、24時間の後に上の順位が引き離した） */
+export function layerSpread(shapes: ReadonlyMap<number, Shape> | undefined, e: EventMeta, a: number, b: number): number | null {
+  const f = layerRatio(shapes, e, a, b, 'final')
+  const d = layerRatio(shapes, e, a, b, 24)
+  return f != null && d != null && d > 0 ? f / d : null
+}
+
 export function layerSection(ctx: ProposalContext, ev: EventMeta): string[] {
   const ix = index(ctx)
   const mine = ix.byEvent.get(ev.id)
@@ -239,13 +267,16 @@ export function layerSection(ctx: ProposalContext, ev: EventMeta): string[] {
     '|---|---|---|---|---|---|---|',
   ]
   for (const [a, b] of LAYER_PAIRS) {
-    for (const h of [24, 48, 'final'] as const) {
-      const v = layerRatio(mine, ev, a, b, h)
-      const all = pool.map((e) => ({ id: e.id, r: layerRatio(ix.byEvent.get(e.id), e, a, b, h) })).filter((x): x is { id: number; r: number } => x.r != null)
-      const rec = recent.map((e) => layerRatio(ix.byEvent.get(e.id), e, a, b, h)).filter((x): x is number => x != null)
+    const measures: { when: string; of: (m: ReadonlyMap<number, Shape> | undefined, e: EventMeta) => number | null }[] = [
+      ...([24, 48, 'final'] as const).map((h) => ({ when: h === 'final' ? '終値' : `開始${h}時間`, of: (m: ReadonlyMap<number, Shape> | undefined, e: EventMeta) => layerRatio(m, e, a, b, h) })),
+      { when: '開き方（終値の比÷24時間の比）', of: (m, e) => layerSpread(m, e, a, b) },
+    ]
+    for (const { when, of } of measures) {
+      const v = of(mine, ev)
+      const all = pool.map((e) => ({ id: e.id, r: of(ix.byEvent.get(e.id), e) })).filter((x): x is { id: number; r: number } => x.r != null)
+      const rec = recent.map((e) => of(ix.byEvent.get(e.id), e)).filter((x): x is number => x != null)
       const max = all.reduce<{ id: number; r: number } | null>((m, x) => (m == null || x.r > m.r ? x : m), null)
       const place = v == null ? '欠測' : `${all.filter((x) => x.r > v).length + 1}/${all.length + 1}`
-      const when = h === 'final' ? '終値' : `開始${h}時間`
       out.push(`| ${a}位÷${b}位 | ${when} | ${ratio(v)} | ${ratio(median(rec))} | ${ratio(median(all.map((x) => x.r)))} | ${max ? `${ratio(max.r)}（${max.id}）` : '欠測'} | ${place} |`)
     }
   }
@@ -295,7 +326,6 @@ export function calendarSection(ctx: ProposalContext, ev: EventMeta): string[] {
     `期間中の休みの日（土日・祝日）: ${days.join('・') || 'なし'}`,
     `休みの時間の割合: 開始〜24時間 ${share(sp.first24)}・24時間〜終了 ${share(sp.after24)}・最後の24時間 ${share(sp.last24)}。`,
     `「24時間〜終了」−「開始〜24時間」= ${pts(diff)}。同じ長さの過去 ${same.length} 回の中央値 ${pts(median(same))}（この回より小さい回 ${below(same, diff)}）、長さを問わない過去 ${all.length} 回の中央値 ${pts(median(all))}（この回より小さい回 ${below(all, diff)}）。`,
-    '（2026-12-07 の調査〈border-research の chara-pickup〉では、この差と後半寄り〈24時間の予測から経過75.7%の予測への上がり方〉の相関は新時代 70 回で ρ 0.55。暦の項はこれをすでに一部持つ）',
     ...holidayLines(ctx, ev),
   ]
 }
@@ -338,7 +368,7 @@ export function featureSection(ctx: ProposalContext, ev: EventMeta): string[] {
   const four = ctx.bonusFour == null ? '取れなかった' : ctx.bonusFour.length === 0 ? 'なし' : ctx.bonusFour.map(charName).join('・')
   return [
     `種別: ${meta?.typeLabel ?? ev.eventType}・ユニット: ${unitName(unit)}・素材名: ${ev.asset ?? '不明'}・長さ: ${dur}時間`,
-    `同じ長さの過去の回（学習に入る回）: ${sameDur.length} 回${sameDur.length < 3 ? '（3 回未満。本番は参考値の表で出す）' : ''}`,
+    `同じ長さの過去の回（学習に入る回）: ${sameDur.length} 回${sameDur.length < 3 ? '（3 回未満。本番は自分の長さの表を持たない。1〜2 回なら thin の表〈参考値〉。0 回なら、最短より短い・最長より長い長さは端の長さの表を借り〈参考値〉、その間の長さは全マラソンの表〈参考値にならない〉。日程のわかっている回は、借りた表に率モデルの表を混ぜる）' : ''}`,
     `同じユニットの直近の回: ${lastUnit ? `${lastUnit.id} ${lastUnit.name}（${Math.round((ev.startAt - lastUnit.startAt) / DAY)}日前に開始）` : 'なし'}`,
     `バナーキャラ: ${banner}`,
     `イベントボーナスの★4（新しいカード）のキャラ: ${four}。ガチャのピックアップか・限定かは材料に入れていない（重いマスタが要るため）`,
