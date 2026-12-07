@@ -337,7 +337,7 @@ function holidayLines(ctx: ProposalContext, ev: EventMeta): string[] {
   const cps = shapeCheckpoints(ev)
   const lines = [
     '',
-    `暦の倍率（表に掛けた r^${HOLIDAY_WEIGHT}。1 より大きいと表が大きくなり予測は下がる）。本番の作り（fit.ts の holidayRatio）で、この回の開始前に終わった回から計算し直した値。開催中の版に実際に入っていたかは版による:`,
+    `暦の倍率（表に掛けた r^${HOLIDAY_WEIGHT}。1 より大きいと表が大きくなり予測は下がる）。本番の作り（fit.ts の holidayRatio）で、この回の開始前に終わった回から計算し直した値。開催中の版に実際に入っていたかは版による。本番は序盤の差し替え（経過 20・30・40% のどれかより前。順位ごとに選ぶ）の部分には掛けないので、その区間の値は本番の予測に入っていない:`,
     `| 順位 | ${cps.map((c) => c.label).join(' | ')} |`,
     `|---|${cps.map(() => '---').join('|')}|`,
   ]

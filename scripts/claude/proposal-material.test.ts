@@ -9,6 +9,8 @@ import {
   UNIT_NAME,
   bandMisses,
   buildMaterial,
+  calendarSection,
+  recentSection,
   cumulativeAtHours,
   earlyErrors,
   layerRatio,
@@ -108,6 +110,15 @@ describe('暦', () => {
     expect(sp.last24).toBeCloseTo(3 / 24, 2)
     // 24時間〜終了（11/21 15:00〜11/24 21:00、78時間）のうち休みは 9＋24＋24 時間
     expect(sp.after24).toBeCloseTo(57 / 78, 2)
+  })
+  it('「24時間〜終了」−「開始〜24時間」の向き（後ろに休みが多い回は +）', () => {
+    // 11/16(月) 15:00 開始の 150 時間: 最初の 24 時間は平日、後ろに土日がある
+    const later = ev(2, jst(2026, 11, 16), 150)
+    const text = calendarSection(ctxOf([later], []), later).join('\n')
+    expect(text).toMatch(/「24時間〜終了」−「開始〜24時間」= \+\d/)
+    // 11/28(土) 0:00 開始の 72 時間: 最初の 24 時間は全部休み、後ろは日曜と平日の月曜で半分 → −
+    const early = ev(3, jst(2026, 11, 28, 0), 72)
+    expect(calendarSection(ctxOf([early], []), early).join('\n')).toMatch(/「24時間〜終了」−「開始〜24時間」= −\d/)
   })
 })
 
@@ -217,6 +228,14 @@ describe('材料のまとめ', () => {
     expect(ok['上位層の厚み（順位どうしの累積の比）']).toBe(true)
     expect(ok['回の特徴']).toBe(true)
     expect(m.text).toContain('（この節は作れなかった: 壊れた推移）')
+  })
+
+  it('最近の回には、この回の開始より後に終わった回を入れない', () => {
+    const later = ev(211, jst(2026, 10, 3), 150)
+    const text = recentSection(ctxOf([...events, later], [...shapes, ...allRanks(211, 1.2)]), me).join('\n')
+    expect(text).toMatch(/^- 203 /m)
+    expect(text).toMatch(/^- 【この回】210 /m)
+    expect(text).not.toMatch(/^- 211 /m)
   })
 
   it('日程に無い回は、その旨だけ返す', () => {
