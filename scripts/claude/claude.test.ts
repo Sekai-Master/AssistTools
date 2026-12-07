@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { askClaude, MODEL } from './client.ts'
+import { askClaude, MODEL, requestBody } from './client.ts'
 import { localImports, scriptPaths, tail } from './diagnose.ts'
 import { upsertIssue } from './github.ts'
 import { queuePost } from './queue.ts'
@@ -71,6 +71,79 @@ describe('askClaude', () => {
     const { f, calls } = fakeFetch([{ status: 200, body: {} }])
     await expect(askClaude({ label: 't', system: 's', user: 'u', maxTokens: 10 }, f)).rejects.toThrow('ANTHROPIC_API_KEY')
     expect(calls).toHaveLength(0)
+  })
+})
+
+function sseFetch(events: unknown[], chunkSize = 7) {
+  const calls: Call[] = []
+  const text = events.map((e) => `event: x\ndata: ${JSON.stringify(e)}\n\n`).join('')
+  const f = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init })
+    const bytes = new TextEncoder().encode(text)
+    // 区切りの途中で切れても読めるか見るため、細かく分けて流す
+    const stream = new ReadableStream<Uint8Array>({
+      start(c) {
+        for (let i = 0; i < bytes.length; i += chunkSize) c.enqueue(bytes.slice(i, i + chunkSize))
+        c.close()
+      },
+    })
+    return new Response(stream, { status: 200 })
+  }) as unknown as typeof fetch
+  return { f, calls }
+}
+
+describe('askClaude（モデル・effort・stream）', () => {
+  it('model と effort を指定すると送る。指定しなければ従来どおり（effort も fallback も付けない）', () => {
+    const def = requestBody({ label: 't', system: 's', user: 'u', maxTokens: 10 })
+    expect(def.model).toBe(MODEL)
+    expect(def).not.toHaveProperty('output_config')
+    expect(def).not.toHaveProperty('fallbacks')
+    expect(def).not.toHaveProperty('stream')
+    const up = requestBody({ label: 't', system: 's', user: 'u', maxTokens: 64_000, model: 'claude-fable-5-2', effort: 'high', stream: true })
+    expect(up).toMatchObject({ model: 'claude-fable-5-2', max_tokens: 64_000, output_config: { effort: 'high' }, stream: true, fallbacks: 'default' })
+  })
+
+  it('fallback を付けるモデルには beta のヘッダも付ける', async () => {
+    const { f, calls } = sseFetch([
+      { type: 'message_start', message: { model: 'claude-fable-5-2', usage: { input_tokens: 5 } } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'ok' } },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 3 } },
+    ])
+    await askClaude({ label: 't', system: 's', user: 'u', maxTokens: 10, model: 'claude-fable-5-2', stream: true }, f)
+    expect((calls[0].init.headers as Record<string, string>)['anthropic-beta']).toBe('server-side-fallback-2026-07-01')
+  })
+
+  it('stream の text の差分だけを集め、thinking の差分は捨てる（細切れに届いても読める）', async () => {
+    const { f } = sseFetch([
+      { type: 'message_start', message: { model: 'claude-fable-5-2', usage: { input_tokens: 1609 } } },
+      { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '' } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', thinking: '考え中' } },
+      { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } },
+      { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: '## 改善案\n' } },
+      { type: 'content_block_delta', index: 1, delta: { type: 'text_delta', text: 'キャラを入れる' } },
+      { type: 'ping' },
+      { type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 4000 } },
+      { type: 'message_stop' },
+    ])
+    expect(await askClaude({ label: 't', system: 's', user: 'u', maxTokens: 10, stream: true }, f)).toBe('## 改善案\nキャラを入れる')
+  })
+
+  it('stream でも本文の途中で上限に達したものは使わない', async () => {
+    const { f } = sseFetch([
+      { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '途中' } },
+      { type: 'message_delta', delta: { stop_reason: 'max_tokens' }, usage: { output_tokens: 10 } },
+    ])
+    await expect(askClaude({ label: 't', system: 's', user: 'u', maxTokens: 10, stream: true }, f)).rejects.toThrow('本文の途中で上限')
+  })
+
+  it('stream の error の出来事は失敗にする', async () => {
+    const { f } = sseFetch([{ type: 'error', error: { type: 'overloaded_error', message: 'x' } }])
+    await expect(askClaude({ label: 't', system: 's', user: 'u', maxTokens: 10, stream: true }, f)).rejects.toThrow('overloaded_error')
+  })
+
+  it('断られた（refusal）ときは、そうと分かる失敗にする', async () => {
+    const { f } = fakeFetch([{ status: 200, body: { content: [{ type: 'text', text: 'x' }], stop_reason: 'refusal' } }])
+    await expect(askClaude({ label: 't', system: 's', user: 'u', maxTokens: 10 }, f)).rejects.toThrow('refusal')
   })
 })
 
