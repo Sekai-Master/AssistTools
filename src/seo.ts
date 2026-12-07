@@ -141,10 +141,6 @@ export function docTitle(path: string, meta: PageMeta): string {
 const escapeHtml = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/**
- * index.html の <head> を、そのページのものに差し替える。
- * 元の title・description・og:* は消してから足す（二重に残すと、どちらを使うかは読み手次第になる）。
- */
 /** 共有したときのカードの画像（public/images/og-card.png）。全ページ共通。 */
 export const OG_IMAGE = {
   url: `${SITE_URL}/images/og-card.png`,
@@ -153,6 +149,10 @@ export const OG_IMAGE = {
   alt: `${SITE_NAME} プロセカのイベラン支援ツール集`,
 } as const;
 
+/**
+ * index.html の <head> を、そのページのものに差し替える。
+ * 元の title・description・og:* は消してから足す（二重に残すと、どちらを使うかは読み手次第になる）。
+ */
 export function renderHead(html: string, path: string, meta: PageMeta): string {
   const url = SITE_URL + (path === "/" ? "/" : path);
   const title = escapeHtml(docTitle(path, meta));
