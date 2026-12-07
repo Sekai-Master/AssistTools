@@ -172,6 +172,13 @@ export function matchesParty(f: Fixture, party: PartyFilter, charId: number | nu
   return party === "solo" ? anySolo : f.maxParty >= 2;
 }
 
+/** 顔ぶれ 1 つが人数の条件に当てはまるか（ひとり＝1 人、二人以上＝2 人以上）。 */
+function matchesPartySize(party: readonly number[], filter: PartyFilter): boolean {
+  if (filter === "solo") return party.length === 1;
+  if (filter === "group") return party.length >= 2;
+  return true;
+}
+
 /** キャラを選んでいないときの種別判定。 */
 function matchesKindOnly(f: Fixture, kinds: ReactionKind[]): boolean {
   if (kinds.length === 0) return true;
@@ -201,7 +208,9 @@ export function applyFilter(
     //   持っていない家具は会話を回収しようがないので、暗黙に所持で絞る。
     if (state.unseenOnly) {
       if (!owned.has(f.id)) return false;
-      const ps = partiesOf(f, state.charId);
+      // ★ 人数（ひとり／二人以上）も選んでいれば、その人数の顔ぶれだけで未回収かを見る。
+      //   別々に判定すると「ひとりは回収済み・二人が未回収」の家具が「未回収×ひとり」に出る（外部の監査 D-H9）。
+      const ps = partiesOf(f, state.charId).filter((p) => matchesPartySize(p, state.party));
       if (ps.length === 0) return false;
       if (ps.every((p) => seenParty(f.id, p))) return false;
     }
