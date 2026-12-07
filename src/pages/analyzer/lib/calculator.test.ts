@@ -137,6 +137,65 @@ describe("calculatePlanV6 — 破壊者パスで見つかった経路", () => {
     expect(r.finalRunPlans.length).toBeGreaterThan(0);
   });
 
+  /**
+   * ★ 外部の監査 D-C3（2026-12-07）。希望 53 Pt のように 1 回のライブで取れない値
+   *   （calcLivePt の最小は基礎点 100 のとき 100）をラストランに入れると、プランは 0 件なのに
+   *   isVerified=true になり、「着地できません」の帯が出ず画像も出せていた。
+   *   ラストランを指定していてプランが 0 件なら未着地とする。
+   */
+  it.each([
+    [53, true],
+    [53, false],
+    [99, true],
+    [99, false],
+  ])("ラストラン %i Pt（マイセカイ %s）は着地できないので isVerified=false", (finalRunPt, useMySekai) => {
+    const r = calculatePlanV6(
+      30_000_000,
+      30_123_456 + finalRunPt,
+      finalRunPt,
+      336_000,
+      250,
+      true,
+      ENVY_ID,
+      ENVY_MUSICS,
+      { useMySekai, integrated: { step2ABase: 100 } }
+    );
+    expect(r.finalRunPlans).toHaveLength(0);
+    expect(r.isVerified).toBe(false);
+  });
+
+  it("ラストランに取れる値（100 Pt）を入れたときは今までどおり着地する", () => {
+    const r = calculatePlanV6(
+      30_000_000,
+      30_123_456 + 100,
+      100,
+      336_000,
+      250,
+      true,
+      ENVY_ID,
+      ENVY_MUSICS,
+      { useMySekai: true, integrated: { step2ABase: 100 } }
+    );
+    expect(r.finalRunPlans.length).toBeGreaterThan(0);
+    expect(r.isVerified).toBe(true);
+  });
+
+  it("ラストランを使わない（finalRunPt=0）ときはプラン 0 件でも着地扱いのまま", () => {
+    const r = calculatePlanV6(
+      30_000_000,
+      30_123_456,
+      0,
+      336_000,
+      250,
+      true,
+      ENVY_ID,
+      ENVY_MUSICS,
+      { useMySekai: true, integrated: { step2ABase: 100 } }
+    );
+    expect(r.finalRunPlans).toHaveLength(0);
+    expect(r.isVerified).toBe(true);
+  });
+
   it("単価が0になる入力でも無限ループしない", () => {
     // ボーナスが -50% 以下だと単価が0になり capacity が Infinity になりうる経路。
     expect(calculateUnitBasePtEstimate(350_000, -50, false)).toBe(0);
@@ -333,9 +392,23 @@ describe("calculatePlanV6 — マイセカイ不使用モード", () => {
 
   it("OFF・ラストラン一本（adjustableDiff = 0）を NG にしない", () => {
     // ON側の破壊者パステストと同じシナリオ。OFFでも主用途を壊さないこと
-    const r = calculatePlanV6(10_000_000, 10_000_946, 946, 350_000, 250, false, ENVY_ID, ENVY_MUSICS, {
-      useMySekai: false,
-    });
+    // ★ 2026-12-07: 旧値の 946 Pt はボーナス250%だとスコア110万超でしか取れず、既定のスコア上限では
+    //   ラストランのプランが 0 件になる（ON 側は R3-0 で直したが、こちらは 946 のまま残っていた）。
+    //   プラン 0 件でも着地扱いにしていた不具合（外部の監査 D-C3）をこの試験が固定していたので、
+    //   ON 側と同じく「上限内で実際に取れる値」を式から出す。試験の主旨は変えていない。
+    const finalRunPt = calcLivePt(100, 250, 900_000, 0);
+    const r = calculatePlanV6(
+      10_000_000,
+      10_000_000 + finalRunPt,
+      finalRunPt,
+      350_000,
+      250,
+      false,
+      ENVY_ID,
+      ENVY_MUSICS,
+      { useMySekai: false }
+    );
+    expect(r.finalRunPlans.length).toBeGreaterThan(0);
     expect(r.adjustableDiff).toBe(0);
     expect(r.mySekaiAllocation.totalPt).toBe(0);
     expect(r.liveAdjustment.requiredPt).toBe(0);

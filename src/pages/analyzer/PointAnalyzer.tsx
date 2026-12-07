@@ -399,8 +399,13 @@ export default function PointAnalyzer() {
               <div className="neu-panel p-4 text-sm text-rose-600" role="alert">
                 <p className="font-bold">この条件では目標ちょうどに着地できません</p>
                 <p className="mt-1 text-xs">
-                  Step②の案内（もう一方のモードで組めるか）を確認するか、目標ポイントや
-                  ボーナスを見直して再計算してください。
+                  {/* ★ Step② は組めたがラストプレイの 1 回で希望 Pt を取れないとき（外部の監査 D-C3）は、
+                      Step② を見ても直らないので、見直す場所を Step③ に向ける。 */}
+                  {state.result.liveAdjustment.status === "OK" &&
+                  state.result.finalRunPt > 0 &&
+                  state.result.finalRunPlans.length === 0
+                    ? "Step③のラストプレイで、この Pt をちょうど取れる組がありません。希望ポイントか楽曲を見直して再計算してください。"
+                    : "Step②の案内（もう一方のモードで組めるか）を確認するか、目標ポイントやボーナスを見直して再計算してください。"}
                 </p>
               </div>
             )}

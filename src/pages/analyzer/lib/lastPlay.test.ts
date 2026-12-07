@@ -144,6 +144,38 @@ describe("planWithLastPlay — scoreZero（叩かずに締める）", () => {
     }
   });
 
+  /**
+   * ★ 外部の監査 D-C3 の直し（ラストランのプランが 0 件なら isVerified=false）で、
+   *   スコア 0 締めが巻き添えにならないことを縛る。締め値は calcLivePt(基礎点, bonus, 0, LB) で、
+   *   ラストランの探索（0.5% 刻み・現ボーナス以下）がそれを拾えないと、締めの候補が全部
+   *   未着地になって scoreZero が NG に落ちる。0.5% 刻みに乗らないボーナス・小さいスコア上限・
+   *   ボーナスの上限 1000% を含めて確かめる（手元の総当たりでは 14,905 通りで取りこぼし 0）。
+   */
+  it.each([
+    [0, undefined],
+    [250, undefined],
+    [821.35, undefined],
+    [990, 20_000],
+    [1000, undefined],
+    [433.3, 60_000],
+  ])("ボーナス %s%%・スコア上限 %s でも、締めのプランが見つかり着地する", (bonus, maxScore) => {
+    for (const options of [
+      { useMySekai: false, maxScore },
+      { useMySekai: true, integrated: { step2ABase: 100 }, maxScore },
+    ]) {
+      const r = planWithLastPlay(
+        baseInput({ bonus, targetPt: 1_000_000 + 40_000, options }),
+        "scoreZero",
+        ""
+      );
+      expect(r.lastPlay.mode).toBe("scoreZero");
+      if (r.lastPlay.mode !== "scoreZero") continue;
+      expect(r.lastPlay.status).toBe("OK");
+      expect(r.result.isVerified).toBe(true);
+      expect(r.result.finalRunPlans.length).toBeGreaterThan(0);
+    }
+  }, 30_000);
+
   it("締め値未満の残額は NG（どの締めもオーバー）", () => {
     // 目標差分が最小締め値(1,090)未満 → scoreZero では締められない
     const r = planWithLastPlay(baseInput({ targetPt: 1_000_000 + 500 }), "scoreZero", "");

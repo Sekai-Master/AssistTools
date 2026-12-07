@@ -273,6 +273,41 @@ describe("rankSongs — モードで最適解が入れ替わる", () => {
 });
 
 /**
+ * ★ 曲長（musicTime）が無い曲（外部の監査 D-H8、2026-12-07）。
+ *   以前は曲長を 0 秒として扱っていたので、同点の並び替えで先頭に来て（短い曲が上の規則）、
+ *   窓のランキングでは 1 周がロスの秒数だけになって回数が 2.6 倍に化けていた。
+ *   1 回あたりの並び（オート・チャレライ）には残し、時間を使う値からは外す。
+ */
+describe("曲長が無い曲は時間を使う計算から外す", () => {
+  const noTime: EfficiencyEntry = { ...ENVY, musicId: "999", title: "曲長なし", musicTime: null };
+  const autoParams = { ...PARAMS, overheadSec: DEFAULT_OVERHEAD_SEC.auto };
+
+  it("オートで同点なら、曲長の分かっている曲を上に置く（曲長なしを最短扱いしない）", () => {
+    const r = rankSongs([noTime, ENVY], autoParams, "auto");
+    expect(r.map((x) => x.musicId)).toEqual(["074", "999"]);
+    expect(r[0].metric).toBe(r[1].metric);
+  });
+
+  it("オートの 1 回あたりの並びには残すが、時間あたりの Pt は 0（ロスだけの 1 周で割らない）", () => {
+    const r = rankSongs([noTime], autoParams, "auto");
+    expect(r).toHaveLength(1);
+    expect(r[0].ptPerHour).toBe(0);
+  });
+
+  it("窓のランキングからは外す（回数が化けない）", () => {
+    const r = rankSongsInWindow([noTime, ENVY], { ...autoParams, taki: 0 }, {
+      windowSec: 3600,
+      startLB: 0,
+      lbCap: 25,
+      maxPlays: 99,
+      regen: true,
+      refill: true,
+    });
+    expect(r.map((x) => x.musicId)).toEqual(["074"]);
+  });
+});
+
+/**
  * 窓付きランキング（残り時間で区切る）。
  *
  * ★ ここで縛りたいのは「**制約が入れ替わると答えが変わる**」こと。

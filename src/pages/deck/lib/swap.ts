@@ -41,7 +41,7 @@ export interface SwapBaseline {
  * いまの編成と、1枠だけ入れ替えた場合を並べる。
  *
  * @param slotIndex 入れ替える枠
- * @param candidates 候補カード（呼び出し側が台帳などで絞ってから渡す）
+ * @param candidates 候補カード（呼び出し側が台帳とライブの種類のキャラの決まりで絞ってから渡す。ここでは絞らない）
  * @param entry 比べる曲。渡さなければ最終Ptは出さない（総合力とボーナスだけ）
  */
 export function swapCandidates(
@@ -84,8 +84,11 @@ export function swapCandidates(
   for (const card of candidates) {
     // いま入っているカード自身は候補にしない（差が常に0で邪魔になる）。
     if (card.id === current) continue;
-    // 他の枠に入っているキャラは選べない（ゲームの編成規則）。呼び出し側で
-    // 絞られていることを前提にせず、ここでも弾く。
+    // ★ キャラの重なりはここでは弾かない。候補を絞るのは呼び出し側（DeckBuilder.tsx の swap）。
+    //   ふつうのライブは「他の枠に入っているキャラは選べない」が、チャレンジライブは逆に
+    //   「同じキャラだけで組む」ので、ここで同キャラを弾くとチャレンジライブの候補が消える
+    //   （外部の監査 D-C2、2026-12-07。以前のコメントは「ここでも弾く」と書いていたがコードは無かった）。
+    //   新しい呼び出し元を作るときは、ライブの種類に合わせて candidates を絞ってから渡すこと。
     const ids = cardIds.map((id, i) => (i === slotIndex ? card.id : id));
     const ev = evalAt(ids);
     const pt = ptOf(ev);

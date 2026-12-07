@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { NeuButton } from "./NeuButton";
 import { ConfirmDialog } from "./ConfirmDialog";
@@ -16,6 +16,9 @@ import {
   type ProfileField,
 } from "../../lib/profiles";
 
+/** 押した結果の 1 行（「入力に反映しました」「保存しました」）を出しておく時間。 */
+const NOTICE_MS = 2600;
+
 /**
  * ツールの中に置く編成の切り替え。**切り替えと貼り付けだけ**を担う。
  * 作る・消す・名前を変えるは設定側の台帳（pages/settings/ProfilePanel）。
@@ -32,7 +35,24 @@ import {
 export function ProfileBar({ apply }: { apply: (p: Profile) => void }) {
   const profiles = useProfiles();
   const active = useActiveProfile();
-  const [notice] = useState<string | null>(null);
+  // 押した結果を言葉で返す（SaveToProfile の done と同じ形）。以前は値を入れる所が無く、何も出ていなかった
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    },
+    [],
+  );
+
+  const applyActive = () => {
+    if (!active) return;
+    apply(active);
+    setNotice(`「${active.name}」を入力に反映しました`);
+    // 続けて押したとき、前のタイマーで新しい表示を早く消さない
+    if (noticeTimer.current) clearTimeout(noticeTimer.current);
+    noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS);
+  };
 
   /**
    * ★ 編成が無いときは、状態の短い 1 行だけ見せて説明は畳む（UX 監査 2026-11-12、共通の型 3）。
@@ -74,7 +94,7 @@ export function ProfileBar({ apply }: { apply: (p: Profile) => void }) {
         <span className="text-xs text-slate-500">{formatProfileText(active) || "未入力"}</span>
       )}
 
-      <NeuButton className="!px-3 !py-1" onClick={() => active && apply(active)}>
+      <NeuButton className="!px-3 !py-1" onClick={applyActive}>
         入力に反映
       </NeuButton>
       {/* 押した結果を必ず言葉で返す。黙って値が変わると何が起きたか分からない。 */}
@@ -140,7 +160,7 @@ export function SaveToProfile({ collect }: { collect: () => Partial<Profile> }) 
       updateProfile(target, values);
       setDone(profiles.find((p) => p.id === target)?.name ?? "");
     }
-    setTimeout(() => setDone(null), 2600);
+    setTimeout(() => setDone(null), NOTICE_MS);
   };
 
   const start = () => {

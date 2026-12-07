@@ -85,13 +85,18 @@ export function useAutoConfig({
   /** オート効率の高い順。選択肢に出すのは上位だけ（3660譜面を並べても選べない）。 */
   const options = useMemo<AutoSongOption[]>(() => {
     if (!enabled || entries.length === 0) return [];
+    /**
+     * ★ 曲長が無い曲は 1 周の秒数が出ないので、cycleSec を 0（＝分からない。休憩には入れない）にし、
+     *   上位の候補には並べない（ロスだけの 1 周にすると休憩に入る回数が化ける。外部の監査 D-H8）。
+     *   ただし選んでいる曲なら下で候補に残す（黙って 1 位に戻さない。「1回の所要」を入れれば計算できる）。
+     */
     const ranked = rankSongs(entries, params, "auto").map((e) => ({
       key: autoSongKey(e.musicId, e.difficulty),
       label: `${e.title}　${DIFFICULTY_LABEL[e.difficulty as Difficulty] ?? e.difficulty}`,
       eventPt: e.eventPt,
-      cycleSec: (e.musicTime ?? 0) + OVERHEAD_SEC.auto,
+      cycleSec: e.musicTime == null ? 0 : e.musicTime + OVERHEAD_SEC.auto,
     }));
-    const top = ranked.slice(0, 40);
+    const top = ranked.filter((o) => o.cycleSec > 0).slice(0, 40);
     /**
      * ★ 選んでいる曲が上位40から外れても、**候補から消さない**。
      *   消すと選択が黙って1位に戻り、計画のポイントが理由の分からないまま変わる

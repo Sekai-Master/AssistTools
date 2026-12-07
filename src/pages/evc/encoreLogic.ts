@@ -22,6 +22,7 @@ import {
   type EfficiencyEntry,
 } from "../ranking/lib/efficiency";
 import { PROFILE_FIELDS } from "../../lib/profiles";
+import { cappedPower } from "../../lib/powerLimit";
 import { toHalfWidthNumber } from "./evcLogic";
 
 /** アンコールの枠（skillScoreMulti の 6 番目＝最後）。 */
@@ -101,12 +102,17 @@ function scoreWith(entry: EfficiencyEntry, weights: number[], effective: number,
  * - 割合の分母（自分が取ったときのスコア）には通常の 5 回の実効値が要る。発動順はランダムなので
  *   5 人の平均を置き、分からないほかの 3 人は**部屋の最高と同じ**とする（強い部屋を仮に置き、
  *   譲る得を大きく見せない側に倒す）
+ * - 総合力の上限（ワールドリンク第3弾の 33.6 万など）があれば、差の点は上限の総合力で出す。
+ *   上限を超えたぶんはスコアに乗らない（lib/powerLimit.ts。外部の監査 D-M2）。割合は総合力によらない
+ *
+ * @param powerLimit いま開催中のイベントの総合力の上限。無ければ null／省略
  */
 export function encoreGap(
   entry: EfficiencyEntry,
   mine: number,
   roomBest: number,
   power: number | null,
+  powerLimit?: number | null,
 ): EncoreGap | null {
   const weights = skillWeights(entry, "multi");
   const encore = encoreWeight(entry);
@@ -127,7 +133,7 @@ export function encoreGap(
   };
 
   const hasPower = power != null && power > 0;
-  const forRatio = gapAt(hasPower ? power : RATIO_POWER);
+  const forRatio = gapAt(hasPower ? cappedPower(power, powerLimit) : RATIO_POWER);
   if (forRatio == null) return null;
   // 分母は実効値の低いほうが取ったときのスコア（「替えると何 % 上がるか」の、替える前）。
   // 自分が低ければ自分が取ったとき、自分が高ければ最高の人が取ったとき（= 自分が取ったとき + 差）

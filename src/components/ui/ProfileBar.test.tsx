@@ -7,8 +7,8 @@
  *   向きが逆で、取り違えると編成が壊れる。しかも壊れたことは押した瞬間に見えない。
  *   確認を挟むこと・空欄で既存の値を消さないことを固定する（Nori 指摘 2026-08-27）。
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { ProfileBar, SaveToProfile } from "./ProfileBar";
@@ -103,5 +103,49 @@ describe("ProfileBar（編成が無いとき）", () => {
     const link = screen.getByRole("link", { name: "設定", hidden: true });
     expect(link.getAttribute("href")).toBe("/settings");
     expect(link.closest("details")).not.toBeNull();
+  });
+});
+
+/**
+ * ★ 「入力に反映」を押したら、反映したことを言葉で返す（外部の監査 U-H2-a、2026-12-07）。
+ *   以前は notice の state はあったが値を入れる所が無く、押しても何も知らせなかった。
+ *   SaveToProfile の「『○○』に保存しました」と同じ形（role="status" の 1 行・約 2 秒で消える）にそろえる。
+ */
+describe("ProfileBar（入力に反映）", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const draw = (apply = vi.fn()) => {
+    const p = createProfile("WL用", { power: 336_000, bonus: 821 });
+    setActiveProfile(p.id);
+    render(
+      <MemoryRouter>
+        <ProfileBar apply={apply} />
+      </MemoryRouter>,
+    );
+    return { p, apply };
+  };
+
+  it("押すと編成を入力へ流し、「『編成名』を入力に反映しました」を status で出す", () => {
+    const { p, apply } = draw();
+    expect(screen.queryByRole("status")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "入力に反映" }));
+    expect(apply).toHaveBeenCalledWith(expect.objectContaining({ id: p.id }));
+    expect(screen.getByRole("status").textContent).toBe("「WL用」を入力に反映しました");
+  });
+
+  it("しばらくすると消える。続けて押したら、2 回目の表示は 1 回目のタイマーで早く消えない", () => {
+    vi.useFakeTimers();
+    draw();
+    const button = screen.getByRole("button", { name: "入力に反映" });
+    fireEvent.click(button);
+    act(() => vi.advanceTimersByTime(2000));
+    fireEvent.click(button);
+    // 1 回目から 2.6 秒が過ぎても、2 回目から数えてまだ 0.6 秒なので残っている
+    act(() => vi.advanceTimersByTime(600));
+    expect(screen.getByRole("status")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(2000));
+    expect(screen.queryByRole("status")).toBeNull();
   });
 });

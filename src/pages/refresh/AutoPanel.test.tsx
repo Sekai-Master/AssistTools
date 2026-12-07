@@ -165,3 +165,26 @@ describe("オートの入力の範囲", () => {
     expect(setUsedToday).toHaveBeenLastCalledWith("99");
   });
 });
+
+/**
+ * ★ 曲長のデータが無い曲を選んでいると、空欄では 1 周の秒数が出せない（useAutoConfig が cycleSec 0 にする）。
+ *   「空欄なら曲の長さ＋ロス」のままだと嘘になるので、秒数を入れるよう言う（PR #312 のレビューの続き）。
+ */
+describe("曲長のデータが無い曲を選んでいるとき", () => {
+  const noTime = { key: "999:master", label: "曲長なし　MASTER", eventPt: 69125, cycleSec: 0 };
+
+  it("「1回の所要」の補足文で秒数を入れるよう言い、例の秒数を出す", () => {
+    render(
+      <AutoPanel
+        config={fakeConfig({
+          songKey: noTime.key,
+          options: [noTime],
+          selected: noTime,
+          runtime: { cycleSec: 0, ptPerPlay: 69125, taki: 10, dailyCap: 10, usedToday: 0 },
+        })}
+      />,
+    );
+    expect(hintOf("1回の所要")).toBe("この曲は曲長のデータが無いので、秒数を入れると休憩に積めます");
+    expect(screen.getByLabelText("1回の所要").getAttribute("placeholder")).toBe("例: 225");
+  });
+});

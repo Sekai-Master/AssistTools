@@ -533,9 +533,12 @@ export function PlanTimeline({
                     `この休憩に入るオートは${autoRow.plays + autoRow.droppedByCap}回まで。${autoRow.droppedByTime}回ぶんは時間が足りません（休憩を延ばすか、短い曲に）`,
                   );
                 }
-                if (autoRow.droppedByCap > 0) {
+                // ★ droppedByCap には 4:00 以降にかけ直せば回せる回も入る。警告は本当に取り戻せない回数で出し、
+                //   すぐ下の「かけ直せば+N回」と食い違わせない（PR #312 のレビュー）。
+                const lostByCap = autoRow.droppedByCap - autoRow.resumableAfterReset;
+                if (lostByCap > 0) {
                   autoWarnings.push(
-                    `1日の回数上限で${autoRow.droppedByCap}回は回せません（上限${auto?.dailyCap ?? 0}回・毎日4:00リセット。石でもライボでも増えません）`,
+                    `1日の回数上限で${lostByCap}回は回せません（上限${auto?.dailyCap ?? 0}回・毎日4:00リセット。石でもライボでも増えません）`,
                   );
                 }
                 if (autoRow.playsOnNextDay > 0) {
@@ -544,6 +547,22 @@ export function PlanTimeline({
                   );
                 }
               }
+              /**
+               * ★ 上限で止まったオートは 4:00 を過ぎても再開しない（autoPlan.ts）。休憩が 4:00 をまたぐなら
+               *   かけ直せば回せるので、回数と Pt の見込みを出す（2026-12-07 Nori 決定）。
+               *   計画の回数・合計には入れていない見込みなので、警告（⚠・赤）ではなく案内の色で出す。
+               */
+              const autoResumeHint =
+                autoRow && autoRow.droppedByCap > 0 && autoRow.resumableAfterReset > 0
+                  ? `${
+                      // 休憩の始めにその日の回数が残っていなければ、オートは止まるのではなく始められない
+                      autoRow.plays === 0
+                        ? "今日の回数は使い切っています。4:00以降にオートをかければ"
+                        : "上限で止まります。4:00以降にオートをかけ直せば"
+                    }+${autoRow.resumableAfterReset}回（+約${Math.round(
+                      autoRow.resumableAfterReset * Math.max(0, auto?.ptPerPlay ?? 0),
+                    ).toLocaleString()}pt）`
+                  : null;
               return (
                 /**
                  * ★ 狭い画面では**中身を2行目へ折り返す**。
@@ -741,6 +760,9 @@ export function PlanTimeline({
                         ⚠ {w}
                       </p>
                     ))}
+                    {autoResumeHint && (
+                      <p className="mt-1 text-xs text-slate-600">{autoResumeHint}</p>
+                    )}
                   </div>
 
                   <div

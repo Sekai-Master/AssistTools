@@ -137,6 +137,29 @@ describe("encoreGap（最高の人が取った場合 − 自分が取った場�
     expect(encoreGap(entry(), 200, 300, -1)!.points).toBeNull();
   });
 
+  /**
+   * ★ 総合力の上限（ワールドリンク第3弾の 33.6 万）を通す（外部の監査 D-M2、2026-12-07）。
+   *   上限を超えたぶんはスコアに乗らないので、差の点も上限の総合力で出す。以前は入力のまま計算して、
+   *   上限帯の人には差の点を大きく見せていた（割合は総合力によらないので変わらない）。
+   */
+  it("総合力の上限があれば、差の点は上限の総合力で出す（割合は変わらない）", () => {
+    const capped = encoreGap(entry(), 200, 300, 400_000, 336_000);
+    const atCap = encoreGap(entry(), 200, 300, 336_000);
+    expect(capped!.points).toBe(atCap!.points);
+    // (300 − 200) × 0.15 ÷ 100 × 33.6 万 × 4 ≒ 201,600 点（40 万のままなら 24 万点）
+    expect(Math.abs(capped!.points! - 201_600)).toBeLessThanOrEqual(2);
+    expect(capped!.ratio).toBeCloseTo(0.15 / 2.43, 4);
+  });
+
+  it("上限より低い総合力・上限が無いときは入力のまま", () => {
+    expect(encoreGap(entry(), 200, 300, 300_000, 336_000)!.points).toBe(
+      encoreGap(entry(), 200, 300, 300_000)!.points,
+    );
+    expect(encoreGap(entry(), 200, 300, 400_000, null)!.points).toBe(
+      encoreGap(entry(), 200, 300, 400_000)!.points,
+    );
+  });
+
   it("同じ値なら差は 0", () => {
     const gap = encoreGap(entry(), 262, 262, 300_000);
     expect(gap!.points).toBe(0);

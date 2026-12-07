@@ -11,6 +11,7 @@ import {
   type Difficulty,
   type RankingMusic,
 } from "../ranking/useRankingMusics";
+import { usePowerLimit } from "../../lib/powerLimit";
 import { encoreGap, encoreVerdict, parseRoomBest } from "./encoreLogic";
 
 const JACKET_BASE = `${import.meta.env.BASE_URL}MusicDatas/jacket/`;
@@ -60,6 +61,9 @@ export function EncoreAdvice({
   // 読み込み中かどうかは hook の loading に従う（#251 で、後から enabled にしても true になる）。
   // 「まだ何も無い」で判定すると、読めたのに該当が 0 件のとき「読み込み中…」のまま押せなくなる
   const { entries, loading, error } = useRankingMusics(open);
+  // ★ 総合力の上限は開催中のイベントのものだけ使う（latest を使うと、上限の無いイベント中にも
+  //   33.6 万で切ってしまう）。段を開くまで読まない（外部の監査 D-M2）
+  const { active: activeLimit } = usePowerLimit(open);
 
   const songs = useMemo(() => {
     const seen = new Map<string, RankingMusic>();
@@ -82,7 +86,10 @@ export function EncoreAdvice({
   const best = parseRoomBest(bestRaw);
   const judged = myEffective !== null && best.kind === "ok";
   const verdict = judged ? encoreVerdict(myEffective, best.value, myRange ?? undefined) : null;
-  const gap = judged && entry && verdict !== "split" ? encoreGap(entry, myEffective, best.value, power) : null;
+  const gap =
+    judged && entry && verdict !== "split"
+      ? encoreGap(entry, myEffective, best.value, power, activeLimit?.powerLimit)
+      : null;
   const mineLabel = myRange
     ? `自分の実効値（候補 ${myRange[0]}〜${myRange[1]}、平均 ${myEffective}）`
     : `自分の実効値 ${myEffective}`;

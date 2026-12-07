@@ -276,6 +276,16 @@ export function eventPtFor(
 }
 
 /**
+ * 同点の並び替え: 曲が短い順。**曲長が無い曲は最後**（0 秒として最短扱いにしない。外部の監査 D-H8）。
+ */
+function byMusicTime(a: { musicTime: number | null }, b: { musicTime: number | null }): number {
+  if (a.musicTime == null || b.musicTime == null) {
+    return (a.musicTime == null ? 1 : 0) - (b.musicTime == null ? 1 : 0);
+  }
+  return a.musicTime - b.musicTime;
+}
+
+/**
  * ランキングを作る。返り値は metric の降順。
  *
  * metric の定義:
@@ -314,7 +324,9 @@ export function rankSongs<T extends EfficiencyEntry>(
 
     const cycleSec = (e.musicTime ?? 0) + params.overheadSec;
     const eventPt = mode === "challenge" ? 0 : eventPtFor(live, score, e.eventRate!, params);
-    const ptPerHour = cycleSec > 0 ? (eventPt / cycleSec) * 3600 : 0;
+    // ★ 曲長が無い曲（1 回あたりで並べるオート・チャレライにだけ残る）は、1 周がロスの秒数だけに
+    //   なって時間あたりが化けるので 0 にする（外部の監査 D-H8）。
+    const ptPerHour = e.musicTime != null && cycleSec > 0 ? (eventPt / cycleSec) * 3600 : 0;
 
     const metric = perHour ? ptPerHour : mode === "auto" || soloPerPlay ? eventPt : score;
     scored.push({ ...e, score, eventPt, cycleSec, metric, ptPerHour });
@@ -322,10 +334,7 @@ export function rankSongs<T extends EfficiencyEntry>(
 
   // 同値のときは曲が短い順（実運用で有利な方を上に）、それも同じならID順で安定させる。
   scored.sort(
-    (a, b) =>
-      b.metric - a.metric ||
-      (a.musicTime ?? 0) - (b.musicTime ?? 0) ||
-      a.musicId.localeCompare(b.musicId),
+    (a, b) => b.metric - a.metric || byMusicTime(a, b) || a.musicId.localeCompare(b.musicId),
   );
 
   // 指数は 1位=100。画面には出していない（2026-11-19 の表の直しで列を削った）。並びの比較の値として残す。
@@ -394,7 +403,9 @@ export function rankSongsInWindow<T extends EfficiencyEntry>(
   params: EfficiencyParams,
   opts: WindowOptions,
 ): (T & EfficiencyMetrics & WindowMetrics)[] {
-  const base = rankSongs(entries, params, "auto");
+  // ★ 曲長が無い曲は 1 周の秒数が出ないので外す。0 秒扱いにすると、1 周がロスの秒数だけになって
+  //   窓に入る回数が化ける（実データの曲長で 2.6 倍。外部の監査 D-H8）。
+  const base = rankSongs(entries, params, "auto").filter((r) => r.musicTime != null);
   const scored = base.map((r) => {
     const run = playsUntilEmpty({
       // 注ぎ足す前提なら、ライボは実質無制限として扱う（時間と回数だけが効く）。
@@ -419,10 +430,7 @@ export function rankSongsInWindow<T extends EfficiencyEntry>(
 
   // 同点なら短い曲を上に（枠が余ったときに融通が利く）、それも同じならID順で安定させる。
   scored.sort(
-    (a, b) =>
-      b.totalPt - a.totalPt ||
-      (a.musicTime ?? 0) - (b.musicTime ?? 0) ||
-      a.musicId.localeCompare(b.musicId),
+    (a, b) => b.totalPt - a.totalPt || byMusicTime(a, b) || a.musicId.localeCompare(b.musicId),
   );
   const top = scored.length > 0 ? scored[0].totalPt : 0;
   return scored.map((r) => ({ ...r, index: top > 0 ? (r.totalPt / top) * 100 : 0 }));

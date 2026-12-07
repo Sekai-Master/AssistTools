@@ -307,7 +307,11 @@ export function calculatePlanV6(
   // OFF時は multi が OK なら liveRequired を厳密に稼げる（合成 liveStatus 参照）。
   const liveAdjPt = liveStatus === "OK" ? liveRequired : 0;
   const estimatedTotal = currentPt + allocation.totalPt + liveAdjPt + finalRunPt;
-  const isVerified = estimatedTotal === targetPt && liveStatus === "OK";
+  // ★ ラストランを指定したのに締めの 1 回で取れる組が 1 つも無ければ着地できない
+  //   （例: 希望 53 Pt。calcLivePt の最小は基礎点 100 で 100 Pt）。合計の恒等式は
+  //   finalRunPt をそのまま足すので一致してしまい、以前はこれを着地扱いにしていた（外部の監査 D-C3）。
+  const finalRunReachable = finalRunPt <= 0 || finalRunPlans.length > 0;
+  const isVerified = estimatedTotal === targetPt && liveStatus === "OK" && finalRunReachable;
 
   return {
     currentPt,

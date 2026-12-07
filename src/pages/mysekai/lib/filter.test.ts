@@ -303,3 +303,53 @@ describe("未回収の会話があるものだけ", () => {
     for (const f of out) expect(f.parties.length).toBeGreaterThan(0);
   });
 });
+
+/**
+ * ★ 「未回収のみ」と「ひとり／二人以上」を同時に指定したとき（外部の監査 D-H9、2026-12-07）。
+ *   以前は 2 つを別々に判定していたので、「ひとりの会話は回収済み・二人の会話が未回収」の家具が
+ *   「未回収×ひとり」に出ていた（ひとりで置いても回収するものが無い）。未回収かどうかは、
+ *   選んだ人数の顔ぶれだけで見る。
+ */
+describe("未回収のみ × 会話の人数", () => {
+  // 一歌はひとりでも咲希とでも喋る。咲希は一歌と居るときだけ喋る
+  const ソファ3 = fx({
+    id: 30,
+    name: "ソファ3",
+    talks: [[1, 2], [2, 1]],
+    talkSoloBy: new Map([[1, 1], [2, 0]]),
+    maxParty: 2,
+    parties: [[1], [1, 2]],
+  });
+  const owned = new Set([30]);
+  const soloSeen = (_id: number, p: readonly number[]) => p.length === 1;
+  const groupSeen = (_id: number, p: readonly number[]) => p.length >= 2;
+  const run = (
+    party: "solo" | "group",
+    charId: number | null,
+    seen: (id: number, p: readonly number[]) => boolean
+  ) =>
+    ids(
+      applyFilter(
+        [ソファ3],
+        { ...DEFAULT_FILTER, unseenOnly: true, party, charId },
+        owned, new Set(), new Set(), seen
+      )
+    );
+
+  it("ひとりの会話を回収済みなら、「未回収×ひとり」には出さない（二人の会話が残っていても）", () => {
+    expect(run("solo", null, soloSeen)).toEqual([]);
+    expect(run("solo", 1, soloSeen)).toEqual([]);
+  });
+
+  it("二人の会話が未回収なら、「未回収×二人以上」には出す", () => {
+    expect(run("group", null, soloSeen)).toEqual([30]);
+    expect(run("group", 1, soloSeen)).toEqual([30]);
+    expect(run("group", 2, soloSeen)).toEqual([30]);
+  });
+
+  it("二人の会話を回収済みで、ひとりの会話が残っていれば、「未回収×ひとり」に出して「二人以上」には出さない", () => {
+    expect(run("solo", null, groupSeen)).toEqual([30]);
+    expect(run("solo", 1, groupSeen)).toEqual([30]);
+    expect(run("group", null, groupSeen)).toEqual([]);
+  });
+});
