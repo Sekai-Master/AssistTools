@@ -147,7 +147,12 @@ export function AutoPanel({ config }: { config: AutoConfig }) {
           <Field
             label="1回の所要"
             htmlFor="pl-auto-cycle"
-            hint="空欄なら「オートで回す曲」の長さ＋ロス"
+            hint={
+              // 曲長のデータが無い曲を選んでいると、空欄では休憩に入る回数が出せない（useAutoConfig）
+              selected && !(selected.cycleSec > 0)
+                ? "この曲は曲長のデータが無いので、秒数を入れると休憩に積めます"
+                : "空欄なら「オートで回す曲」の長さ＋ロス"
+            }
           >
             <div className="flex items-center gap-2">
               <NeuInput
@@ -155,7 +160,9 @@ export function AutoPanel({ config }: { config: AutoConfig }) {
                 inputMode="numeric"
                 value={cycleOverride}
                 onChange={(e) => setCycleOverride(e.target.value)}
-                placeholder={selected ? String(Math.round(selected.cycleSec)) : "例: 225"}
+                placeholder={
+                  selected && selected.cycleSec > 0 ? String(Math.round(selected.cycleSec)) : "例: 225"
+                }
                 className="max-w-40"
               />
               <span className="text-sm text-slate-500">秒</span>
