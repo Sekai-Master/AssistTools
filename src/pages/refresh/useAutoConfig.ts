@@ -85,12 +85,15 @@ export function useAutoConfig({
   /** オート効率の高い順。選択肢に出すのは上位だけ（3660譜面を並べても選べない）。 */
   const options = useMemo<AutoSongOption[]>(() => {
     if (!enabled || entries.length === 0) return [];
-    const ranked = rankSongs(entries, params, "auto").map((e) => ({
-      key: autoSongKey(e.musicId, e.difficulty),
-      label: `${e.title}　${DIFFICULTY_LABEL[e.difficulty as Difficulty] ?? e.difficulty}`,
-      eventPt: e.eventPt,
-      cycleSec: (e.musicTime ?? 0) + OVERHEAD_SEC.auto,
-    }));
+    // ★ 曲長が無い曲は 1 周の秒数が出ないので候補にしない（0 秒扱いだと休憩に入る回数が化ける。外部の監査 D-H8）
+    const ranked = rankSongs(entries, params, "auto")
+      .filter((e) => e.musicTime != null)
+      .map((e) => ({
+        key: autoSongKey(e.musicId, e.difficulty),
+        label: `${e.title}　${DIFFICULTY_LABEL[e.difficulty as Difficulty] ?? e.difficulty}`,
+        eventPt: e.eventPt,
+        cycleSec: (e.musicTime ?? 0) + OVERHEAD_SEC.auto,
+      }));
     const top = ranked.slice(0, 40);
     /**
      * ★ 選んでいる曲が上位40から外れても、**候補から消さない**。
