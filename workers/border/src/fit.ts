@@ -47,7 +47,7 @@ import {
   type Shape,
   type ThinDuration,
 } from './model.ts'
-import { fitRate, rateShareTable } from './rate.ts'
+import { calendarSignature, fitRate, rateShareTable } from './rate.ts'
 import { HOLIDAYS_LAST_DAY, beyondHolidayList } from './holidays.ts'
 import { SOLO_ONLY_EVENTS, SPECIAL_ALGORITHM, SPECIAL_DEFAULT_PARAMS, type SpecialEventCurves, type SpecialModel } from './special.ts'
 
@@ -148,8 +148,19 @@ export interface ModelSummary {
   thinDurations?: ThinDuration[]
   /** みんなでライブ停止中の回の特別モデル（special.ts）の焼き具合。一覧が空なら無い。この項目より前の版には無い */
   special?: SpecialBakeSummary
+  /**
+   * 長さごとに、表に暦の倍率（休みの日の項）を焼いた回と、その暦の鍵（holidayCalendarKey）。焼いた回が無ければ空。この項目より前の版には無い。
+   * ★ 要約は公開 API（track-record）で出るので、日程そのもの（未発表の回の日時）は書かない
+   */
+  holidayBaked?: HolidayBaked[]
   targetCoverage: number
   ranks: RankSummary[]
+}
+
+export interface HolidayBaked {
+  duration: number
+  eventId: number
+  calendar: string
 }
 
 export interface FitResult {
@@ -598,6 +609,40 @@ export function holidayListWarnings(events: readonly EventMeta[], now: number): 
     .map((e) => `${e.id} の日程が祝日の一覧の最後の日 ${HOLIDAYS_LAST_DAY} を越えている。workers/border/src/holidays.ts に内閣府の CSV から翌年の祝日を足す`)
 }
 
+/** 日程の暦の鍵（rate.ts の calendarSignature のハッシュ）。同じ鍵の日程には同じ倍率が焼かれる。日程は元に戻せない */
+export function holidayCalendarKey(meta: Pick<EventMeta, 'startAt' | 'aggregateAt'>): string {
+  return fnv1a(calendarSignature(meta))
+}
+
+/**
+ * 有効な版の表に焼いた暦（要約の holidayBaked）と、長さごとに次に始まる（いま開催中を含む）マラソンの暦が違うときの知らせ（監査 3.1-4）。
+ * 関所で止めた・版を固定した（BORDER_MODEL_PIN）・次の回が変わったときに、前の回の暦の表が残っていることに気づくため。
+ * 回が違っても暦の鍵が同じなら表も同じなので知らせない。
+ * ★ ジョブのログは外から見えうるので、回の番号だけ書き、日程は書かない（holidayListWarnings と同じ）
+ */
+export function holidayBakeWarnings(
+  baked: readonly HolidayBaked[],
+  events: readonly EventMeta[],
+  now: number,
+  keyOf: (e: EventMeta) => string = holidayCalendarKey,
+): string[] {
+  const out: string[] = []
+  for (const [d, e] of [...upcomingByDuration(events, now)].sort((a, b) => a[0] - b[0])) {
+    const b = baked.find((x) => x.duration === d)
+    if (!b) {
+      out.push(`${d}h の表に、次に始まる ${e.id} の暦の倍率が入っていない（有効な版はこの長さに暦を焼いていない）`)
+      continue
+    }
+    if (b.calendar === keyOf(e)) continue
+    out.push(
+      b.eventId === e.id
+        ? `${d}h の表は ${e.id} の焼いたときの日程の暦のまま。いまの日程（延長など）とは暦が違う`
+        : `${d}h の表は ${b.eventId} の暦で焼いたまま。次に始まる ${e.id} とは暦が違う`,
+    )
+  }
+  return out
+}
+
 /** これから終わる（aggregateAt が now 以降の）マラソンを、長さごとに開始がいちばん早い回で */
 function upcomingByDuration(events: readonly EventMeta[], now: number): Map<number, EventMeta> {
   const out = new Map<number, EventMeta>()
@@ -731,6 +776,8 @@ export function fitModel(events: readonly EventMeta[], shapes: readonly Shape[],
 
   const ranks: Record<string, RankModel> = {}
   const rankSummaries: RankSummary[] = []
+  // 長さごとに、どれかの順位の表に暦の倍率を焼いた回（要約の holidayBaked）
+  const baked = new Map<number, EventMeta>()
   for (const rank of RANKS) {
     const walk = walkForward(history, rank)
     const champion = walk.champion
@@ -763,7 +810,10 @@ export function fitModel(events: readonly EventMeta[], shapes: readonly Shape[],
     const ratios = new Map<number, (number | null)[]>()
     for (const [d, upcomingMeta] of upcoming) {
       const r = holidayRatio(history, rank, upcomingMeta)
-      if (r) ratios.set(d, r)
+      if (r) {
+        ratios.set(d, r)
+        baked.set(d, upcomingMeta)
+      }
     }
     for (const d of knownDurations) {
       const base = holidayScaled(
@@ -875,6 +925,8 @@ export function fitModel(events: readonly EventMeta[], shapes: readonly Shape[],
     durations,
     thinDurations,
     ...(special ? { special: { version: special.version, events: special.events, baked: special.curves.map((c) => c.eventId), missing: specialMissing } } : {}),
+    // 焼いた回が無くても空で残す（この項目より前の版の要約と見分けるため）
+    holidayBaked: [...baked].sort((a, b) => a[0] - b[0]).map(([duration, e]) => ({ duration, eventId: e.id, calendar: holidayCalendarKey(e) })),
     targetCoverage: TARGET_COVERAGE,
     ranks: rankSummaries,
   }

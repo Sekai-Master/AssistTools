@@ -286,6 +286,19 @@ export function rateComponents(fit: RateFit, elapsedH: number, remainingH: numbe
  * 「追い込みなし」の曲線 S_flat に使う。
  * 休みの日の項つきの当てはめ（fit.holiday が null でない）なら、刻みの時刻が休みの日のとき対数に β を足す（その日程の暦が表に入る）
  */
+/**
+ * rateShareTable の表が日程のどこに依るか（長さ・開始の JST 時刻・刻みごとの休みの日）を1本の文字列にしたもの。
+ * 同じ文字列の日程は、同じ当てはめから同じ表になる（fit.ts の holidayCalendarKey が祝日倍率の焼き込みの見比べに使う）
+ */
+export function calendarSignature(meta: Pick<EventMeta, 'startAt' | 'aggregateAt'>): string {
+  const spanH = (eventEndMs(meta) - meta.startAt) / HOUR_MS
+  const steps = Math.max(1, Math.ceil(spanH / STEP_H))
+  const dt = spanH / steps
+  let bits = ''
+  for (let i = 0; i < steps; i++) bits += isOffAt(meta.startAt + (i + 0.5) * dt * HOUR_MS) ? '1' : '0'
+  return `${spanH}|${jstClock(meta.startAt)}|${bits}`
+}
+
 export function rateShareTable(
   fit: RateFit,
   meta: Pick<EventMeta, 'startAt' | 'aggregateAt'>,
