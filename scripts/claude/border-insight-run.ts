@@ -8,10 +8,19 @@
  */
 import type { ModelSummary } from '../../workers/border/src/fit.ts'
 import type { Report } from '../border/report.ts'
-import { askClaude, hasKey, MODEL } from './client.ts'
+import { askClaude, hasKey, type Effort } from './client.ts'
 import { sanitizeForIssue } from './diagnose.ts'
 import { upsertIssue } from './github.ts'
 import { INSIGHT_SYSTEM, PROPOSAL_SYSTEM, checkInsight, insightPayload, insightPost, insightUser, proposalUser, type InsightPayload } from './insight.ts'
+
+/**
+ * ④ 改善案のモデルと考える深さ。イベントごとに 1 回しか呼ばないので、費用より考える量を取る（2026-12-07 Nori「振り返りの予算上げたい（モデルとトークン予算の両方）」）。
+ * 11 月の実測は Sonnet 5 で入力 約1,600・出力 約3,000 トークン（上限 16,000 に届いていない）。上限を上げるだけでは変わらないので、
+ * モデルと effort を上げ、上限は考える分が増えても切れない余白として取る。長く考えるので stream で受ける（client.ts）
+ */
+export const PROPOSAL_MODEL = 'claude-fable-5-2'
+export const PROPOSAL_EFFORT: Effort = 'high'
+export const PROPOSAL_MAX_TOKENS = 64_000
 
 export interface InsightDeps {
   report: Report
@@ -43,7 +52,7 @@ export async function addInsights(d: InsightDeps): Promise<void> {
     }
   }
   if (process.env.GH_TOKEN && process.env.GITHUB_REPOSITORY) {
-    const body = await askClaude({ label: `改善案 ${report.eventId}`, system: PROPOSAL_SYSTEM, user: proposalUser(report, d.summary), maxTokens: 16_000 })
+    const body = await askClaude({ label: `改善案 ${report.eventId}`, system: PROPOSAL_SYSTEM, user: proposalUser(report, d.summary), maxTokens: PROPOSAL_MAX_TOKENS, model: PROPOSAL_MODEL, effort: PROPOSAL_EFFORT, stream: true })
     const url = await upsertIssue({
       title: `[モデル改善案] ${report.eventId} ${report.name}`,
       dedupePrefix: `[モデル改善案] ${report.eventId} `,
@@ -52,7 +61,7 @@ export async function addInsights(d: InsightDeps): Promise<void> {
         sanitizeForIssue(body),
         '',
         '---',
-        `Claude（${MODEL}）による改善案です。採るかどうかは scripts/border/research の入れ子の前向き検証で旧本番と比べて決めます（手順は docs/border-prediction.md の「改善の入れ方」）。1〜2回の外れだけを根拠に調整値を足さないでください。`,
+        `Claude（依頼したモデル ${PROPOSAL_MODEL}、effort ${PROPOSAL_EFFORT}。断られて別のモデルが答えたときは解析ジョブのログに出る）による改善案です。採るかどうかは scripts/border/research の入れ子の前向き検証で旧本番と比べて決めます（手順は docs/border-prediction.md の「改善の入れ方」）。1〜2回の外れだけを根拠に調整値を足さないでください。`,
       ].join('\n'),
     })
     d.say(`- 改善案: ${url}`)
