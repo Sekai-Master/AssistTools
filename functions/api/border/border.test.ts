@@ -97,7 +97,7 @@ describe('/api/border のエッジキャッシュ', () => {
     expect([...cache.store.keys()]).toEqual([`${ORIGIN}/api/border/current`])
   })
 
-  it('置く秒数は応答の性質ごと（current 5 分・track-record 10 分・finals 2 分・history 5 分・形は上限 1 時間）', async () => {
+  it('置く秒数は応答の性質ごと（current 5 分・track-record 10 分・history 5 分・形は上限 1 時間。finals は置かない）', async () => {
     const cache = fakeCache()
     vi.stubGlobal('caches', { default: cache })
     const { db } = fakeDb({ ...CURRENT, finals: { events: [] } })
@@ -107,7 +107,8 @@ describe('/api/border のエッジキャッシュ', () => {
     const ttl = (p: string) => cache.store.get(`${ORIGIN}/api/border${p}`)?.headers.get('Cache-Control')
     expect(ttl('/current')).toBe('public, max-age=300')
     expect(ttl('/track-record')).toBe('public, max-age=600')
-    expect(ttl('/finals')).toBe('public, max-age=120')
+    // 終了 20 分後の投稿のリンクから開いて新しい回が出るよう、ブラウザの 5 分だけにする
+    expect(ttl('/finals')).toBeUndefined()
     expect(ttl('/events/223/history')).toBe('public, max-age=300')
     // 順位のそろっていない回はブラウザも 5 分なので、エッジも 5 分
     expect(ttl('/events/223/shape')).toBe('public, max-age=300')
@@ -125,6 +126,21 @@ describe('/api/border のエッジキャッシュ', () => {
     expect((await get('/track-record', broken)).status).toBe(500)
 
     expect(cache.put).not.toHaveBeenCalled()
+  })
+
+  it('waitUntil がその場で投げても、応答は 200 で返す', async () => {
+    vi.stubGlobal('caches', { default: fakeCache() })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { db } = fakeDb(CURRENT)
+    const ctx = {
+      request: new Request(`${ORIGIN}/api/border/current`),
+      env: { BORDER_DB: db },
+      waitUntil: () => {
+        throw new Error('waitUntil down')
+      },
+    }
+    const res = await (onRequestGet as unknown as (c: typeof ctx) => Promise<Response>)(ctx)
+    expect(res.status).toBe(200)
   })
 
   it('キャッシュが読めなくても D1 から返す', async () => {

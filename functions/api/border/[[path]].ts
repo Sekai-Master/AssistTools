@@ -38,7 +38,8 @@ function maxAgeOf(res: Response): number | null {
  * - current: Worker が :05・:35 に組み直す。古くても 5 分
  * - upcoming: 今の回が終わると次の回に替わる。ブラウザと同じ 5 分
  * - track-record: 解析ジョブ（1 日 2 回）が答え合わせを足す。10 分
- * - finals: 終了 15 分後に Worker が回を足し、20 分後の投稿のリンクから開かれる。ブラウザの 5 分と足しても間に合うよう 2 分
+ * - finals: 置かない。終了 15 分後に Worker が回を足し、20 分後の投稿のリンクから開かれる（#159）。ブラウザの 5 分だけで間が埋まっていて、
+ *   エッジの分を足すと新しい回が出るのが投稿に遅れうる。読むのも kv の 1 行だけ
  * - history: 30 分ごとに 1 点増える。5 分
  * - shape: 応答の max-age（6 順位そろえば 1 日、欠けていれば 5 分）を、上限 1 時間で
  */
@@ -50,8 +51,6 @@ export function edgeTtl(path: string, res: Response): number | null {
       return 300
     case '/track-record':
       return 600
-    case '/finals':
-      return 120
   }
   if (/^\/events\/\d+\/history$/.test(path)) return 300
   if (/^\/events\/\d+\/shape$/.test(path)) {
@@ -84,6 +83,8 @@ export async function withEdgeCache(
       if (cc) headers.set('Cache-Control', cc)
       headers.delete(CLIENT_CC)
       headers.set(CACHE_STATUS, 'HIT')
+      // ★ キャッシュが付ける Age はそのまま返す。ブラウザは max-age から Age を引くので、エッジとブラウザの古さが足し算にならない
+      //  （手元の Miniflare で、当たった応答に Age が付くことを確かめた）
       return new Response(hit.body, { status: hit.status, headers })
     }
   } catch (err) {
@@ -98,22 +99,28 @@ export async function withEdgeCache(
   const stored = new Headers(res.headers)
   stored.set(CLIENT_CC, res.headers.get('Cache-Control') ?? 'no-store')
   stored.set('Cache-Control', `public, max-age=${ttl}`)
-  waitUntil(
-    cache.put(key, new Response(body, { status: res.status, headers: stored })).catch((err: unknown) => {
-      console.error('border api: キャッシュに置けなかった', path, err)
-    }),
-  )
+  // ★ 置けなくても応答は返す（cache.put や waitUntil がその場で投げても 500 にしない）
+  try {
+    waitUntil(
+      cache.put(key, new Response(body, { status: res.status, headers: stored })).catch((err: unknown) => {
+        console.error('border api: キャッシュに置けなかった', path, err)
+      }),
+    )
+  } catch (err) {
+    console.error('border api: キャッシュに置けなかった', path, err)
+  }
   const headers = new Headers(res.headers)
   headers.set(CACHE_STATUS, 'MISS')
   return new Response(body, { status: res.status, headers })
 }
 
-export const onRequestGet: PagesFunction<Env> = async ({ request, env, waitUntil }) => {
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  const { request, env } = context
   const db = env.BORDER_DB
   if (!db) return Response.json({ error: 'BORDER_DB が未設定' }, { status: 503 })
   const path = new URL(request.url).pathname.replace(/^\/api\/border/, '')
   try {
-    return await withEdgeCache(request, path, caches.default, waitUntil, async () => {
+    return await withEdgeCache(request, path, caches.default, (p) => context.waitUntil(p), async () => {
       return (await publicBorderResponse(db, path)) ?? Response.json({ error: 'not found' }, { status: 404 })
     })
   } catch (err) {
