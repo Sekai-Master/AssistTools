@@ -18,7 +18,7 @@ import { RANKS, buildShape, durationHours, eventEndMs, type EventMeta, type Samp
 import { pacePoints } from '../../workers/border/src/pace.ts'
 import { resultText } from '../../workers/border/src/posts.ts'
 import { buildReport, resultPayload, resultRanks, type PredictionLog, type Report } from './report.ts'
-import { checkModel, decideSwitch, scoreboard, scoreboardLines, specialBakeReport, type ActiveLookup } from './guard.ts'
+import { checkModel, decideSwitch, holidayBakeReport, scoreboard, scoreboardLines, specialBakeReport, type ActiveLookup } from './guard.ts'
 import { SOLO_ONLY_EVENTS, isSpecialReport, soloEventIds } from '../../workers/border/src/special.ts'
 import { FINAL_RANKS, announceAt, confirmedFinal, historyMeta, historyPostText, isTestEvent, mergeSeed, parseHistory, unknownMemories, type HistoryEvent, type MasterEvent } from './history.ts'
 import { addInsights } from '../claude/border-insight-run.ts'
@@ -374,6 +374,20 @@ async function main() {
     if (put) say(`- 版の切り替え: ${put.changed ? 'した' : '同じ版なので無し'}`)
   }
   if (DRY) fs.writeFileSync('border-model.dry.json', JSON.stringify({ model, summary }, null, 1))
+
+  // 2.6 祝日倍率の焼き込み: 有効になっている版の表の暦が、次に始まる回の暦と違えば知らせる（関所で止めた・版を固定した・次の回が変わった。監査 3.1-4）。
+  // 版の切り替えの決め（decideSwitch）の後に見る。持ち越し（hold）の回は替えていないので有効な版で見る（成績が取れていないので「確かめられない」になる）
+  const holiday = holidayBakeReport({
+    switched: decision.action === 'switch',
+    pinned: MODEL_PIN !== '',
+    blocked,
+    fresh: summary,
+    active,
+    events,
+    now: NOW,
+  })
+  for (const line of holiday.lines) say(line)
+  for (const w of holiday.warnings) annotate('warning', 'ボーダー予測の祝日の倍率', w)
 
   // 3. 答え合わせ
   const reported = new Set(DRY && !TOKEN ? [] : (await admin<{ eventIds: number[] }>('GET', '/admin/reports')).eventIds)

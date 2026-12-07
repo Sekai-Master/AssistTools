@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { handleRequest } from '../src/api.ts'
-import { parseSchedule } from '../src/collect.ts'
+import { parseSchedule, runCron } from '../src/collect.ts'
 import { kvGet, kvGetStamped, kvSet, putFinalsIfUnchanged, putModel, unsentPosts, upsertEvents } from '../src/db.ts'
 import { FINALS_CRON } from '../src/index.ts'
 import type { Env } from '../src/env.ts'
@@ -24,25 +24,39 @@ function liveBody(eventId: number, ts: number) {
   }
 }
 
+/** サイトの日程（bonuses.json）の形。既定は D1 と同じ集計終了 */
+const scheduleBody = (ev: EventMeta, aggregateAt = ev.aggregateAt) => ({
+  events: [{ id: ev.id, name: ev.name, type: ev.eventType, unit: ev.unit, startAt: ev.startAt, aggregateAt, asset: ev.asset }],
+})
+
 async function setup(ev: EventMeta = EV, withTable = true) {
   const env: Env = { DB: createD1(), SITE_ORIGIN: 'https://site.example' }
   await upsertEvents(env.DB, [ev])
   if (withTable) await kvSet(env.DB, 'finals', { events: [SEED_ROW], updatedAt: 0 }, 0)
   let calls = 0
-  const fetcher = (live: unknown) =>
-    (async () => {
+  let scheduleCalls = 0
+  // live は sekai.best、日程はサイトの bonuses.json。数えるのは live の取得だけ（日程は scheduleCalls）
+  const fetcher = (live: unknown, schedule: unknown = scheduleBody(ev)) =>
+    (async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/CardDatas/bonuses.json')) {
+        scheduleCalls++
+        return Response.json(schedule)
+      }
       calls++
       return Response.json(live)
     }) as unknown as typeof fetch
-  return { env, fetcher, calls: () => calls }
+  return { env, fetcher, calls: () => calls, scheduleCalls: () => scheduleCalls }
 }
+
+/** 終了15分後の見回り */
+const finalsAt15 = (env: Env, f: typeof fetch, end = endOf(AGG)) => runFinals(env, end + 15 * M, f)
 
 const tableOf = async (env: Env) => (JSON.parse((await kvGet(env.DB, 'finals')) as string) as { events: { id: number; type: string; finals: Record<string, number> }[] }).events
 
 describe('終わった直後の回を歴代の表へ（finals.ts）', () => {
   it('終了から15分で、確定後の点を表に足し、終了20分後の時刻付きで投稿を積む', async () => {
     const { env, fetcher } = await setup()
-    const r = await runFinals(env, endOf(AGG) + 15 * M, fetcher(liveBody(222, AGG + 13 * M)))
+    const r = await finalsAt15(env, fetcher(liveBody(222, AGG + 13 * M)))
     expect(r).toEqual({ status: 'added', eventId: 222, queued: true })
     const row = (await tableOf(env)).find((e) => e.id === 222)
     expect(row?.finals).toEqual({ '50': 2e7, '100': 1e7, '200': 5e6, '500': 2e6, '1000': 1e6, '2000': 5e5 })
@@ -56,13 +70,13 @@ describe('終わった直後の回を歴代の表へ（finals.ts）', () => {
   it('一覧の回（226）の歴代ボーダーの投稿は payload に special: solo。有効な版の一覧に足した回も同じ', async () => {
     const ev226: EventMeta = { ...EV, id: 226, asset: 'event_memories_wds_2026' }
     const a = await setup(ev226)
-    expect(await runFinals(a.env, endOf(AGG) + 15 * M, a.fetcher(liveBody(226, AGG + 13 * M)))).toMatchObject({ status: 'added', queued: true })
+    expect(await finalsAt15(a.env, a.fetcher(liveBody(226, AGG + 13 * M)))).toMatchObject({ status: 'added', queued: true })
     const [p226] = await unsentPosts(a.env.DB, 'x')
     expect(JSON.parse(p226.payload as string)).toEqual({ kind: 'history', eventId: 226, postAt: Date.UTC(2026, 10, 3, 12, 20), special: 'solo' })
 
     const b = await setup()
     await putModel(b.env.DB, { version: 'v', createdAt: '', algorithm: 'share-median-v1', grid: [], ranks: {}, special: { events: [222] } } as unknown as Model, {}, 0)
-    await runFinals(b.env, endOf(AGG) + 15 * M, b.fetcher(liveBody(222, AGG + 13 * M)))
+    await finalsAt15(b.env, b.fetcher(liveBody(222, AGG + 13 * M)))
     const [p222] = await unsentPosts(b.env.DB, 'x')
     expect(JSON.parse(p222.payload as string)).toMatchObject({ eventId: 222, special: 'solo' })
   })
@@ -84,9 +98,10 @@ describe('終わった直後の回を歴代の表へ（finals.ts）', () => {
 
   it('表に入っている回は取りに行かない。表がまだ無ければ作らない（種は解析ジョブが入れる）', async () => {
     const a = await setup()
-    await runFinals(a.env, endOf(AGG) + 15 * M, a.fetcher(liveBody(222, AGG + 13 * M)))
+    await finalsAt15(a.env, a.fetcher(liveBody(222, AGG + 13 * M)))
     expect((await runFinals(a.env, endOf(AGG) + 20 * M, a.fetcher(liveBody(222, AGG + 13 * M)))).status).toBe('skip')
     expect(a.calls()).toBe(1)
+    expect(a.scheduleCalls()).toBe(1)
     const b = await setup(EV, false)
     expect(await runFinals(b.env, endOf(AGG) + 15 * M, b.fetcher(liveBody(222, AGG + 13 * M)))).toMatchObject({ status: 'skip', reason: '表がまだ無い' })
     expect(await kvGet(b.env.DB, 'finals')).toBeNull()
@@ -94,11 +109,11 @@ describe('終わった直後の回を歴代の表へ（finals.ts）', () => {
 
   it('ワールドリンクは表に足すが投稿は積まない。Memories は素材名で種別を上書き', async () => {
     const wl = await setup({ ...EV, eventType: 'world_bloom', asset: 'event_wl_2026' })
-    expect(await runFinals(wl.env, endOf(AGG) + 15 * M, wl.fetcher(liveBody(222, AGG + 13 * M)))).toEqual({ status: 'added', eventId: 222, queued: false })
+    expect(await finalsAt15(wl.env, wl.fetcher(liveBody(222, AGG + 13 * M)))).toEqual({ status: 'added', eventId: 222, queued: false })
     expect((await tableOf(wl.env)).find((e) => e.id === 222)?.type).toBe('world_bloom')
     expect(await unsentPosts(wl.env.DB, 'x')).toEqual([])
     const mem = await setup({ ...EV, unit: 'none', asset: 'event_memories_vbs_2027' })
-    await runFinals(mem.env, endOf(AGG) + 15 * M, mem.fetcher(liveBody(222, AGG + 13 * M)))
+    await finalsAt15(mem.env, mem.fetcher(liveBody(222, AGG + 13 * M)))
     expect((await tableOf(mem.env)).find((e) => e.id === 222)?.type).toBe('memories')
   })
 
@@ -158,5 +173,105 @@ describe('見回りの守り（#159 レビュー）', () => {
   it('見回りの Cron の文字列は wrangler.jsonc と同じ', () => {
     const conf = fs.readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8')
     expect(conf).toContain(`"${FINALS_CRON}"`)
+  })
+})
+
+/**
+ * メンテナンスで終了が延びた回（監査 3.3-1）。延長がマスタに入ったのが最終日の解析ジョブ（10:45）より後だと、D1 の集計終了は古いまま。
+ * 旧コードは旧終了＋15分に途中の点を終値として書き、歴代ボーダーの投稿も積んでいた（解析ジョブも上書きしない）
+ */
+describe('終了の延長（監査 3.3-1）', () => {
+  /** 延長中の live: 時刻が進むたびに値も伸びる（順位発表より後の点だが、確定値ではない） */
+  const growing = (eventId: number, ts: number) => {
+    const body = liveBody(eventId, ts)
+    return { data: { eventRankings: body.data.eventRankings.map((r) => ({ ...r, score: String(Number(r.score) + Math.round((ts - AGG) / M)) })) } }
+  }
+  const aggOf = async (env: Env, id: number) => (await env.DB.prepare('SELECT aggregate_at AS a FROM events WHERE id = ?1').bind(id).first<{ a: number }>())?.a
+
+  it('サイトの日程で終了が延びていれば、旧終了では確定せず集計終了を延ばし、新しい終了で確定する', async () => {
+    const NEW = AGG + 2 * 60 * M
+    const { env, fetcher } = await setup()
+    const sched = scheduleBody(EV, NEW)
+    // 旧終了＋15分: 日程を見て延長に気づき、live を見ずに待つ
+    expect(await runFinals(env, endOf(AGG) + 15 * M, fetcher(growing(222, AGG + 14 * M), sched))).toMatchObject({ status: 'waiting', eventId: 222 })
+    expect(await aggOf(env, 222)).toBe(NEW)
+    // 旧終了＋20分は、もう「終わった直後の回」ではない
+    expect(await runFinals(env, endOf(AGG) + 20 * M, fetcher(growing(222, AGG + 19 * M), sched))).toEqual({ status: 'idle' })
+    // 旧い終了では、途中の点を表にも投稿にも入れていない
+    expect((await tableOf(env)).map((e) => e.id)).toEqual([1])
+    expect(await unsentPosts(env.DB, 'x')).toEqual([])
+    // 新しい終了の15分後に確定。投稿の時刻も新しい終了から数える
+    const f = fetcher(liveBody(222, NEW + 13 * M), sched)
+    expect(await finalsAt15(env, f, endOf(NEW))).toMatchObject({ status: 'added', eventId: 222 })
+    const [post] = await unsentPosts(env.DB, 'x')
+    expect(JSON.parse(post.payload as string).postAt).toBe(endOf(NEW) + 20 * M)
+  })
+
+  it('サイトの日程が古く早い集計終了を返しても、D1 の集計終了を早めない', async () => {
+    const { env, fetcher } = await setup()
+    await runFinals(env, endOf(AGG) + 15 * M, fetcher(liveBody(222, AGG + 13 * M), scheduleBody(EV, AGG - 60 * M)))
+    expect(await aggOf(env, 222)).toBe(AGG)
+  })
+
+  it('日程が読めなくても確定は止めない（D1 の集計終了のまま確定後の点で決める）', async () => {
+    const { env } = await setup()
+    const f = (async (input: RequestInfo | URL) =>
+      String(input).endsWith('/CardDatas/bonuses.json') ? new Response('x', { status: 503 }) : Response.json(liveBody(222, AGG + 13 * M))) as unknown as typeof fetch
+    expect(await finalsAt15(env, f)).toMatchObject({ status: 'added' })
+  })
+
+  it('確定後の点が遅れて終了20分より後に足したら、投稿の時刻は積んだ時刻にする（Bot は積んだ時刻より前の時刻を時刻付きとして扱わない）', async () => {
+    const { env, fetcher } = await setup()
+    expect((await runFinals(env, endOf(AGG) + 15 * M, fetcher(liveBody(222, AGG + 9 * M)))).status).toBe('waiting')
+    expect((await runFinals(env, endOf(AGG) + 20 * M, fetcher(liveBody(222, AGG + 9 * M)))).status).toBe('waiting')
+    expect(await runFinals(env, endOf(AGG) + 25 * M, fetcher(liveBody(222, AGG + 22 * M)))).toMatchObject({ status: 'added' })
+    const [post] = await unsentPosts(env.DB, 'x')
+    expect(JSON.parse(post.payload as string).postAt).toBe(endOf(AGG) + 25 * M)
+    expect(post.created_at).toBe(endOf(AGG) + 25 * M)
+  })
+})
+
+describe('開催中の日程の取り直し（runCron。監査 3.3-1）', () => {
+  const H = 60 * M
+  const fetchFor = (live: unknown, schedule: unknown) => {
+    let scheduleCalls = 0
+    const f = (async (input: RequestInfo | URL) => {
+      if (String(input).endsWith('/CardDatas/bonuses.json')) {
+        scheduleCalls++
+        return Response.json(schedule)
+      }
+      return Response.json(live)
+    }) as unknown as typeof fetch
+    return { f, scheduleCalls: () => scheduleCalls }
+  }
+  const aggOf = async (env: Env) => (await env.DB.prepare('SELECT aggregate_at AS a FROM events WHERE id = 222').first<{ a: number }>())?.a
+
+  it('終了の3時間前より前は日程を読まない（開催中の 288KB の parse を増やさない）', async () => {
+    const { env } = await setup()
+    const { f, scheduleCalls } = fetchFor(liveBody(222, AGG - 4 * H), scheduleBody(EV, AGG + 2 * H))
+    expect((await runCron(env, AGG - 3 * H - 10 * M, f)).status).toBe('collected')
+    expect(scheduleCalls()).toBe(0)
+    expect(await aggOf(env)).toBe(AGG)
+  })
+
+  it('終了の3時間前からは日程を読み直し、延びていれば集計終了を延ばす（旧終了の1時間後を過ぎても収集を続ける）', async () => {
+    const { env } = await setup()
+    const NEW = AGG + 2 * H
+    const { f, scheduleCalls } = fetchFor(liveBody(222, AGG - 2 * H), scheduleBody(EV, NEW))
+    expect((await runCron(env, AGG - 2 * H, f)).status).toBe('collected')
+    expect(scheduleCalls()).toBe(1)
+    expect(await aggOf(env)).toBe(NEW)
+    const later = fetchFor(liveBody(222, AGG + 90 * M), scheduleBody(EV, NEW))
+    expect(await runCron(env, AGG + 90 * M, later.f)).toMatchObject({ status: 'collected', eventId: 222 })
+  })
+
+  it('日程が早い集計終了を返しても早めない。日程が読めなくても収集は続ける', async () => {
+    const { env } = await setup()
+    const early = fetchFor(liveBody(222, AGG - H), scheduleBody(EV, AGG - 2 * H))
+    expect((await runCron(env, AGG - H, early.f)).status).toBe('collected')
+    expect(await aggOf(env)).toBe(AGG)
+    const broken = (async (input: RequestInfo | URL) =>
+      String(input).endsWith('/CardDatas/bonuses.json') ? new Response('x', { status: 500 }) : Response.json(liveBody(222, AGG - 30 * M))) as unknown as typeof fetch
+    expect((await runCron(env, AGG - 30 * M, broken)).status).toBe('collected')
   })
 })

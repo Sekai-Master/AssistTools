@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { xWeight } from '../../workers/border/src/posts.ts'
 import type { Report } from '../border/report.ts'
-import { checkInsight, insightPayload, insightPost, insightUser, reportFacts } from './insight.ts'
+import { checkInsight, insightPayload, insightPost, insightUser, rankDirectionMismatch, reportFacts } from './insight.ts'
 import { sanitizeForIssue } from './diagnose.ts'
 import {
   MAX_SONGS_PER_RUN,
@@ -172,5 +172,82 @@ describe('一言解説', () => {
 
   it('投稿に添えるデータは、その回の答え合わせへの返信の印（Bot の client.ts の形）', () => {
     expect(insightPayload(222)).toEqual({ kind: 'insight', eventId: 222, replyTo: '222:result' })
+  })
+})
+
+/**
+ * 一言解説の照合に「N位と向き」の組（監査 3.3-3、2026-12-07 Nori「足す」）。
+ * 数だけの照合は、事実のどこかに同じ数があれば通すので、順位の取り違え・向きの取り違えを素通りさせていた
+ * （insight-check.mts の実演）。223・225 の事実は本番の答え合わせ（/v1/border/track-record）を insightUser に通したもの
+ */
+describe('一言解説の順位と向きの照合', () => {
+  const FACTS_223 = [
+    'イベント: いつかの君へ、旋律を（198時間）',
+    '',
+    '50位: 実測 1億2,561万、経過50%の予測 1億2,526万（誤差 -0.3%・8割の幅の中）、経過85%の予測 1億2,105万（誤差 -3.6%・8割の幅の中）',
+    '100位: 実測 1億229万、経過50%の予測 1億568万（誤差 +3.3%・8割の幅の中）、経過85%の予測 1億157万（誤差 -0.7%・8割の幅の中）',
+    '200位: 実測 4,746万、経過50%の予測 4,593万（誤差 -3.2%・8割の幅の中）、経過85%の予測 4,631万（誤差 -2.4%・8割の幅の中）',
+    '500位: 実測 2,931万、経過50%の予測 2,914万（誤差 -0.6%・8割の幅の中）、経過85%の予測 2,930万（誤差 -0.0%・8割の幅の中）',
+    '1000位: 実測 2,182万、経過50%の予測 2,181万（誤差 -0.0%・8割の幅の中）、経過85%の予測 2,128万（誤差 -2.5%・8割の幅の中）',
+    '2000位: 実測 887万、経過50%の予測 898万（誤差 +1.3%・8割の幅の中）、経過85%の予測 856万（誤差 -3.5%・8割の幅の中）',
+    '全体: 6順位。8割の幅の中は、経過50%で6順位・経過85%で6順位',
+  ].join('\n')
+  const FACTS_225 = [
+    'イベント: My Searing Light（174時間）',
+    '',
+    '50位: 実測 7,929万、経過50%の予測 8,101万（誤差 +2.2%・8割の幅の中）、経過85%の予測 7,867万（誤差 -0.8%・8割の幅の中）',
+    '100位: 実測 5,741万、経過50%の予測 5,670万（誤差 -1.2%・8割の幅の中）、経過85%の予測 5,724万（誤差 -0.3%・8割の幅の中）',
+    '200位: 実測 1,971万、経過50%の予測 1,913万（誤差 -2.9%・8割の幅の中）、経過85%の予測 1,924万（誤差 -2.4%・8割の幅の中）',
+    '500位: 実測 1,206万、経過50%の予測 1,205万（誤差 -0.1%・8割の幅の中）、経過85%の予測 1,170万（誤差 -3.0%・8割の幅の中）',
+    '1000位: 実測 880万、経過50%の予測 881万（誤差 +0.1%・8割の幅の中）、経過85%の予測 866万（誤差 -1.7%・8割の幅の中）',
+    '2000位: 実測 473万、経過50%の予測 479万（誤差 +1.1%・8割の幅の中）、経過85%の予測 481万（誤差 +1.6%・8割の幅の中）',
+    '全体: 6順位。8割の幅の中は、経過50%で6順位・経過85%で6順位',
+  ].join('\n')
+
+  it('事実の文は、手元の insightUser の形と同じ（試験の事実が古くならないように）', () => {
+    expect(FACTS_223.split('\n')[2]).toMatch(/^50位: 実測 .+（誤差 -0\.3%・8割の幅の中）、経過85%の予測 .+（誤差 -3\.6%・8割の幅の中）$/)
+    expect(reportFacts(report)[0]).toMatch(/^1000位: 実測 .+（誤差 -10\.0%・.+（誤差 -5\.0%・/)
+  })
+
+  it('223・225 で実際に出た一言は通る', () => {
+    expect(checkInsight('全順位とも予測は8割の幅の中に収まりました。経過85%では200位(-2.4%)や2000位(-3.5%)でやや下振れが見られましたが、全体として大きな外れはなかったとみられます。', FACTS_223)).toBeNull()
+    expect(checkInsight('全順位で予測が8割の幅に収まり、誤差も最大3.0%（500位・経過85%）にとどまるなど、全体的に高精度な予測でした。', FACTS_225)).toBeNull()
+  })
+
+  it('向きを逆にした文（223 の 2000位は -3.5% なのに「高く」）は弾く', () => {
+    expect(checkInsight('経過85%では200位と2000位が3.5%高く外れ、上振れが見られました。', FACTS_223)).toContain('位の誤差が事実と合わない')
+    expect(rankDirectionMismatch('経過85%では2000位が3.5%高く外れました。', FACTS_223)).toContain('2000位')
+    expect(rankDirectionMismatch('2000位(+3.5%)が上振れしました。', FACTS_223)).toContain('2000位')
+  })
+
+  it('順位を入れ替えた文は弾く（223 の -3.5% は 2000位、225 の 3.0% は 500位）', () => {
+    expect(checkInsight('経過85%では500位が-3.5%と下振れしました。', FACTS_223)).toContain('500位')
+    expect(checkInsight('誤差は最大3.0%（1000位・経過85%）でした。', FACTS_225)).toContain('1000位')
+  })
+
+  it('正しい組と、組を拾えない言い回しは通す（拾えない文はこれまでどおり数だけ見る）', () => {
+    expect(rankDirectionMismatch('2000位が3.5%低く外れました。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('100位は3.3%上に外れ、50位は3.6%下に外れました。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('500位(-0.0%)と1000位(+0.0%)はほぼ的中でした。', FACTS_223)).toBeNull()
+    // 順位と数が離れている文は組にしない
+    expect(rankDirectionMismatch('200位と2000位でやや下振れ（-2.4%・-3.5%）でした。', FACTS_223)).toBeNull()
+    // 「経過85%」「的中率80%」は誤差でない
+    expect(rankDirectionMismatch('経過85%（200位）では外れが小さめでした。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('経過率85%（200位）では外れが小さめでした。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('的中率80%（200位）でした。', FACTS_223)).toBeNull()
+    // 「5%以内」「3%未満」は誤差の主張でない（レビュー MEDIUM）
+    expect(rankDirectionMismatch('50位は5%以内に収まり、1000位は3%未満の外れでした。', FACTS_223)).toBeNull()
+    // 「上振れ・下振れ」は実測が主語なら向きが逆になるので、大きさだけ照らす（レビュー MEDIUM）
+    expect(rankDirectionMismatch('2000位が3.5%の上振れでした。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('2000位が2.5%の上振れでした。', FACTS_223)).toContain('2000位')
+    // 「2,000位」の桁区切り（000位と読まない。レビュー MEDIUM）
+    expect(rankDirectionMismatch('2,000位(-3.5%)が下振れしました。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('2,000位が3.5%高く外れました。', FACTS_223)).toContain('2000位')
+  })
+
+  it('これまでの事実の形（1順位）でも同じ', () => {
+    const facts = insightUser(report)
+    expect(checkInsight('1000位は5%下に外れ、終盤の伸びが過去より強かったとみられます。', facts)).toBeNull()
+    expect(checkInsight('1000位は5%上に外れました。', facts)).toContain('1000位')
   })
 })

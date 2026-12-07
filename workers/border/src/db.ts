@@ -92,6 +92,18 @@ export async function upsertEvents(db: D1Database, events: readonly EventMeta[])
   }
 }
 
+/**
+ * 開催中・終わった直後の回の集計終了を、遅くなる向きにだけ直す（メンテナンスの延長。監査 3.3-1）。
+ * 日程の写し（サイトの bonuses.json）はマスタより遅れて更新されるので、解析ジョブ・日程の取り込みがマスタから入れた新しい値を、
+ * 古い写しで前へ戻さないよう「いまより遅いときだけ」書く。値が同じ・早いときは書かない（書き込み 0 行）
+ */
+export async function extendEvents(db: D1Database, rows: readonly { id: number; aggregateAt: number }[]): Promise<number> {
+  if (rows.length === 0) return 0
+  const stmt = db.prepare('UPDATE events SET aggregate_at = ?2 WHERE id = ?1 AND aggregate_at < ?2')
+  const res = await db.batch(rows.map((r) => stmt.bind(r.id, r.aggregateAt)))
+  return res.reduce((n, r) => n + (r.meta.changes ?? 0), 0)
+}
+
 export interface LiveSample {
   rank: number
   ts: number

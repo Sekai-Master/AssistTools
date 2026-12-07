@@ -19,6 +19,8 @@ import {
   earlyBlended,
   fitModel,
   fnv1a,
+  holidayBakeWarnings,
+  holidayCalendarKey,
   holidayListWarnings,
   holidayMixed,
   holidayRatio,
@@ -945,5 +947,77 @@ describe('fitModel: 休みの日の項（これから始まる回の暦の倍率
     log.mockClear()
     fitModel([...past, insideEnd], shapes, now)
     expect(log.mock.calls.filter((c) => String(c[0]).startsWith('::warning '))).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------------------
+// 祝日倍率の焼き込みの警告（監査 3.1-4、2026-12-07 Nori「警告だけ」）
+// 長さで引く表に、これから始まる最初の回の暦を焼く。関所で止めた・版を固定した・次の回が変わったときは、
+// Worker の有効な版の表が別の暦のまま残る。解析ジョブが「焼いた暦」と「次に始まる回の暦」を比べて知らせる
+// ---------------------------------------------------------------------------
+describe('祝日倍率の焼き込みの記録と警告', () => {
+  const DAY = 24 * H
+  const LENGTHS = [150, 198, 171, 150, 198, 150, 198, 150, 150, 102]
+  const marathon = (id: number, startAt: number, hours: number): EventMeta => ({
+    id, name: `e${id}`, eventType: 'marathon', unit: 'none', startAt, aggregateAt: startAt + hours * H - 60_000,
+  })
+  function fixture() {
+    const past = LENGTHS.map((h, i) => marathon(200 + i, Date.UTC(2025, 0, 1) + i * 10 * DAY, h))
+    const shapes: Shape[] = past.flatMap((e, i) =>
+      RANKS.map((rank) => ({ eventId: e.id, rank, final: 1e7 * (1 + i / 20), share: GRID.map((p) => (durationHours(e) === 102 ? p ** 1.6 : p ** (1 + i / 50))) })),
+    )
+    return { past, shapes }
+  }
+  // 2026-06 は祝日が無い。6/5（金）15:00 JST 開始と、1週あとの 6/12（金）は同じ暦。7/17（金）開始の 150h は 7/20（海の日）を含む
+  const JUN5 = Date.UTC(2026, 5, 5, 6)
+  const NOW = JUN5 - 2 * DAY
+
+  it('暦の鍵は、長さ・開始の時刻・休みの日の並びが同じなら同じ。祝日が入ると変わる', () => {
+    expect(holidayCalendarKey(marathon(1, JUN5, 150))).toBe(holidayCalendarKey(marathon(2, JUN5 + 7 * DAY, 150)))
+    expect(holidayCalendarKey(marathon(1, JUN5, 150))).not.toBe(holidayCalendarKey(marathon(3, Date.UTC(2026, 6, 17, 6), 150)))
+    expect(holidayCalendarKey(marathon(1, JUN5, 150))).not.toBe(holidayCalendarKey(marathon(4, JUN5 + DAY, 150)))
+    expect(holidayCalendarKey(marathon(1, JUN5, 150))).not.toBe(holidayCalendarKey(marathon(5, JUN5, 174)))
+  })
+
+  it('要約に、長さごとに暦の倍率を焼いた回とその暦の鍵を残す（日程そのものは書かない）。予定の回が無ければ空（この項目より前の版と見分ける）', () => {
+    const { past, shapes } = fixture()
+    const u = marathon(300, JUN5, 150)
+    const { summary } = fitModel([...past, u], shapes, NOW)
+    expect(summary.holidayBaked).toEqual([{ duration: 150, eventId: 300, calendar: holidayCalendarKey(u) }])
+    expect(JSON.stringify(summary.holidayBaked)).not.toContain(String(u.startAt))
+    expect(fitModel(past, shapes, NOW).summary.holidayBaked).toEqual([])
+  })
+
+  it('焼いた回と次に始まる回が同じなら警告しない', () => {
+    const u = marathon(300, JUN5, 150)
+    expect(holidayBakeWarnings([{ duration: 150, eventId: 300, calendar: holidayCalendarKey(u) }], [u], NOW)).toEqual([])
+  })
+
+  it('次に始まる回が変わって暦が違えば警告する（回の番号だけで、日程は書かない）。回が違っても暦が同じなら警告しない', () => {
+    const baked = marathon(300, JUN5, 150)
+    const next = marathon(301, Date.UTC(2026, 6, 17, 6), 150)
+    const w = holidayBakeWarnings([{ duration: 150, eventId: 300, calendar: holidayCalendarKey(baked) }], [next], NOW)
+    expect(w).toHaveLength(1)
+    expect(w[0]).toContain('150h')
+    expect(w[0]).toContain('300')
+    expect(w[0]).toContain('301')
+    expect(w[0]).not.toMatch(/2026|07-17|7\/17/)
+    const sameCal = marathon(302, JUN5 + 7 * DAY, 150)
+    expect(holidayBakeWarnings([{ duration: 150, eventId: 300, calendar: holidayCalendarKey(baked) }], [sameCal], NOW)).toEqual([])
+  })
+
+  it('同じ回でも日程が変わって（延長など）暦が違えば警告する。焼いた記録の無い長さの次の回も警告する', () => {
+    const baked = marathon(300, JUN5, 150)
+    const extended = { ...baked, aggregateAt: baked.aggregateAt + 2 * H }
+    expect(holidayBakeWarnings([{ duration: 150, eventId: 300, calendar: holidayCalendarKey(baked) }], [extended], NOW)).toHaveLength(1)
+    const w = holidayBakeWarnings([], [marathon(303, JUN5, 198)], NOW)
+    expect(w).toHaveLength(1)
+    expect(w[0]).toContain('198h')
+  })
+
+  it('終わった回・マラソンでない回は見ない', () => {
+    const ended = marathon(299, NOW - 10 * DAY, 150)
+    const cheer = { ...marathon(304, JUN5, 77), eventType: 'cheerful_carnival' }
+    expect(holidayBakeWarnings([], [ended, cheer], NOW)).toEqual([])
   })
 })

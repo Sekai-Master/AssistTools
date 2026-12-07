@@ -8,8 +8,8 @@
  * 閾値は実測（当たり率 80〜85%、|誤差|中央 0.5 で 3〜8%・0.9 で 1.4〜3.6%、新÷旧 0.85〜1.25）より十分ゆるく取り、
  * 正常な版を止めずに、壊れた版・明らかに悪化した版だけを止める。
  */
-import type { ModelSummary, SpecialBakeSummary } from '../../workers/border/src/fit.ts'
-import { GRID, RANKS, median, type Model } from '../../workers/border/src/model.ts'
+import { holidayBakeWarnings, type HolidayBaked, type ModelSummary, type SpecialBakeSummary } from '../../workers/border/src/fit.ts'
+import { GRID, RANKS, median, type EventMeta, type Model } from '../../workers/border/src/model.ts'
 import { SPECIAL_ALGORITHM, isSpecialReport } from '../../workers/border/src/special.ts'
 import type { ProspectiveScore, Report } from './report.ts'
 
@@ -397,4 +397,38 @@ export function scoreboardLines(sb: Scoreboard): string[] {
   out.push(`- 直近 ${sb.rows.length} 回の当たり率: ${pct(sb.coverage)}（${sb.points} 点）／本番÷再現の外れ幅: ${ratio}（${sb.overfitPairs} 組）`)
   for (const n of sb.notes) out.push(`- ${n}`)
   return out
+}
+
+/**
+ * 祝日倍率の焼き込みの知らせ（監査 3.1-4、2026-12-07 Nori「警告だけ」）。解析ジョブの版の切り替えの後に呼ぶ。
+ * - 新しい版を有効にした回は新しい版の要約、有効にしなかった回（関所で止めた・BORDER_MODEL_PIN で固定した・成績が取れず持ち越した）は有効な版の要約で見る
+ * - 有効な版の要約に holidayBaked が無い（この項目より前の版・成績が取れない）ときは、確かめられないと書くだけ
+ * 警告は GitHub Actions の注釈とステップサマリーに出す（解析ジョブに Discord の知らせは無い。ほかの見張りと同じ出し先）
+ */
+export function holidayBakeReport(args: {
+  switched: boolean
+  pinned: boolean
+  blocked: boolean
+  fresh: { holidayBaked?: HolidayBaked[] }
+  active: { holidayBaked?: HolidayBaked[] } | null
+  events: readonly EventMeta[]
+  now: number
+  keyOf?: (e: EventMeta) => string
+}): { lines: string[]; warnings: string[] } {
+  const effective = args.switched ? args.fresh : args.active
+  const which = args.switched ? '新しい版' : '有効な版'
+  if (!effective?.holidayBaked) return { lines: [`- 祝日の倍率の焼き込み: ${which}の要約に記録が無く、確かめられない`], warnings: [] }
+  const reason = args.switched
+    ? '新しい版でも、この長さに暦の倍率を焼けなかった'
+    : args.pinned
+      ? '版を固定している（BORDER_MODEL_PIN）'
+      : args.blocked
+        ? '関所で止めた'
+        : '新しい版を有効にしなかった'
+  const warnings = holidayBakeWarnings(effective.holidayBaked, args.events, args.now, args.keyOf).map((w) => `${w}（${reason}）`)
+  const lines =
+    warnings.length === 0
+      ? [`- 祝日の倍率の焼き込み: ${which}の表の暦は、次に始まる回の暦と合っている`]
+      : [`- 祝日の倍率の焼き込み: ${which}の表の暦が、次に始まる回と違う（${warnings.length} 件）`, ...warnings.map((w) => `  - ${w}`)]
+  return { lines, warnings }
 }

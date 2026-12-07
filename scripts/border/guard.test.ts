@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ModelSummary, RankSummary } from '../../workers/border/src/fit.ts'
 import { GRID, RANKS, type Model, type RankModel } from '../../workers/border/src/model.ts'
 import { SPECIAL_DEFAULT_PARAMS, type SpecialModel } from '../../workers/border/src/special.ts'
-import { checkModel, decideSwitch, scoreboard, scoreboardLines, specialBakeReport } from './guard.ts'
+import { checkModel, decideSwitch, holidayBakeReport, scoreboard, scoreboardLines, specialBakeReport } from './guard.ts'
 import type { ProspectiveScore, Report } from './report.ts'
 
 // ---- 模型の部品（正常な値）-------------------------------------------------
@@ -362,6 +362,38 @@ describe('特別モデルの焼き具合の要約（specialBakeReport、検分 G
   it('一覧が空（special が無い）なら何も出さない。全部焼けていればエラーは無い', () => {
     expect(specialBakeReport(undefined)).toEqual({ lines: [], errors: [] })
     expect(specialBakeReport({ version: 'solo-special-v1@x', events: [226], baked: [226], missing: [] }).errors).toEqual([])
+  })
+})
+
+describe('祝日倍率の焼き込みの知らせ（holidayBakeReport。監査 3.1-4）', () => {
+  const H = 3_600_000
+  const START = Date.UTC(2026, 5, 5, 6)
+  const NOW = START - 2 * 86_400_000
+  const ev = (id: number, startAt: number) => ({ id, name: `e${id}`, eventType: 'marathon', unit: 'none', startAt, aggregateAt: startAt + 150 * H - 60_000 })
+  const next = ev(301, Date.UTC(2026, 6, 17, 6))
+  // 新しい版は次の回（301）で焼いた。有効な版は前の回（300）で焼いたまま
+  const fresh = { holidayBaked: [{ duration: 150, eventId: 301, calendar: 'k301' }] }
+  const stale = { holidayBaked: [{ duration: 150, eventId: 300, calendar: 'k300' }] }
+  const keyOf = (e: { id: number }) => `k${e.id}`
+
+  it('新しい版を有効にした回は、新しい版の焼き込みで見る（次の回で焼いていれば警告なし）', () => {
+    const r = holidayBakeReport({ switched: true, pinned: false, blocked: false, fresh, active: stale, events: [next], now: NOW, keyOf })
+    expect(r.warnings).toEqual([])
+  })
+
+  it('関所で止めた・版を固定したときは、有効な版の焼き込みで見て、理由を添えて警告する', () => {
+    const blocked = holidayBakeReport({ switched: false, pinned: false, blocked: true, fresh, active: stale, events: [next], now: NOW, keyOf })
+    expect(blocked.warnings).toHaveLength(1)
+    expect(blocked.warnings[0]).toContain('関所で止めた')
+    const pinned = holidayBakeReport({ switched: false, pinned: true, blocked: false, fresh, active: stale, events: [next], now: NOW, keyOf })
+    expect(pinned.warnings[0]).toContain('BORDER_MODEL_PIN')
+  })
+
+  it('有効な版の要約に記録が無い（この項目より前の版）・取れないときは、確かめられないと書くだけ', () => {
+    const r = holidayBakeReport({ switched: false, pinned: true, blocked: false, fresh, active: {}, events: [next], now: NOW, keyOf })
+    expect(r.warnings).toEqual([])
+    expect(r.lines.join('\n')).toContain('確かめられない')
+    expect(holidayBakeReport({ switched: false, pinned: true, blocked: false, fresh, active: null, events: [next], now: NOW, keyOf }).warnings).toEqual([])
   })
 })
 

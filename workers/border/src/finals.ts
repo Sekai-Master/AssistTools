@@ -5,13 +5,22 @@
  * - 終了から15分たったら、/event/live（いつもの収集と同じ1回の取得）の確定後の点（順位発表より後）を見る。
  *   sekai.best は 20:59 終了の回で 21:12 ごろに確定後の点を取る（221 で実測）。まだなら5分後にやり直す
  * - 取れたら表に1行足し、投稿に「終了から20分後」の時刻を付けて積む。Bot はその時刻ちょうどに出す
+ *   （確定後の点が遅れて20分を過ぎてから足した回は、積んだ時刻。Bot は積んだ時刻より前の時刻を時刻付きとして扱わない）
  * - 終了から3時間たっても取れなければあきらめる。解析ジョブ（analyze.ts の updateFinals）が後から sekai.best の時系列で拾う
  * - ワールドリンクは表に足すが、投稿は積まない（Bot の画像はワールドリンクを数えない）
  *
+ * メンテナンスの延長（監査 3.3-1、2026-12-07 Nori「やる」）:
+ * - 延長がマスタに入ったのが最終日の解析ジョブ（10:45）より後だと、D1 の集計終了が古いままで、旧終了＋15分に途中の点を終値として書いていた
+ *   （解析ジョブも mergeSeed も上書きしない）
+ * - 足す前にサイトの日程（bonuses.json）を読み、集計終了が延びていれば D1 を延ばして待つ（延びた回は新しい終了で確定する）
+ * - ★ 守れるのは、延長が最終日 21:05 のカードの取り込みより前にマスタに入った回だけ。終了をまたぐメンテナンスで、
+ *   マスタが終了後に変わる回は守れない（2回の見比べは試したが、sekai.best が 9〜12 分おきにしか点を取らず効かないのでやめた。
+ *   2026-12-07 Nori。docs/border-prediction.md §2.2「終了の延長」）
+ *
  * ★ Workers 無料枠の CPU は 1回 10ms。ふだんの回（終わった直後のイベントが無い）は D1 を1回引くだけ。
- *   足す回だけ /event/live（約100KB）と表（約90KB）を parse する（イベント1回につき1〜数回）。
+ *   足す回だけ表（約90KB）・日程（約290KB）・/event/live（約100KB）を parse する（手元で冷えた1回 計 約1.8ms。イベント1回につき1〜数回）。
  */
-import { LIVE_URL, USER_AGENT, parseLive } from './collect.ts'
+import { LIVE_URL, USER_AGENT, extendFromSchedule, parseLive } from './collect.ts'
 import { activeSpecialEvents, justEndedEvent, kvGetStamped, putFinalsIfUnchanged } from './db.ts'
 import type { Env } from './env.ts'
 import { FINAL_RANKS, announceAt, historyMeta, historyPostText, parseHistory, type HistoryEvent } from './history.ts'
@@ -66,6 +75,14 @@ export async function runFinals(env: Env, now: number, fetcher: Fetcher = fetch)
   // 読めない行を黙って捨てて書き戻さない（解析ジョブと同じ。#159 レビュー LOW-4）
   if (table.length !== (Array.isArray(raw.events) ? raw.events.length : 0)) return { status: 'skip', eventId: ev.id, reason: '表に読めない行がある' }
 
+  // 終了が延びていないか、サイトの日程で確かめる。延びていれば D1 を延ばして待つ（新しい終了の15分後からまた見る）。
+  // 日程が読めなくても止めない（D1 の集計終了のまま、確定後の点で決める）
+  try {
+    if ((await extendFromSchedule(env, [ev], now, fetcher)) > 0) return { status: 'waiting', eventId: ev.id, reason: '日程で終了が延びていた' }
+  } catch (err) {
+    console.error('finals: 日程を読めなかった（D1 の集計終了のまま決める）', ev.id, err)
+  }
+
   let live: ReturnType<typeof parseLive>
   try {
     const res = await fetcher(LIVE_URL, { headers: { 'User-Agent': USER_AGENT } })
@@ -100,7 +117,9 @@ export async function runFinals(env: Env, now: number, fetcher: Fetcher = fetch)
           payload: {
             kind: 'history',
             eventId: ev.id,
-            postAt: endOf(ev.aggregateAt) + FINALS_POST_AFTER_MS,
+            // 終了20分後。確定後の点が遅れて20分を過ぎてから足した回は積んだ時刻（Bot の postAtOf は積んだ時刻より前の時刻を時刻付きとして扱わず、
+            // ふだんの投稿の間隔で出してしまう）。ふだんは終了15分後に足すので、終了20分後のまま
+            postAt: Math.max(endOf(ev.aggregateAt) + FINALS_POST_AFTER_MS, now),
             // みんなでライブ停止中の回は、Bot が画像と本文に「みんなでライブ停止中の開催」の印を付ける（ほかの回の payload は変えない）
             ...(soloEventIds(await activeSpecialEvents(env.DB)).has(ev.id) ? { special: 'solo' as const } : {}),
           },

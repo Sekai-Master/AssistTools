@@ -4,10 +4,12 @@
  * ★ Workers 無料枠の CPU は Cron でも 1回 10ms。重い処理（学習・評価）はここに入れない。
  *   ここでやるのは「実測を1回取って、割り算6回して、数行書く」だけ。
  *   日程（288KB）の parse は開催中には行わない（開催中でない回にだけ読み直す）。
+ *   例外は終了の3時間前〜終了1時間後（メンテナンスの延長を拾う。SCHEDULE_NEAR_END_MS）で、1回の終わりに8回。
  */
 import {
   activeEvents,
   activeModel,
+  extendEvents,
   insertPredictions,
   insertSamples,
   kvAppend,
@@ -103,14 +105,40 @@ export function parseLive(raw: unknown): { eventId: number | null; samples: Live
   return { eventId, samples }
 }
 
+/** サイトの日程（bonuses.json・約 290KB）を読んで、直近のイベントだけにする */
+async function fetchSchedule(env: Env, now: number, fetcher: Fetcher): Promise<EventMeta[]> {
+  const res = await fetcher(`${env.SITE_ORIGIN}/CardDatas/bonuses.json`, { headers: { 'User-Agent': USER_AGENT } })
+  if (!res.ok) throw new Error(`bonuses.json ${res.status}`)
+  return parseSchedule(await res.json(), now)
+}
+
 async function refreshSchedule(env: Env, now: number, fetcher: Fetcher): Promise<number> {
   const last = Number((await kvGet(env.DB, 'schedule_at')) ?? '0')
   if (now - last < SCHEDULE_REFRESH_MS) return 0
-  const res = await fetcher(`${env.SITE_ORIGIN}/CardDatas/bonuses.json`, { headers: { 'User-Agent': USER_AGENT } })
-  if (!res.ok) throw new Error(`bonuses.json ${res.status}`)
-  const changed = await upsertEvents(env.DB, parseSchedule(await res.json(), now))
+  const changed = await upsertEvents(env.DB, await fetchSchedule(env, now, fetcher))
   await kvSet(env.DB, 'schedule_at', now, now)
   return changed
+}
+
+/**
+ * 開催中でも、終了がこの時間を切った回（終わってから1時間の確定の点の取得中も）は、30分ごとの収集で日程を読み直す（監査 3.3-1）。
+ * 延長がマスタに入ったのが最終日の解析ジョブ（10:45）より後だと、D1 の集計終了が古いままになり、
+ * 旧終了の1時間後に収集が止まり、歴代ボーダーの見回り（finals.ts）が旧終了で途中の点を終値にしかける
+ */
+export const SCHEDULE_NEAR_END_MS = 3 * 3_600_000
+
+/**
+ * 日程を読み、targets の回の集計終了が延びていれば D1 を延ばす（遅くなる向きだけ。db.ts の extendEvents）。延ばした回の数を返す。
+ * ★ CPU: bonuses.json の parse は手元で冷えた1回 約1.3ms（2026-12-07、290KB）。読むのは終了3時間前〜終了1時間後の収集（1回の終わりに8回）と、
+ *   歴代ボーダーの見回りで終わった直後の回がまだ表に無いときだけ
+ */
+export async function extendFromSchedule(env: Env, targets: readonly EventMeta[], now: number, fetcher: Fetcher): Promise<number> {
+  const byId = new Map((await fetchSchedule(env, now, fetcher)).map((e) => [e.id, e]))
+  const rows = targets.flatMap((t) => {
+    const s = byId.get(t.id)
+    return s && s.aggregateAt > t.aggregateAt ? [{ id: t.id, aggregateAt: s.aggregateAt }] : []
+  })
+  return extendEvents(env.DB, rows)
 }
 
 function snapshotOf(
@@ -185,6 +213,13 @@ export async function runCron(env: Env, now: number, fetcher: Fetcher = fetch): 
     const changed = await refreshSchedule(env, now, fetcher)
     actives = await activeEvents(env.DB, now)
     if (actives.length === 0) return { status: 'idle', scheduleChanged: changed }
+  } else if (actives.some((a) => a.aggregateAt - now <= SCHEDULE_NEAR_END_MS)) {
+    // 終了の3時間前から: 延長が日程に入っていれば集計終了を延ばし、延びた回で数え直す。読めなくても収集は止めない
+    try {
+      if ((await extendFromSchedule(env, actives, now, fetcher)) > 0) actives = await activeEvents(env.DB, now)
+    } catch (err) {
+      console.error('schedule: 終了前の日程の読み直しに失敗', err)
+    }
   }
 
   let live: { eventId: number | null; samples: LiveSample[] }

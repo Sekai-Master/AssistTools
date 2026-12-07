@@ -58,7 +58,10 @@ interface NumberToken {
   percent: boolean
 }
 
-/** 文の中の数（「1,812万」の 1812、「-5.0%」の 5.0）。全角の数字も拾う。符号は見ない（向きは言葉で書かれる） */
+/**
+ * 文の中の数（「1,812万」の 1812、「-5.0%」の 5.0）。全角の数字も拾う。
+ * ここでは符号を見ない。順位と向きの組は rankDirectionMismatch が、拾える言い回しだけ見る（監査 3.3-3）
+ */
 function numberTokens(text: string): NumberToken[] {
   const src = text.normalize('NFKC')
   return [...src.matchAll(/(\d[\d,]*)(?:\.(\d+))?(\s*%)?/g)].map((m) => ({
@@ -83,6 +86,86 @@ export function unknownNumber(text: string, facts: string): string | null {
   return null
 }
 
+/** 事実の文（reportFacts の行）から、順位ごとの符号つきの誤差（%）。経過50%・85%の両方 */
+function factErrors(facts: string): Map<number, number[]> {
+  const out = new Map<number, number[]>()
+  for (const line of facts.normalize('NFKC').split('\n')) {
+    const m = /^(\d+)位:/.exec(line)
+    if (!m) continue
+    const errs = [...line.matchAll(/誤差 ([+-]?\d+(?:\.\d+)?)%/g)].map((x) => Number(x[1]))
+    out.set(Number(m[1]), [...(out.get(Number(m[1])) ?? []), ...errs])
+  }
+  return out
+}
+
+interface RankClaim {
+  rank: number
+  value: number
+  decimals: number
+  /** +1 高く・-1 低く。書かれていなければ null（大きさだけ見る） */
+  sign: 1 | -1 | null
+  text: string
+}
+
+const SIGN = '([+\\-−－]?)'
+const NUM = '(\\d+(?:\\.\\d+)?)'
+/**
+ * 数の後ろの向きの言葉。予測が主語と決まる言い回しだけ（「3.5%高く外れ」「5%下に外れ」「過大」）。
+ * 「上振れ・下振れ」「高く・低く」だけ・「上回る・下回る」は、実測が主語なら向きが逆になるので見ない（大きさだけ照らす）
+ */
+const DIRECTION = '(?:\\s*(?:ほど|程度|前後|近く)?\\s*(高く外|低く外|上に外|下に外|過大|過小))?'
+/** 数の直後がこれなら誤差の主張ではない（「5%以内」「3%未満」「80%の確率」） */
+const NOT_ERROR = '(?!\\s*(?:以内|未満|以上|以下|台|の確率|の幅))'
+const signOf = (s: string | undefined): 1 | -1 | null => (s === '-' || s === '−' || s === '－' ? -1 : s === '+' ? 1 : null)
+const signOfWord = (w: string | undefined): 1 | -1 | null => (w == null ? null : /^(高|上|過大)/.test(w) ? 1 : -1)
+
+/**
+ * 一言の中の「N位と誤差」の組。拾うのは、順位と数がすぐ隣り合う言い回しだけ（離れた文は組にしない＝これまでどおり数だけ見る）:
+ *   「200位(-2.4%)」「500位が-3.5%」「1000位は5%下に外れ」「200位と2000位が3.5%高く」「最大3.0%（500位・経過85%）」
+ */
+function rankClaims(text: string): RankClaim[] {
+  // 「2,000位」の桁区切りは落とす（000位と読まない）
+  const src = text.normalize('NFKC').replace(/(\d),(?=\d{3})/g, '$1')
+  const out: RankClaim[] = []
+  const push = (ranks: string, sign: string | undefined, num: string, word: string | undefined, whole: string) => {
+    const s = signOf(sign) ?? signOfWord(word)
+    for (const r of ranks.match(/\d+(?=位)/g) ?? [])
+      out.push({ rank: Number(r), value: Number(num), decimals: num.split('.')[1]?.length ?? 0, sign: s, text: whole })
+  }
+  // 「200位(-2.4%)」
+  for (const m of src.matchAll(new RegExp(`(\\d+位)\\s*[（(]\\s*${SIGN}\\s*${NUM}\\s*%${NOT_ERROR}`, 'g'))) push(m[1], m[2], m[3], undefined, m[0])
+  // 「500位が-3.5%」「1000位は5%下に外れ」「200位と2000位が3.5%高く外れ」
+  for (const m of src.matchAll(new RegExp(`((?:\\d+位\\s*[と・、]\\s*)*\\d+位)\\s*[がはも]\\s*${SIGN}\\s*${NUM}\\s*%${NOT_ERROR}${DIRECTION}`, 'g')))
+    push(m[1], m[2], m[3], m[4], m[0])
+  // 「最大3.0%（500位・経過85%）」。前が「経過」「率」の数（経過率・的中率）は誤差でないので組にしない
+  for (const m of src.matchAll(new RegExp(`((?:経過|率)\\s*)?${SIGN}${NUM}\\s*%\\s*[（(]\\s*(\\d+位)`, 'g'))) {
+    if (m[1]) continue
+    push(m[4], m[2], m[3], undefined, m[0])
+  }
+  return out
+}
+
+/**
+ * 一言の「N位 …（±x%）」「N位が x% 高く／低く」の組が、事実の（順位, 符号つきの誤差）にあるか（監査 3.3-3、2026-12-07 Nori「足す」）。
+ * 数だけの照合（unknownNumber）は事実のどこかに同じ数があれば通すので、順位の取り違えと向きの取り違えを素通りさせていた。
+ * 大きさは unknownNumber と同じく書いた桁までの丸めを許す。向きは書かれているときだけ見る（0.0% 付近はどちら向きでもよい）。
+ * 組を拾えない言い回しは見ない（今のまま通す）。合わない組があれば理由を返す
+ */
+export function rankDirectionMismatch(text: string, facts: string): string | null {
+  const known = factErrors(facts)
+  for (const c of rankClaims(text)) {
+    const errs = known.get(c.rank) ?? []
+    const tol = 0.5 * 10 ** -c.decimals + 1e-9
+    const ok = errs.some((e) => Math.abs(Math.abs(e) - c.value) <= tol && (c.sign == null || Math.abs(e) <= tol || Math.sign(e) === c.sign))
+    if (!ok) {
+      const said = `${c.sign == null ? '' : c.sign > 0 ? '+' : '-'}${c.value.toFixed(c.decimals)}%`
+      const fact = errs.length > 0 ? `事実は ${errs.map((e) => `${e > 0 ? '+' : ''}${e.toFixed(1)}%`).join('・')}` : '事実にその順位が無い'
+      return `${c.rank}位の誤差が事実と合わない（一言は ${said}、${fact}。順位か向きの取り違え）`
+    }
+  }
+  return null
+}
+
 /** Claude の一言が型に合っているか。合っていなければ理由を返す。facts は Claude に渡した文（insightUser） */
 export function checkInsight(text: string, facts: string): string | null {
   if (text.length === 0) return '空'
@@ -92,6 +175,8 @@ export function checkInsight(text: string, facts: string): string | null {
   if (/\n\s*\n/.test(text)) return '段落が分かれている'
   const stray = unknownNumber(text, facts)
   if (stray) return `渡していない数が入っている（${stray}）`
+  const mismatch = rankDirectionMismatch(text, facts)
+  if (mismatch) return mismatch
   return safeForX(text)
 }
 
