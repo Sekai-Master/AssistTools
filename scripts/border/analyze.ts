@@ -22,6 +22,8 @@ import { checkModel, scoreboard, scoreboardLines, specialBakeReport } from './gu
 import { SOLO_ONLY_EVENTS, isSpecialReport, soloEventIds } from '../../workers/border/src/special.ts'
 import { FINAL_RANKS, announceAt, confirmedFinal, historyMeta, historyPostText, isTestEvent, mergeSeed, parseHistory, unknownMemories, type HistoryEvent, type MasterEvent } from './history.ts'
 import { addInsights } from '../claude/border-insight-run.ts'
+import { gatherProposalContext } from '../claude/proposal-sources.ts'
+import { MASTER_EVENTS, parseEvents } from './events.ts'
 
 const SITE = 'https://sekaimaster.pages.dev'
 const GRAPH = (id: number, rank: number) => `https://api.sekai.best/event/${id}/rankings/graph?rank=${rank}`
@@ -102,30 +104,7 @@ async function fetchTrackRecord(): Promise<{ model: ModelSummary | null; reports
   }
 }
 
-/** マスタ（sekai-master-db-diff）の events.json。サイトの bonuses.json より早く新しいイベントが載る */
-const MASTER_EVENTS = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/main/events.json'
-
-/** events.json（eventType）と bonuses.json（type）のどちらの形でも読む */
-export function parseEvents(list: unknown): EventMeta[] {
-  if (!Array.isArray(list)) return []
-  const out: EventMeta[] = []
-  for (const e of list as Record<string, unknown>[]) {
-    if (!e || typeof e.id !== 'number' || typeof e.startAt !== 'number' || typeof e.aggregateAt !== 'number') continue
-    const type = typeof e.eventType === 'string' ? e.eventType : typeof e.type === 'string' ? e.type : 'unknown'
-    // 素材名はマスタでは assetbundleName、bonuses.json では asset
-    const asset = typeof e.assetbundleName === 'string' ? e.assetbundleName : typeof e.asset === 'string' ? e.asset : null
-    out.push({
-      id: e.id,
-      name: typeof e.name === 'string' ? e.name : `event ${e.id}`,
-      eventType: type,
-      unit: typeof e.unit === 'string' ? e.unit : 'none',
-      startAt: e.startAt,
-      aggregateAt: e.aggregateAt,
-      asset: asset != null && /^[a-z0-9_]+$/.test(asset) ? asset : null,
-    })
-  }
-  return out
-}
+export { parseEvents }
 
 /**
  * イベントの一覧。マスタを正にし、読めなければサイトの bonuses.json に落ちる。
@@ -412,7 +391,9 @@ async function main() {
     if (isSpecialReport(report, SOLO_ONLY_EVENTS)) {
       say(`- Claude の補足: ${e.id} はみんなでライブ停止中の回（特別モデル）なので飛ばす`)
     } else if (!DRY) {
-      await addInsights({ report, summary, posted, queue: (p) => write('PUT', '/admin/posts', p), say }).catch((err) =>
+      // 改善案の追加の材料（形・推移・暦など）。集めるのは改善案を作るときだけ（addInsights が呼ぶ）
+      const context = () => gatherProposalContext({ api: API, eventId: e.id, events, shapes, exclude: SOLO_ONLY_EVENTS })
+      await addInsights({ report, summary, posted, queue: (p) => write('PUT', '/admin/posts', p), say, context }).catch((err) =>
         say(`- Claude の補足: 失敗（${err instanceof Error ? err.message : String(err)}）`),
       )
     }
