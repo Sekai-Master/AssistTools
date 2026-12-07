@@ -12,6 +12,7 @@ import { askClaude, hasKey, type Effort } from './client.ts'
 import { sanitizeForIssue } from './diagnose.ts'
 import { upsertIssue } from './github.ts'
 import { INSIGHT_SYSTEM, PROPOSAL_SYSTEM, checkInsight, insightPayload, insightPost, insightUser, proposalUser, type InsightPayload } from './insight.ts'
+import { buildMaterial, type ProposalContext } from './proposal-material.ts'
 
 /**
  * ④ 改善案のモデルと考える深さ。イベントごとに 1 回しか呼ばないので、費用より考える量を取る（2026-12-07 Nori「振り返りの予算上げたい（モデルとトークン予算の両方）」）。
@@ -29,6 +30,24 @@ export interface InsightDeps {
   posted: boolean
   queue: (post: { id: string; eventId: number; kind: string; text: string; payload?: InsightPayload }) => Promise<unknown>
   say: (line: string) => void
+  /**
+   * 改善案の追加の材料を集める（proposal-sources.ts の gatherProposalContext）。改善案を作るときだけ、一言解説の後に呼ぶ。
+   * 無い・失敗したときは材料なし（答え合わせとモデルの要約だけ）で改善案を作る
+   */
+  context?: () => Promise<ProposalContext>
+}
+
+/** 追加の材料を組み立てる。失敗しても null を返すだけ（改善案は材料なしで作る）。ログには節の名前と字数だけを出す（本文は出さない） */
+async function proposalMaterial(d: InsightDeps): Promise<string | null> {
+  if (!d.context) return null
+  try {
+    const built = buildMaterial(await d.context(), d.report.eventId)
+    d.say(`- 改善案の材料: ${[...built.text].length}字（${built.sections.map((s) => `${s.title} ${s.chars}字${s.ok ? '' : '・作れず'}`).join('／')}）`)
+    return built.text
+  } catch (err) {
+    d.say(`- 改善案の材料: 集められなかった（${err instanceof Error ? err.message : String(err)}）。答え合わせとモデルの要約だけで作る`)
+    return null
+  }
 }
 
 export async function addInsights(d: InsightDeps): Promise<void> {
@@ -52,7 +71,8 @@ export async function addInsights(d: InsightDeps): Promise<void> {
     }
   }
   if (process.env.GH_TOKEN && process.env.GITHUB_REPOSITORY) {
-    const body = await askClaude({ label: `改善案 ${report.eventId}`, system: PROPOSAL_SYSTEM, user: proposalUser(report, d.summary), maxTokens: PROPOSAL_MAX_TOKENS, model: PROPOSAL_MODEL, effort: PROPOSAL_EFFORT, stream: true })
+    const material = await proposalMaterial(d)
+    const body = await askClaude({ label: `改善案 ${report.eventId}`, system: PROPOSAL_SYSTEM, user: proposalUser(report, d.summary, material), maxTokens: PROPOSAL_MAX_TOKENS, model: PROPOSAL_MODEL, effort: PROPOSAL_EFFORT, stream: true })
     const url = await upsertIssue({
       title: `[モデル改善案] ${report.eventId} ${report.name}`,
       dedupePrefix: `[モデル改善案] ${report.eventId} `,
