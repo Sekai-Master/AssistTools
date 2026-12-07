@@ -66,11 +66,10 @@ export function Layout({ children }: { children: ReactNode }) {
             onClick={close}
             className="neu-raised neu-tactile flex shrink-0 items-center gap-2 pl-2 pr-4 py-1.5 font-bold tracking-wide text-slate-700"
           >
-            {/* アイコンは「明るい素材の板の上に花弁が乗っている」絵で、板そのものが
-                画像に焼き込まれている。素の icon.webp は板の外側が純白で埋まっていて
-                四隅だけ白く見えるうえ、暗い配色では板ごと白い四角として浮く。
-                ヘッダー用は四隅を透過させ、暗所版は中立色を暗い素材へ移し替えてある
-                （生成: scripts/make-header-icons.mjs）。 */}
+            {/* 原本は public/images/brand/icon.svg（板の外は透過）。
+                ヘッダー用（96x96）は scripts/make-brand-icons.mjs で書き出し、
+                暗所版は SVG 内の板・影まわりの CSS 変数の既定値を暗所の値に替えて作っている。
+                将来アニメーションを付けるときは img ではなく SVG を直接置く。 */}
             <img
               src={dark ? "/images/icon-dark.webp" : "/images/icon-light.webp"}
               alt=""

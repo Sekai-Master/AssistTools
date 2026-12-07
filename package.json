@@ -20,7 +20,8 @@
     "data:refresh-cards": "node scripts/refresh-card-data.mjs",
     "data:refresh-mysekai": "node scripts/refresh-mysekai-data.mjs",
     "typecheck:border": "tsc -p workers/border && tsc -p functions && tsc -p scripts/border && tsc -p scripts/claude && tsc -p scripts/seo",
-    "border:analyze": "node scripts/border/analyze.ts"
+    "border:analyze": "node scripts/border/analyze.ts",
+    "icons": "node scripts/make-brand-icons.mjs"
   },
   "dependencies": {
     "@fontsource/geist-mono": "^5.3.0",

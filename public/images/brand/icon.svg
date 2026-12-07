@@ -1,0 +1,150 @@
+<!--
+  Candidate A（現行アイコンの比率と質感を円弧幾何で再現した版）
+  形の作り方（viewBox 512x512、輪の中心 (256,256)、6 粒は 1 定義を 60° 刻みで <use> 回転配置）:
+  - 板（#plate）: (0,0) から (512,512)、角丸 rx=112。clipPath で板の内側だけに柔らかい面グラデーションと左上光・右下陰の放射グラデーションを収め、硬い縁線や板の外へ出る影は付けない。
+  - 勾玉（#petal-shape、基準位置=左上 VS、6 粒は rotate(0/60/120/180/240/300 256 256)）:
+    すべて接線が連続（G1）な 6 本の円弧のみで構成。
+    1) 外側の大きな円弧: 中心 (256,256), 半径 R_out = 210（頭との接点 T1=(184.2, 58.7)、外尾丸めとの接点 T6=(64.1, 170.7)）
+    2) 頭の半円: 中心 H_vs=(201.96, 107.53)（中心距離 158, 角度 -110°）, 半径 r_head = 52（T1 から T2。輪の太さ=頭の直径=104、外半径比 0.495）
+    3) 内側の円弧: 中心 (256,256), 半径 R_in = 106（頭との接点 T2=(219.7, 156.4)、内尾丸めとの接点 T3=(164.3, 202.8)）
+    4) 内尾丸め円弧: 中心 P_in=(160.02, 200.25)（中心距離 111, 先行頭中心から距離 66）, 半径 r_in_tip = 5（T3 から T4）
+    5) 尾の凹み円弧: 中心 H_n25=(100.40, 228.56)（先行粒の頭中心、角度 -170°）, 半径 r_tail = 61（r_head+9、全周で均一な隙間 9。T4=(155.5, 202.4) から T5=(69.8, 175.8) まで 94.8° 伸びて先行頭へ沿う）
+    6) 外尾丸め円弧: 中心 P_out=(67.74, 172.36)（中心距離 206, 先行頭中心から距離 65）, 半径 r_out_tip = 4（T5 から T6）
+  - 質感と光の向き:
+    - 粒のつやグラデーション（#petal-gloss）は 1 定義の stop を href で共有し、各粒の回転角を gradientTransform="rotate(-60n 174 126)" で打ち消すことで全 6 粒が左上光源になるようにした。
+    - 回転しない外側の層（filter="#a-ring-clay"）に 1 つだけフィルタを置き、落ち影と粘土の縁ハイライト／下側影を付けることで、輪を回しても光が左上のまま保たれ、かつ隙間 9 をまたぐ干渉を抑えている。
+  - 音符（#note）: 中心 (256,256) に収まる高さ 102.5・幅 76 の 8 分音符。-22° 傾けた楕円玉（rx=22.5, ry=17）、まっすぐな垂直棒（幅 12）、滑らかな 1 本の S 字旗を単一パスで組み、plate 変数・plate-shade 変数・plate-light 変数と内側限定の凹みフィルタ（#a-note-deboss）で、左上内縁に暗い影・右下内縁に明るい光が入る彫り込み（凹）表現にした。
+  - 各 <g id="petal-*"> 自体に transform 属性を持たせないため、CSS の transform-box: view-box; transform-origin: 256px 256px で輪の中心を軸に回転・拡大できる。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sekai-Master アイコン">
+  <defs>
+    <clipPath id="a-plate-clip">
+      <rect x="0" y="0" width="512" height="512" rx="112"/>
+    </clipPath>
+
+    <path id="petal-shape" d="M64.1 170.7A210 210 0 0 1 184.2 58.7A52 52 0 0 1 219.7 156.4A106 106 0 0 0 164.3 202.8A5 5 0 0 1 155.5 202.4A61 61 0 0 0 69.8 175.8A4 4 0 0 1 64.1 170.7Z"/>
+
+    <path id="a-note-shape" d="M249 272.5L249 211C249 206.5 253 204 257.5 205.5C271 210 293.5 220 293.5 238C293.5 245 291.5 250.5 289 253C287 255 282.5 253 283.5 249.5C287.5 237 278 225.5 261 223L261 286A22.5 17 -22 1 1 249 272.5Z"/>
+
+    <linearGradient id="a-plate-grad" x1="0.06" y1="0.05" x2="0.94" y2="0.95">
+      <stop offset="0%" stop-color="var(--plate-light, #ffffff)" stop-opacity="0.46"/>
+      <stop offset="50%" stop-color="var(--plate-light, #ffffff)" stop-opacity="0"/>
+      <stop offset="100%" stop-color="var(--plate-shade, #c4c8d0)" stop-opacity="0.26"/>
+    </linearGradient>
+
+    <radialGradient id="a-plate-glow" gradientUnits="userSpaceOnUse" cx="104" cy="96" r="340">
+      <stop offset="0%" stop-color="var(--plate-light, #ffffff)" stop-opacity="0.34"/>
+      <stop offset="55%" stop-color="var(--plate-light, #ffffff)" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="var(--plate-light, #ffffff)" stop-opacity="0"/>
+    </radialGradient>
+
+    <radialGradient id="a-plate-vignette" gradientUnits="userSpaceOnUse" cx="424" cy="432" r="320">
+      <stop offset="0%" stop-color="var(--plate-shade, #c4c8d0)" stop-opacity="0.24"/>
+      <stop offset="60%" stop-color="var(--plate-shade, #c4c8d0)" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="var(--plate-shade, #c4c8d0)" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="a-note-recess" x1="0.12" y1="0.06" x2="0.88" y2="0.94">
+      <stop offset="0%" stop-color="var(--plate-shade, #c4c8d0)" stop-opacity="0.34"/>
+      <stop offset="62%" stop-color="var(--plate-shade, #c4c8d0)" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="var(--plate-light, #ffffff)" stop-opacity="0.08"/>
+    </linearGradient>
+
+    <filter id="a-note-deboss" filterUnits="userSpaceOnUse" x="200" y="190" width="112" height="132">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.6" result="sh-blur"/>
+      <feOffset in="sh-blur" dx="2.5" dy="3" result="sh-off"/>
+      <feComposite in="SourceAlpha" in2="sh-off" operator="out" result="sh-edge"/>
+      <feFlood flood-color="var(--plate-shade, #c4c8d0)" flood-opacity="0.95" result="sh-col"/>
+      <feComposite in="sh-col" in2="sh-edge" operator="in" result="sh"/>
+
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1.2" result="hi-blur"/>
+      <feOffset in="hi-blur" dx="-2" dy="-2.5" result="hi-off"/>
+      <feComposite in="SourceAlpha" in2="hi-off" operator="out" result="hi-edge"/>
+      <feFlood flood-color="var(--plate-light, #ffffff)" flood-opacity="0.95" result="hi-col"/>
+      <feComposite in="hi-col" in2="hi-edge" operator="in" result="hi"/>
+
+      <feComposite in="hi" in2="SourceGraphic" operator="atop" result="with-hi"/>
+      <feComposite in="sh" in2="with-hi" operator="atop"/>
+    </filter>
+
+    <linearGradient id="petal-gloss" gradientUnits="userSpaceOnUse" x1="104" y1="56" x2="244" y2="196">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24"/>
+      <stop offset="40%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="68%" stop-color="#121728" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#121728" stop-opacity="0.13"/>
+    </linearGradient>
+    <linearGradient id="petal-gloss-60" href="#petal-gloss" gradientTransform="rotate(-60 174 126)"/>
+    <linearGradient id="petal-gloss-120" href="#petal-gloss" gradientTransform="rotate(-120 174 126)"/>
+    <linearGradient id="petal-gloss-180" href="#petal-gloss" gradientTransform="rotate(-180 174 126)"/>
+    <linearGradient id="petal-gloss-240" href="#petal-gloss" gradientTransform="rotate(-240 174 126)"/>
+    <linearGradient id="petal-gloss-300" href="#petal-gloss" gradientTransform="rotate(-300 174 126)"/>
+
+    <filter id="a-ring-clay" filterUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="5.5" result="drop-blur"/>
+      <feOffset in="drop-blur" dx="4" dy="7" result="drop-off"/>
+      <feFlood flood-color="var(--petal-shadow, #1c2233)" flood-opacity="0.20" result="drop-col"/>
+      <feComposite in="drop-col" in2="drop-off" operator="in" result="drop"/>
+
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="clay-blur"/>
+      <feOffset in="clay-blur" dx="3.5" dy="4" result="hi-off"/>
+      <feComposite in="SourceAlpha" in2="hi-off" operator="out" result="hi-edge"/>
+      <feFlood flood-color="#ffffff" flood-opacity="0.40" result="hi-col"/>
+      <feComposite in="hi-col" in2="hi-edge" operator="in" result="hi"/>
+
+      <feOffset in="clay-blur" dx="-3.5" dy="-4" result="sh-off"/>
+      <feComposite in="SourceAlpha" in2="sh-off" operator="out" result="sh-edge"/>
+      <feFlood flood-color="#101526" flood-opacity="0.20" result="sh-col"/>
+      <feComposite in="sh-col" in2="sh-edge" operator="in" result="sh"/>
+
+      <feMerge>
+        <feMergeNode in="drop"/>
+        <feMergeNode in="SourceGraphic"/>
+        <feMergeNode in="sh"/>
+        <feMergeNode in="hi"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g id="plate" class="plate" clip-path="url(#a-plate-clip)">
+    <rect x="0" y="0" width="512" height="512" rx="112" fill="var(--plate, #f0f0f0)"/>
+    <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#a-plate-grad)"/>
+    <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#a-plate-glow)"/>
+    <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#a-plate-vignette)"/>
+  </g>
+
+  <g id="note" class="note" filter="url(#a-note-deboss)">
+    <use href="#a-note-shape" fill="var(--plate, #f0f0f0)"/>
+    <use href="#a-note-shape" fill="url(#a-note-recess)"/>
+  </g>
+
+  <g clip-path="url(#a-plate-clip)">
+    <g filter="url(#a-ring-clay)">
+      <g id="ring" class="ring">
+        <g id="petal-vs" class="petal petal-vs" fill="var(--petal-vs, #33ccbb)">
+          <use href="#petal-shape" transform="rotate(0 256 256)"/>
+          <use href="#petal-shape" transform="rotate(0 256 256)" fill="url(#petal-gloss)"/>
+        </g>
+        <g id="petal-ln" class="petal petal-ln" fill="var(--petal-ln, #4455dd)">
+          <use href="#petal-shape" transform="rotate(60 256 256)"/>
+          <use href="#petal-shape" transform="rotate(60 256 256)" fill="url(#petal-gloss-60)"/>
+        </g>
+        <g id="petal-mmj" class="petal petal-mmj" fill="var(--petal-mmj, #88dd44)">
+          <use href="#petal-shape" transform="rotate(120 256 256)"/>
+          <use href="#petal-shape" transform="rotate(120 256 256)" fill="url(#petal-gloss-120)"/>
+        </g>
+        <g id="petal-vbs" class="petal petal-vbs" fill="var(--petal-vbs, #ee1166)">
+          <use href="#petal-shape" transform="rotate(180 256 256)"/>
+          <use href="#petal-shape" transform="rotate(180 256 256)" fill="url(#petal-gloss-180)"/>
+        </g>
+        <g id="petal-wxs" class="petal petal-wxs" fill="var(--petal-wxs, #ff9900)">
+          <use href="#petal-shape" transform="rotate(240 256 256)"/>
+          <use href="#petal-shape" transform="rotate(240 256 256)" fill="url(#petal-gloss-240)"/>
+        </g>
+        <g id="petal-n25" class="petal petal-n25" fill="var(--petal-n25, #884499)">
+          <use href="#petal-shape" transform="rotate(300 256 256)"/>
+          <use href="#petal-shape" transform="rotate(300 256 256)" fill="url(#petal-gloss-300)"/>
+        </g>
+      </g>
+    </g>
+  </g>
+</svg>
