@@ -419,6 +419,10 @@ body {
     position: absolute;
     inset: min(0px, calc((100% - 44px) / 2));
   }
+  /* 押せないボタンは広げない。disabled のボタンはイベントを受けないので、広げた分が隣の要素の押下を奪うだけになる */
+  .hit-44:disabled::before {
+    pointer-events: none;
+  }
 
   /* ユニット色を地に塗った札・見出し・つまみの上の文字（SegmentedControl の選択中・StepSection の見出し・
      「実測」「模写可」などの札）。.neu-cta と同じ --unit-ink を使う。 */
