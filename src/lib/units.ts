@@ -75,11 +75,12 @@ const WHITE_IN_LIGHT_SHADOW = "0 1px 2px light-dark(rgba(0,0,0,0.32), transparen
  *  （docs/porting/design.md）なので、**色ではなく載せる文字の側を変える**。
  *
  * 決め方（2026-12-07 Nori 決定「白で足りるユニットは白のまま」）: 明所・暗所ごとに、ボタンのグラデーションの
- * 両端（.neu-cta・.neu-selected）と平らな地の 5 色に対する比の最小を、白と暗い文字で比べる。白が 4.5:1 に
- * 届けば白、届かなければ最小の比が高い方。計算と表は docs/porting/design.md の 2 節。
- *   - VS・MMJ・WxS: 明所も暗所も暗い文字（白は 1.4〜2.0）
- *   - Leo/need・VBS・25時: 明所は白（4.35・3.79・4.55。暗い文字はもっと低い）、暗所は暗い文字
- *    （暗所の地は明度を上げてあるので、白は 2.4〜2.6 に落ちる）
+ * 両端（.neu-cta・.neu-selected）と平らな地の 5 色に対する比の最小を見る。白が 4.5:1 に届けば白。
+ * 届かなければ、**暗い文字に替えれば 4.5:1 に届くときだけ**暗い文字にする（どちらも届かなければ白のまま）。
+ * 計算と表は docs/porting/design.md の 2 節。units.test.ts が同じ式で守る。
+ *   - VS・MMJ・WxS: 明所も暗所も暗い文字（白は 1.4〜2.0、暗い文字は 5.07〜6.78）
+ *   - Leo/need・VBS・25時: 明所は白（4.35・3.79・4.55。Leo/need と VBS は黒でも 3.06・4.08 で届かない）、
+ *     暗所は暗い文字（暗所の地は明度を上げてあるので、白は 2.4〜2.6 に落ちる）
  */
 export const UNIT_TITLE_INK: Record<UnitKey, { ink: string; shadow: string }> =
   {

@@ -73,7 +73,7 @@ describe("文字用の色（--unit-text / --unit-text-lg）", () => {
 });
 
 describe("ユニット色の地に載せる文字色（--unit-ink）", () => {
-  it("明所・暗所ごとに、白が 4.5:1 に届けば白、届かなければ最小の比が高い方", async () => {
+  it("明所・暗所ごとに、白が 4.5:1 に届けば白。届かなければ、暗い文字で 4.5:1 に届くときだけ暗い文字", async () => {
     const { UNIT_TITLE_INK } = await import("./units");
     for (const u of UNITS) {
       const [inkL, inkD] = pair(UNIT_TITLE_INK[u].ink);
@@ -86,15 +86,14 @@ describe("ユニット色の地に載せる文字色（--unit-ink）", () => {
         // .neu-cta の両端・.neu-selected の両端・平らな地
         const grounds = [mix(c, W, 0.86), mix(c, K, 0.9), mix(c, K, 0.9), mix(c, W, 0.85), c];
         const min = (fg: RGB) => Math.min(...grounds.map((g) => ratio(fg, g)));
-        const ink = hex(inkHex === "#fff" ? "#ffffff" : inkHex);
         const isWhite = inkHex === "#fff";
         if (min(W) >= 4.5) {
           expect(isWhite, `${u} ${mode}: 白で足りるのに白でない`).toBe(true);
         } else if (!isWhite) {
-          expect(min(ink), `${u} ${mode}`).toBeGreaterThan(min(W));
+          expect(min(hex(inkHex)), `${u} ${mode}: 暗い文字でも 4.5:1 に届かない`).toBeGreaterThanOrEqual(4.5);
         } else {
-          // 白のままにするのは、暗い文字の候補のほうが低いときだけ（設計の表の値で確かめる）
-          expect(min(W), `${u} ${mode}`).toBeGreaterThan(3.5);
+          // 白のままにしてよいのは、いちばん強い暗い文字（黒）でも 4.5:1 に届かないときだけ
+          expect(min(K), `${u} ${mode}: 暗い文字にすれば届くのに白のまま`).toBeLessThan(4.5);
         }
       }
     }
