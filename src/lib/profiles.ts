@@ -99,13 +99,18 @@ export function parseProfileText(text: string): Partial<Profile> | null {
     .filter(Boolean);
   /**
    * ★ 3 桁区切り（313,000）とカンマの区切り（150,710,31.3）を見分ける（外部の監査 D-H2）。
-   *   カンマ以外の区切りだけで 3 つ以上（読むのに要る数）に分かれているなら、カンマを区切りに
-   *   使う必要が無いので、`313,000` の形をした欄だけカンマを詰める。2 つ以下（`150,710 31.3` や
-   *   カンマしか無い文字列）は見分けられないので、今までどおりカンマを全部区切りとして読む。
+   *   詰めてよいのは、カンマ以外の区切りだけで 3 つ以上（読むのに要る数）に分かれていて、
+   *   先頭の 2 欄（先頭スキル・スキル合計）にカンマが無いときの、総合力より後ろの欄だけ。
+   *   ★ `150,710 31.3 170%` の 150,710 も 3 桁区切りの形に当てはまるので、先頭の 2 欄を見ないと
+   *     150710 に詰めて欄が 1 つずつずれる（PR #312 のレビュー）。それ以外（カンマしか無い文字列など）は
+   *     見分けられないので、今までどおりカンマを全部区切りとして読む。
    */
-  const groupedByOthers = fields.length >= 3;
+  const thousandsOk =
+    fields.length >= 3 && !fields[0].includes(",") && !fields[1].includes(",");
   const nums = fields
-    .flatMap((s) => (groupedByOthers && THOUSANDS.test(s) ? [s.replace(/,/g, "")] : s.split(",")))
+    .flatMap((s, i) =>
+      thousandsOk && i >= 2 && THOUSANDS.test(s) ? [s.replace(/,/g, "")] : s.split(","),
+    )
     .map((s) => s.trim())
     .filter((s) => /^\d+(\.\d+)?$/.test(s))
     .map(Number);
