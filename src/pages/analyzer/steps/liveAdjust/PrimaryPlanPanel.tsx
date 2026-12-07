@@ -85,7 +85,7 @@ export function PrimaryPlanPanel({
 
       <div className="rounded-xl bg-neu p-4 shadow-neu-inset">
         <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-sm font-bold" style={{ color: "var(--unit-color)" }}>
+          <span className="text-sm font-bold" style={{ color: "var(--unit-text)" }}>
             {isPrimary ? "▸ 主役" : "▸ 採択中"}
           </span>
           {isSingleSong(chosen) && (

@@ -227,7 +227,7 @@ export function AutoPanel({ config }: { config: AutoConfig }) {
           ) : runtime.ptPerPlay > 0 && runtime.cycleSec > 0 ? (
             <>
               1回{" "}
-              <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+              <span className="font-bold" style={{ color: "var(--unit-text)" }}>
                 {Math.round(runtime.ptPerPlay).toLocaleString()} pt
               </span>{" "}
               ・ 1周期 {Math.round(runtime.cycleSec)}秒 ・ 上限 {runtime.dailyCap}回で{" "}

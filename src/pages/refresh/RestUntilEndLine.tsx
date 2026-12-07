@@ -57,7 +57,7 @@ export function RestUntilEndLine({
   return (
     <p className={`text-sm text-slate-600 ${className}`}>
       {lead}
-      <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+      <span className="font-bold" style={{ color: "var(--unit-text)" }}>
         {value}
       </span>
       {trail}

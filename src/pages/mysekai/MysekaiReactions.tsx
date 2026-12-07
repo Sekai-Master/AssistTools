@@ -697,7 +697,7 @@ export default function MysekaiReactions() {
           ) : (
             <p className="mt-3 text-sm leading-relaxed text-slate-600">
               このうち
-              <b className="text-[color:var(--unit-color)]"> あなたが持っているのは {canOffer.length}件</b>
+              <b className="text-[color:var(--unit-text)]"> あなたが持っているのは {canOffer.length}件</b>
               {canOffer.length > 0 ? (
                 <>
                   。<b>「置いてあげられる」</b>の印が付いています。それをマイセカイに置けば完了です。

@@ -149,6 +149,32 @@
   --color-n25: light-dark(#884499, #c07fd4);
 }
 
+/* ★ @theme ではなく素の :root に置く。@theme の変数はユーティリティで使われないと書き出されないことがあり、
+   ここは style 属性の var() からしか参照しない。 */
+:root {
+  /*
+   * ユニット色を「文字」に使うときの色（2026-12-07 Nori 決定。docs/porting/design.md の 2 節）。
+   * 明所の #f0f0f0 の上では、明るいユニット色は文字として読めない（MMJ 1.48・WxS 1.88・VS 1.76）。
+   * 地のユニット色は変えず、文字の側だけを同じ色相・彩度のまま HSL の明度を下げて作った。
+   *   -text    … 4.5:1 以上。既定。小さい文字（24px 未満、太字なら 18.66px 未満）に使う
+   *   -text-lg … 3:1 以上。大きい文字（24px 以上、太字なら 18.66px 以上）だけに使ってよい
+   * 足りているユニット（Leo/need・25時、VBS の大きい文字）は地の色のまま。
+   * 暗所は今のまま（地の色と同じ値。どれも #2a2d33 の上で 4.4〜9.3）。
+   * ★ 計算は WCAG の式。値を変えたら docs/porting/design.md の表も直す。
+   */
+  --color-vs-text: light-dark(#1f7a70, #45ddcc);
+  --color-vs-text-lg: light-dark(#26998c, #45ddcc);
+  --color-ln-text: light-dark(#4455dd, #7b88f5);
+  --color-ln-text-lg: light-dark(#4455dd, #7b88f5);
+  --color-mmj-text: light-dark(#427a16, #9ee85c);
+  --color-mmj-text-lg: light-dark(#549a1c, #9ee85c);
+  --color-vbs-text: light-dark(#d60f5c, #ff5b90);
+  --color-vbs-text-lg: light-dark(#ee1166, #ff5b90);
+  --color-wxs-text: light-dark(#9e5f00, #ffab33);
+  --color-wxs-text-lg: light-dark(#c77700, #ffab33);
+  --color-n25-text: light-dark(#884499, #c07fd4);
+  --color-n25-text-lg: light-dark(#884499, #c07fd4);
+}
 
 :root {
   /*
@@ -160,6 +186,11 @@
   /* 既定テーマ色。各ページ/ツールが上書きする（設定画面はこれを使い続ける
      ＝どのユニットにも属さないシステムの画面であることを色で語る）。 */
   --unit-color: light-dark(#667, #606a86);
+  /* 文字に使うときの色（上の --color-*-text）。★ --unit-color を置く所では必ずこの 2 つも置く
+     （src/lib/units.ts の unitVars）。var() は宣言された要素で解決されるので、ここで
+     var(--unit-color) から作っても、子で --unit-color を差し替えた所には追随しない。 */
+  --unit-text: light-dark(#667, #606a86);
+  --unit-text-lg: light-dark(#667, #606a86);
   --member-color-01: #667;
   --member-color-02: #667;
   --member-color-03: #667;

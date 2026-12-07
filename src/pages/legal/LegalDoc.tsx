@@ -49,7 +49,7 @@ export function DocLink({ href, children }: { href: string; children: ReactNode 
     <a
       href={href}
       {...(external ? { target: "_blank", rel: "noreferrer noopener" } : {})}
-      className="text-[color:var(--unit-color)] underline underline-offset-2"
+      className="text-[color:var(--unit-text)] underline underline-offset-2"
     >
       {children}
     </a>

@@ -78,7 +78,7 @@ export function FinalRunStep({
               </p>
             </div>
             <div className="shrink-0 text-right">
-              <p className="text-lg font-bold tabular-nums" style={{ color: "var(--unit-color)" }}>
+              <p className="text-lg font-bold tabular-nums" style={{ color: "var(--unit-text)" }}>
                 +{lastPlay.pt.toLocaleString()} Pt
               </p>
               <p className="text-xs font-bold tabular-nums text-slate-500">

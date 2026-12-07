@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { ToolPage } from "../../components/ui/ToolPage";
 import { Panel } from "../../components/ui/Panel";
 import { Field } from "../../components/ui/Field";
@@ -6,7 +6,7 @@ import { NeuInput } from "../../components/ui/NeuInput";
 import { NeuButton } from "../../components/ui/NeuButton";
 import { Switch } from "../../components/ui/Switch";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
-import { UNIT_COLOR_VAR, UNIT_LABEL, type UnitKey } from "../../lib/units";
+import { UNIT_LABEL, unitVars, type UnitKey } from "../../lib/units";
 import { ProfileBar, SaveToProfile } from "../../components/ui/ProfileBar";
 import {
   type SkillCandidate,
@@ -279,7 +279,8 @@ export default function EffectiveValueCalculator() {
                               onClick={() => toggleUnit(u)}
                               // 各チップは自分のユニット色を --unit-color に上書きし、
                               // neu-selected のグラデをそのユニット色から生成させる。
-                              style={{ ["--unit-color" as string]: UNIT_COLOR_VAR[u] }}
+                              // ★ 文字色（--unit-ink）も一緒に差し替える。色だけだと地とインクが別のユニットになる。
+                              style={unitVars(u) as CSSProperties}
                             >
                               {UNIT_LABEL[u]}
                             </NeuButton>
@@ -342,7 +343,7 @@ export default function EffectiveValueCalculator() {
             ) : (
               <>
                 <p className="text-sm text-slate-500">この編成の実効値は</p>
-                <p className="mt-1 text-4xl font-extrabold" style={{ color: "var(--unit-color)" }}>
+                <p className="mt-1 text-4xl font-extrabold" style={{ color: "var(--unit-text-lg)" }}>
                   {forwardEffectiveCandidates.length === 0
                     ? "—"
                     : formatCandidates(forwardEffectiveCandidates)}
@@ -414,7 +415,7 @@ export default function EffectiveValueCalculator() {
                   <li key={leader} className="flex items-baseline gap-3">
                     <span className="w-14 shrink-0 text-sm text-slate-500">先頭 {leader}</span>
                     {verdict.kind === "value" ? (
-                      <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+                      <span className="font-bold" style={{ color: "var(--unit-text)" }}>
                         {verdict.inner.toFixed(1)}
                         {verdict.bulfes && (
                           <span className="ml-2 text-xs font-normal text-slate-500">

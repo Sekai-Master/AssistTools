@@ -469,7 +469,7 @@ export function PlanTimeline({
         </Field>
         <p className="text-sm text-slate-500">
           開始ゲージ{" "}
-          <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+          <span className="font-bold" style={{ color: "var(--unit-text)" }}>
             {startPercent}%
           </span>
           {/* ★ 開始時刻を先送りしても、ゲージとタイマーは「いまの値」のまま使う。
@@ -610,7 +610,7 @@ export function PlanTimeline({
                             />
                             <span
                               className="text-xs font-bold"
-                              style={{ color: "var(--unit-color)" }}
+                              style={{ color: "var(--unit-text)" }}
                             >
                               +{pointRows[i].gained.toLocaleString()}
                             </span>
@@ -664,7 +664,7 @@ export function PlanTimeline({
                         {points && pointRows && pointRows[i].gained > 0 && (
                           <span
                             className="text-xs font-bold"
-                            style={{ color: "var(--unit-color)" }}
+                            style={{ color: "var(--unit-text)" }}
                           >
                             +{pointRows[i].gained.toLocaleString()}
                           </span>
@@ -728,7 +728,7 @@ export function PlanTimeline({
                                 {autoRow && autoRow.points > 0 && (
                                   <span
                                     className="text-xs font-bold"
-                                    style={{ color: "var(--unit-color)" }}
+                                    style={{ color: "var(--unit-text)" }}
                                   >
                                     +{autoRow.points.toLocaleString()}
                                   </span>
@@ -779,7 +779,7 @@ export function PlanTimeline({
                             color:
                               pt.endPercent >= 100
                                 ? "var(--color-rose-600)"
-                                : "var(--unit-color)",
+                                : "var(--unit-text)",
                           }}
                         >
                           ゲージ{pt.endPercent.toFixed(1)}%
@@ -793,7 +793,7 @@ export function PlanTimeline({
                             color:
                               pt.endPercent >= 100
                                 ? "var(--color-rose-600)"
-                                : "var(--unit-color)",
+                                : "var(--unit-text)",
                           }}
                         >
                           {pt.endPercent.toFixed(1)}%

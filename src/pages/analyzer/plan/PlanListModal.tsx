@@ -103,7 +103,7 @@ export function PlanListModal({
               <div className="grid grid-cols-3 items-center gap-2 text-center">
                 <div>
                   <div className="text-xs font-bold text-slate-500">ボーナス</div>
-                  <div className="text-lg font-bold" style={{ color: "var(--unit-color)" }}>
+                  <div className="text-lg font-bold" style={{ color: "var(--unit-text)" }}>
                     {plan.bonus}%
                   </div>
                 </div>

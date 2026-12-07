@@ -344,7 +344,7 @@ export default function PlanPage() {
             {mySekaiUnitPt > 0 ? (
               <>
                 1メモリあたり{" "}
-                <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+                <span className="font-bold" style={{ color: "var(--unit-text)" }}>
                   {mySekaiUnitPt.toLocaleString()} pt
                 </span>
                 。全回収1回（約89.5メモリ）で約{" "}

@@ -28,7 +28,7 @@ export function PlanCard({ plan, variant, jacketSrc, songTitle, onClick }: PlanC
       >
         <div className="flex items-baseline justify-between">
           <span className="text-xs font-bold text-slate-500">イベントボーナス</span>
-          <span className="text-2xl font-bold" style={{ color: "var(--unit-color)" }}>
+          <span className="text-2xl font-bold" style={{ color: "var(--unit-text-lg)" }}>
             {plan.bonus}%
           </span>
         </div>
@@ -64,7 +64,7 @@ export function PlanCard({ plan, variant, jacketSrc, songTitle, onClick }: PlanC
           <div className="flex items-center justify-around gap-4 rounded-xl bg-neu p-4 shadow-neu-inset">
             <div className="flex flex-col items-center">
               <span className="text-xs font-bold text-slate-500">ボーナス</span>
-              <span className="text-3xl font-extrabold" style={{ color: "var(--unit-color)" }}>
+              <span className="text-3xl font-extrabold" style={{ color: "var(--unit-text-lg)" }}>
                 {plan.bonus}
                 <span className="text-lg">%</span>
               </span>
@@ -81,7 +81,7 @@ export function PlanCard({ plan, variant, jacketSrc, songTitle, onClick }: PlanC
             <span className="text-xs font-bold text-slate-500">目標スコア範囲</span>
             <div className="font-mono text-xl font-bold text-slate-800 tabular-nums">
               {plan.minScore.toLocaleString()}
-              <span className="mx-2" style={{ color: "var(--unit-color)" }}>
+              <span className="mx-2" style={{ color: "var(--unit-text-lg)" }}>
                 〜
               </span>
               {plan.maxScore.toLocaleString()}

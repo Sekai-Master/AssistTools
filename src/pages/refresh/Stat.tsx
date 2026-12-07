@@ -27,7 +27,7 @@ export function Stat({
       </div>
       <div
         className="mt-1 text-xl font-extrabold tabular-nums leading-tight break-all sm:text-2xl"
-        style={{ color: "var(--unit-color)" }}
+        style={{ color: "var(--unit-text-lg)" }}
       >
         {value}
       </div>

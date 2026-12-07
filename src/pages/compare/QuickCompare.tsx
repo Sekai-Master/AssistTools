@@ -283,7 +283,7 @@ export function QuickCompare({ entries, loading, error }: { entries: RankingMusi
                       <tr
                         key={usable[i].id}
                         className={cn(i === best && "font-bold")}
-                        style={i === best ? { color: "var(--unit-color)" } : undefined}
+                        style={i === best ? { color: "var(--unit-text)" } : undefined}
                       >
                         <td className="px-1.5 py-1.5">
                           {r.name}

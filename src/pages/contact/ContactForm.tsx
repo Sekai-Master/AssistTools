@@ -192,7 +192,7 @@ export function ContactForm({ from }: { from: string }) {
 
       <p className="text-sm leading-7 text-slate-600">
         {BEFORE_SEND}
-        <Link to="/privacy" className="text-[color:var(--unit-color)] underline underline-offset-2">
+        <Link to="/privacy" className="text-[color:var(--unit-text)] underline underline-offset-2">
           プライバシーポリシー
         </Link>
         。

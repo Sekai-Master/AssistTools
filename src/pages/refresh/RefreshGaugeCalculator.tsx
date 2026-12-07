@@ -81,7 +81,7 @@ export default function RefreshGaugeCalculator() {
               現在{" "}
               <span
                 className="font-bold"
-                style={{ color: "var(--unit-color)" }}
+                style={{ color: "var(--unit-text)" }}
               >
                 {gaugePct}%
               </span>

@@ -50,7 +50,7 @@ export function ResultBar({ items, empty }: { items: ResultBarItem[]; empty?: st
                 <p className="truncate text-xs font-bold text-slate-500">{it.label}</p>
                 <p
                   className="truncate text-lg leading-tight font-extrabold tabular-nums"
-                  style={{ color: "var(--unit-color)" }}
+                  style={{ color: "var(--unit-text)" }}
                 >
                   {it.value}
                 </p>

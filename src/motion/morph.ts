@@ -140,6 +140,9 @@ function place(box: HTMLElement, rect: Rect): void {
   box.style.borderRadius = rect.radius;
 }
 
+/** 複製へ焼き付けて持っていくテーマの変数（src/lib/units.ts の unitVars と同じ顔ぶれ）。 */
+const UNIT_THEME_PROPS = ["--unit-color", "--unit-text", "--unit-text-lg", "--unit-ink", "--unit-ink-shadow"];
+
 /**
  * 複製を作る。
  *
@@ -151,7 +154,8 @@ function clone(el: HTMLElement, content: Rect, boxRect: Rect = content): HTMLEle
   const cs = getComputedStyle(el);
   const box = document.createElement("div");
   box.className = "morph-box";
-  box.style.setProperty("--unit-color", cs.getPropertyValue("--unit-color").trim());
+  // ★ 文字用の色と帯の文字色も同じ理由で切れる（MMJ・WxS・VS の見出しが飛んでいる間だけ白文字になる）。
+  for (const name of UNIT_THEME_PROPS) box.style.setProperty(name, cs.getPropertyValue(name).trim());
   place(box, boxRect);
 
   // 中身は「その要素の本来の大きさ」で組み、外の箱に合わせて拡縮する。
