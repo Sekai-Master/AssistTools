@@ -127,6 +127,28 @@ describe("planAuto — 4:00 の罠", () => {
     expect(b.plays + b.droppedByCap).toBe(40);
     expect(r.byDay).toEqual([{ day: -1, plays: 10, cap: 10 }]);
     expect(r.totalPoints).toBe(10 * 69_125);
+    // 4:00 以降（17 回目から 40 回目の 24 回ぶん）にかけ直せば、翌日の上限 10 回まで回せる。
+    // 見込みなので回数・合計には入れない
+    expect(b.resumableAfterReset).toBe(10);
+  });
+
+  it("かけ直しの見込みは、4:00 以降に休憩の尺が残る回数で頭打ちになる", () => {
+    // 03:00 から 70 分（18 回ぶん）。上限 10 で 03:37 に止まり、4:00 以降に入るのは 17・18 回目の 2 回だけ
+    const r = planAuto([rest(0, 0, 70, null)], rt({ dailyCap: 10, startMinuteOfDay: 3 * 60 }));
+    expect(r.blocks[0].droppedByCap).toBe(8);
+    expect(r.blocks[0].resumableAfterReset).toBe(2);
+  });
+
+  it("上限で止まっても、休憩が 4:00 をまたがなければ見込みは 0", () => {
+    const r = planAuto([rest(0, 0, 300, null)], rt({ dailyCap: 10 }));
+    expect(r.blocks[0].droppedByCap).toBeGreaterThan(0);
+    expect(r.blocks[0].resumableAfterReset).toBe(0);
+  });
+
+  it("止まっていなければ見込みは 0", () => {
+    const r = planAuto([rest(0, 0, 300, 40)], rt({ dailyCap: 99, startMinuteOfDay: 3 * 60 }));
+    expect(r.blocks[0].droppedByCap).toBe(0);
+    expect(r.blocks[0].resumableAfterReset).toBe(0);
   });
 
   it("監査の例: 03:00 から 3 時間・上限99で消化済み94なら 5 回で止まる（45 回ではない）", () => {

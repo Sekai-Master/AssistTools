@@ -544,6 +544,17 @@ export function PlanTimeline({
                   );
                 }
               }
+              /**
+               * ★ 上限で止まったオートは 4:00 を過ぎても再開しない（autoPlan.ts）。休憩が 4:00 をまたぐなら
+               *   かけ直せば回せるので、回数と Pt の見込みを出す（2026-12-07 Nori 決定）。
+               *   計画の回数・合計には入れていない見込みなので、警告（⚠・赤）ではなく案内の色で出す。
+               */
+              const autoResumeHint =
+                autoRow && autoRow.droppedByCap > 0 && autoRow.resumableAfterReset > 0
+                  ? `上限で止まります。4:00以降にオートをかけ直せば+${autoRow.resumableAfterReset}回（+約${Math.round(
+                      autoRow.resumableAfterReset * Math.max(0, auto?.ptPerPlay ?? 0),
+                    ).toLocaleString()}pt）`
+                  : null;
               return (
                 /**
                  * ★ 狭い画面では**中身を2行目へ折り返す**。
@@ -741,6 +752,9 @@ export function PlanTimeline({
                         ⚠ {w}
                       </p>
                     ))}
+                    {autoResumeHint && (
+                      <p className="mt-1 text-xs text-slate-600">{autoResumeHint}</p>
+                    )}
                   </div>
 
                   <div
