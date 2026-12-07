@@ -96,12 +96,24 @@ export function cardRefreshSlotStart(now: number): number | null {
   return slotStartIn(now, CARD_REFRESH_SLOTS_UTC, ANALYSIS_WINDOW_MS)
 }
 
-/** workflow_dispatch を投げる。成功なら null、失敗ならその理由 */
-export async function dispatchWorkflow(token: string, workflow: string, fetcher: Fetcher = fetch): Promise<string | null> {
+/**
+ * GitHub の API を待つ上限（ミリ秒）。応答しないまま 5 分ごとの見回りを握り続けないように（#311）。
+ * ふだんの workflow_dispatch は 1 秒もかからない
+ */
+export const DISPATCH_TIMEOUT_MS = 10_000
+
+/** workflow_dispatch を投げる。成功なら null、失敗（時間切れを含む）ならその理由 */
+export async function dispatchWorkflow(
+  token: string,
+  workflow: string,
+  fetcher: Fetcher = fetch,
+  timeoutMs: number = DISPATCH_TIMEOUT_MS,
+): Promise<string | null> {
   let res: Response
   try {
     res = await fetcher(`https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/${workflow}/dispatches`, {
       method: 'POST',
+      signal: AbortSignal.timeout(timeoutMs),
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/vnd.github+json',

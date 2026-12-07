@@ -96,6 +96,26 @@ describe('workflow_dispatch を投げる（dispatchWorkflow）', () => {
     }) as typeof fetch
     expect(await dispatchWorkflow('ghtok', ANALYSIS_WORKFLOW, down)).toBe('border-analysis.yml を起動できなかった（network down）')
   })
+
+  /**
+   * #311: GitHub が応答しないまま見回り（5 分ごと）を握り続けないよう、時間切れを付ける。
+   * 時間切れは通信の失敗と同じく理由を返す（次の見回りでもう一度）
+   */
+  it('時間切れの signal を付けて投げ、時間切れなら理由を返す', async () => {
+    let signal: AbortSignal | null | undefined
+    const spy = (async (_url: string | URL | Request, init?: RequestInit) => {
+      signal = init?.signal
+      return new Response(null, { status: 204 })
+    }) as typeof fetch
+    expect(await dispatchWorkflow('ghtok', ANALYSIS_WORKFLOW, spy)).toBeNull()
+    expect(signal).toBeInstanceOf(AbortSignal)
+
+    const hang = (async (_url: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason))
+      })) as typeof fetch
+    expect(await dispatchWorkflow('ghtok', ANALYSIS_WORKFLOW, hang, 20)).toMatch(/^border-analysis\.yml を起動できなかった（/)
+  })
 })
 
 describe('解析ジョブを起動する（runAnalysisDispatch）', () => {
