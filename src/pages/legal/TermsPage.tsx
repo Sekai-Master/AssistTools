@@ -83,6 +83,9 @@ export default function TermsPage() {
                 Sekai-World/sekai-master-db-diff
               </DocLink>{" "}
               および <DocLink href="https://sekai.best/">sekai.best</DocLink> の公開データに由来します。
+              ボーダー予測の歴代ボーダーのうち一部の回の終値は{" "}
+              <DocLink href="https://github.com/StarMoe-org/Moesekai">Moesekai</DocLink>{" "}
+              の公開データに由来します。
             </li>
             <li>
               本サイトのソースコードは{" "}

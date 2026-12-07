@@ -60,6 +60,17 @@ describe("利用規約", () => {
     expect(hrefs).toContain("/changelog");
   });
 
+  /*
+   * ★ 歴代ボーダーの一部の回の終値は Moesekai の公開データ（scripts/border/data/finals-seed.json の sources が moesekai:…）。
+   *   第3条の出典に無いと、出典の一覧が嘘になる（2026-12-07 の監査 A-M3）
+   */
+  it("第3条の出典に、歴代ボーダーの一部の回の出どころとして Moesekai を載せる", () => {
+    at(<TermsPage />);
+    const link = screen.getByRole("link", { name: "Moesekai" });
+    expect(link.getAttribute("href")).toBe("https://github.com/StarMoe-org/Moesekai");
+    expect(link.closest("li")?.textContent).toContain("歴代ボーダー");
+  });
+
   it("問い合わせのページへ行ける（第2条・第7条）", () => {
     at(<TermsPage />);
     const links = screen.getAllByRole("link", { name: "問い合わせのページ" });
