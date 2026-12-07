@@ -1,0 +1,29 @@
+# Cloudflare Pages の応答の見出し（#308・2026-12-07 の監査 A-H1）。Functions（/api/*）の応答には効かない。
+#
+# ★ CSP は frame-ancestors だけにする。ほかの指令（script-src など）を入れると、
+#   index.html の行内のテーマの初期化・Pages が配信時に挿し込む Web Analytics のビーコン・
+#   問い合わせの Turnstile（challenges.cloudflare.com）が止まる。入れるなら全部を確かめてから別に。
+# ★ X-Content-Type-Options: nosniff と Referrer-Policy: strict-origin-when-cross-origin は
+#   Pages が既定で付けている（本番の GET で確認済み）ので、ここでは重ねない。
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
+
+# vite が書き出す JS・CSS。名前に中身のハッシュが入るので、中身が変われば名前が変わる
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# カードの絵・サムネイル・イベントロゴ・家具のサムネイル。取得スクリプトは既にあるファイルを書き換えない
+#（refresh-card-data.mjs・refresh-mysekai-data.mjs。git の履歴でも同じ名前の中身の差し替えは 0 件）。
+# ただし取り下げてから同じ名前で入れ直すことはありうるので、immutable にせず 1 週間にとどめる。
+# ★ 楽曲のジャケット（/MusicDatas/jacket/*）は入れない。refresh-music-data.js が既存の大きいファイルを
+#   同じ名前のまま縮小し直す（大きいファイルは毎回書き換える）。公開前の曲のジャケットを外し、公開後に同じ名前で
+#   入れ直した実例もある（2026-09-30 に外した jacket_s_729 など 5 枚。そのときは同じ中身だった）
+/CardDatas/art/*
+  Cache-Control: public, max-age=604800
+/CardDatas/thumb/*
+  Cache-Control: public, max-age=604800
+/CardDatas/logo/*
+  Cache-Control: public, max-age=604800
+/MysekaiDatas/thumb/*
+  Cache-Control: public, max-age=604800
