@@ -27,7 +27,15 @@ vi.mock("../ranking/useRankingMusics", async (importOriginal) => {
   };
 });
 
+// 総合力の上限（開催中のイベントのものだけ渡す）。既定は上限なし
+const limit = vi.hoisted(() => ({ active: null as null | { powerLimit: number }, latest: null as null | { powerLimit: number } }));
+vi.mock("../../lib/powerLimit", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../lib/powerLimit")>();
+  return { ...actual, usePowerLimit: () => limit };
+});
+
 import { EncoreAdvice } from "./EncoreAdvice";
+import { encoreGap } from "./encoreLogic";
 
 afterEach(cleanup);
 
@@ -50,6 +58,8 @@ const envy = (difficulty: string, encore: number): RankingMusic => ({
 });
 
 beforeEach(() => {
+  limit.active = null;
+  limit.latest = null;
   hook.calls = [];
   hook.entries = [envy("expert", 0.15), envy("master", 0.12)];
   hook.loading = false;
@@ -302,5 +312,32 @@ describe("文言の確かさ", () => {
     const text = details().textContent ?? "";
     expect(text).toMatch(/難易度を下げる[^〔]*〔プレイヤーの間で〕/);
     expect(text).toMatch(/判定[^〔]*〔走っている人の実感〕/);
+  });
+});
+
+/**
+ * ★ 総合力の上限を通す（外部の監査 D-M2、2026-12-07）。上限を超えたぶんはスコアに乗らないので、
+ *   開催中のイベントに上限があれば差の点はその総合力で出す。開催中でない直近の上限（latest）では切らない。
+ */
+describe("総合力の上限", () => {
+  const points = (power: number, powerLimit?: number) =>
+    `約 ${Math.abs(encoreGap(envy("expert", 0.15), 262, 280, power, powerLimit)!.points!).toLocaleString("ja-JP")} 点`;
+
+  it("開催中のイベントに上限があれば、差の点は上限の総合力で出す", async () => {
+    limit.active = { powerLimit: 336_000 };
+    limit.latest = limit.active;
+    render(<EncoreAdvice myEffective={262} myRange={null} power={400_000} />);
+    await open();
+    await userEvent.type(bestInput(), "280");
+    expect(details().textContent).toContain(points(400_000, 336_000));
+    expect(details().textContent).not.toContain(points(400_000));
+  });
+
+  it("開催中でなければ（直近の上限だけあっても）入力の総合力のまま", async () => {
+    limit.latest = { powerLimit: 336_000 };
+    render(<EncoreAdvice myEffective={262} myRange={null} power={400_000} />);
+    await open();
+    await userEvent.type(bestInput(), "280");
+    expect(details().textContent).toContain(points(400_000));
   });
 });
