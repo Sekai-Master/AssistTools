@@ -145,6 +145,14 @@ const escapeHtml = (s: string) =>
  * index.html の <head> を、そのページのものに差し替える。
  * 元の title・description・og:* は消してから足す（二重に残すと、どちらを使うかは読み手次第になる）。
  */
+/** 共有したときのカードの画像（public/images/og-card.png）。全ページ共通。 */
+export const OG_IMAGE = {
+  url: `${SITE_URL}/images/og-card.png`,
+  width: 1200,
+  height: 630,
+  alt: `${SITE_NAME} プロセカのイベラン支援ツール集`,
+} as const;
+
 export function renderHead(html: string, path: string, meta: PageMeta): string {
   const url = SITE_URL + (path === "/" ? "/" : path);
   const title = escapeHtml(docTitle(path, meta));
@@ -158,9 +166,15 @@ export function renderHead(html: string, path: string, meta: PageMeta): string {
     `<meta property="og:title" content="${title}" />`,
     `<meta property="og:description" content="${desc}" />`,
     `<meta property="og:url" content="${url}" />`,
-    // X のカードは相対パスの画像を読まない
-    `<meta property="og:image" content="${SITE_URL}/images/icon.png" />`,
-    `<meta name="twitter:card" content="summary" />`,
+    // X のカードは相対パスの画像を読まない。
+    // 大きな画像のカード（2026-12-07 Nori 決定。監査 4.2-3a）。全ページ共通の 1200×630 で、
+    // サイトのロゴ・名前・ひとこと・ユニット色だけ（元は docs/brand/og-card.html）
+    `<meta property="og:image" content="${OG_IMAGE.url}" />`,
+    `<meta property="og:image:width" content="${OG_IMAGE.width}" />`,
+    `<meta property="og:image:height" content="${OG_IMAGE.height}" />`,
+    `<meta property="og:image:alt" content="${escapeHtml(OG_IMAGE.alt)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:image" content="${OG_IMAGE.url}" />`,
     // サイト名。無いと Google は pages.dev のサイト名（Cloudflare）を代わりに出す（2026-11-04 の検索結果）。
     // Google はトップの WebSite 構造化データをいちばん重く見る（developers.google.com/search/docs/appearance/site-names）
     ...(path === "/" ? [`<script type="application/ld+json">${websiteJsonLd()}</script>`] : []),

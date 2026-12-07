@@ -67,8 +67,13 @@ describe("<head> の差し替え（renderHead）", () => {
     expect(html).toContain(`<meta name="description" content="${PAGES["/border"].description}" />`);
     expect(html).toContain(`<link rel="canonical" href="https://sekaimaster.pages.dev/border" />`);
     expect(html).toContain(`<meta property="og:url" content="https://sekaimaster.pages.dev/border" />`);
-    // X のカードは相対パスの画像を読まない
-    expect(html).toContain(`<meta property="og:image" content="https://sekaimaster.pages.dev/images/icon.png" />`);
+    // X のカードは相対パスの画像を読まない。大きな画像のカード（2026-12-07）
+    expect(html).toContain(`<meta property="og:image" content="https://sekaimaster.pages.dev/images/og-card.png" />`);
+    expect(html).toContain(`<meta property="og:image:width" content="1200" />`);
+    expect(html).toContain(`<meta property="og:image:height" content="630" />`);
+    expect(html).toContain(`<meta name="twitter:card" content="summary_large_image" />`);
+    expect(html).toContain(`<meta name="twitter:image" content="https://sekaimaster.pages.dev/images/og-card.png" />`);
+    expect(html.match(/twitter:card/g)).toHaveLength(1);
     // 元のものは残さない（二重にしない）
     expect(html.match(/<title>/g)).toHaveLength(1);
     expect(html.match(/<meta name="description"/g)).toHaveLength(1);
