@@ -100,7 +100,7 @@ export function GaugeInputsPanel({
                     定数 {rc}
                     {isMeasured(selectedSong.id) ? (
                       <span
-                        className="ml-2 rounded px-1 py-0.5 text-xs font-bold text-white"
+                        className="on-unit ml-2 rounded px-1 py-0.5 text-xs font-bold"
                         style={{ backgroundColor: "var(--unit-color)" }}
                       >
                         実測

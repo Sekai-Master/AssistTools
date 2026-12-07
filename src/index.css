@@ -348,9 +348,10 @@ body {
    * ドーム状に盛り上がって見せる。表面からの浮きは灰色のドロップシャドウで表す。
    */
   .neu-cta {
-    color: #fff;
-    /* 淡いユニットカラー(mmj/vs/wxs)でも白文字が読めるよう影で締める。 */
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+    /* 文字色はユニットごと（src/lib/units.ts の UNIT_TITLE_INK → --unit-ink）。明るいユニット色
+       （VS・MMJ・WxS、暗所は全ユニット）では白が読めないので暗い文字になる。ToolPage の外は白のまま。 */
+    color: var(--unit-ink, #fff);
+    text-shadow: var(--unit-ink-shadow, 0 1px 2px rgba(0, 0, 0, 0.38));
     background-image: linear-gradient(
       145deg,
       color-mix(in srgb, var(--unit-color) 86%, #ffffff),
@@ -381,8 +382,8 @@ body {
 
   /* 選択中トグル: 色のまま「表面にめり込んだ」立体。色付きの inset 影で凹ませる。 */
   .neu-selected {
-    color: #fff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+    color: var(--unit-ink, #fff);
+    text-shadow: var(--unit-ink-shadow, 0 1px 2px rgba(0, 0, 0, 0.38));
     background-image: linear-gradient(
       145deg,
       color-mix(in srgb, var(--unit-color) 90%, #000000),
@@ -401,6 +402,13 @@ body {
       color-mix(in srgb, var(--unit-color) 90%, #000000)
     );
     box-shadow: var(--shadow-neu-sm), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  }
+
+  /* ユニット色を地に塗った札・見出し・つまみの上の文字（SegmentedControl の選択中・StepSection の見出し・
+     「実測」「模写可」などの札）。.neu-cta と同じ --unit-ink を使う。 */
+  .on-unit {
+    color: var(--unit-ink, #fff);
+    text-shadow: var(--unit-ink-shadow, 0 1px 2px rgba(0, 0, 0, 0.35));
   }
 
   /*
@@ -447,7 +455,7 @@ body {
     box-shadow: var(--shadow-neu-inset);
   }
 
-  /* ユニットカラーの見出しバー。ベタ塗り＝白文字が常に読める。
+  /* ユニットカラーの見出しバー。文字色は --unit-ink（明るいユニット色では暗い文字）。
      legacy の斜めバナーは光沢（斜めのハイライト）として踏襲する。 */
   .unit-title {
     position: relative;

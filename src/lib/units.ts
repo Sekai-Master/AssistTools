@@ -62,23 +62,40 @@ export const UNIT_LABEL: Record<UnitKey, string> = {
   n25: "25時、ナイトコードで。",
 };
 
+/** 白文字の輪郭を締める影。暗い文字のときは消す（暗い文字に黒い影を敷いても輪郭が濁るだけ）。 */
+const WHITE_SHADOW = "0 1px 2px rgba(0,0,0,0.32)";
+/** 明所は白・暗所は暗い文字、のユニットの影。text-shadow 全体は light-dark() にできないので色の所だけ切り替える。 */
+const WHITE_IN_LIGHT_SHADOW = "0 1px 2px light-dark(rgba(0,0,0,0.32), transparent)";
+
 /**
- * ユニット色の帯に載せる文字色。
+ * ユニット色の地に載せる文字色（--unit-ink）。見出しの帯（.unit-title）・ボタン（.neu-cta）・
+ * 選択中（.neu-selected）・セグメントのつまみ（.seg-thumb）・ユニット色の札（.on-unit）で使う。
  *
- * ★ **MORE MORE JUMP! の緑だけは白文字が読めない。** #88dd44 に白は約1.9:1 で、
- *   4.5:1 どころか大きな文字の 3:1 にも届かない。ユニット色そのものは不可侵
+ * ★ **明るいユニット色には白文字が読めない。** MMJ の緑 #88dd44 に白は約 1.7:1。ユニット色そのものは不可侵
  *  （docs/porting/design.md）なので、**色ではなく載せる文字の側を変える**。
- *   影も要らない ── 暗い文字に黒い影を敷いても輪郭が濁るだけ。
+ *
+ * 決め方（2026-12-07 Nori 決定「白で足りるユニットは白のまま」）: 明所・暗所ごとに、ボタンのグラデーションの
+ * 両端（.neu-cta・.neu-selected）と平らな地の 5 色に対する比の最小を、白と暗い文字で比べる。白が 4.5:1 に
+ * 届けば白、届かなければ最小の比が高い方。計算と表は docs/porting/design.md の 2 節。
+ *   - VS・MMJ・WxS: 明所も暗所も暗い文字（白は 1.4〜2.0）
+ *   - Leo/need・VBS・25時: 明所は白（4.35・3.79・4.55。暗い文字はもっと低い）、暗所は暗い文字
+ *    （暗所の地は明度を上げてあるので、白は 2.4〜2.6 に落ちる）
  */
 export const UNIT_TITLE_INK: Record<UnitKey, { ink: string; shadow: string }> =
   {
-    vs: { ink: "#fff", shadow: "0 1px 2px rgba(0,0,0,0.32)" },
-    ln: { ink: "#fff", shadow: "0 1px 2px rgba(0,0,0,0.32)" },
+    vs: { ink: "#063b35", shadow: "none" },
+    ln: { ink: "light-dark(#fff, #0b1240)", shadow: WHITE_IN_LIGHT_SHADOW },
     mmj: { ink: "#1d3b06", shadow: "none" },
-    vbs: { ink: "#fff", shadow: "0 1px 2px rgba(0,0,0,0.32)" },
-    wxs: { ink: "#fff", shadow: "0 1px 2px rgba(0,0,0,0.32)" },
-    n25: { ink: "#fff", shadow: "0 1px 2px rgba(0,0,0,0.32)" },
+    vbs: { ink: "light-dark(#fff, #3d0016)", shadow: WHITE_IN_LIGHT_SHADOW },
+    wxs: { ink: "#3d2400", shadow: "none" },
+    n25: { ink: "light-dark(#fff, #22102a)", shadow: WHITE_IN_LIGHT_SHADOW },
   };
+
+/** ユニット色ではない地（/ranking の難易度の色など）に白文字を載せるときの一式。 */
+export const WHITE_INK_VARS: Record<string, string> = {
+  "--unit-ink": "#fff",
+  "--unit-ink-shadow": WHITE_SHADOW,
+};
 
 /**
  * ページや枠のテーマをユニットに合わせるときに置く CSS 変数の一式。

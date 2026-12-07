@@ -5,6 +5,7 @@ import { Panel } from "../../components/ui/Panel";
 import { Field } from "../../components/ui/Field";
 import { NeuInput } from "../../components/ui/NeuInput";
 import { NeuButton } from "../../components/ui/NeuButton";
+import { WHITE_INK_VARS } from "../../lib/units";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { Switch } from "../../components/ui/Switch";
 // ライボの自然回復の規則は稼働時間計算が正本。定数を2箇所に持たない。
@@ -1101,7 +1102,9 @@ export default function EfficiencyRanking() {
                 className="px-3 py-1.5 text-xs"
                 style={
                   diffs.has(d)
-                    ? ({ "--unit-color": DIFFICULTY_COLOR[d] } as CSSProperties)
+                    ? // ★ 文字色は白に固定する。置かないとページのユニット（周回＝VBS）の --unit-ink を継いで、
+                      //   暗所では難易度の色の上に VBS 用の暗い文字が載る（難易度の色は今回の範囲外。2026-12-07）
+                      ({ "--unit-color": DIFFICULTY_COLOR[d], ...WHITE_INK_VARS } as CSSProperties)
                     : undefined
                 }
               >

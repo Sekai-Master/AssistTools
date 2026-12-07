@@ -110,7 +110,7 @@ const SELECT_CLASS =
 function SketchBadge({ sketch }: { sketch: boolean | null }) {
   if (sketch === true) {
     return (
-      <span className="rounded px-1.5 py-0.5 text-xs font-bold text-white" style={{ backgroundColor: "var(--unit-color)" }}>
+      <span className="on-unit rounded px-1.5 py-0.5 text-xs font-bold" style={{ backgroundColor: "var(--unit-color)" }}>
         模写可
       </span>
     );
@@ -258,7 +258,7 @@ function FixtureRow({
           <span className="flex items-center gap-1">
             {total > 0 && (
               <span
-                className="rounded px-1.5 py-0.5 text-xs font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.38)]"
+                className="on-unit rounded px-1.5 py-0.5 text-xs font-bold"
                 style={{ backgroundColor: "var(--unit-color)" }}
                 title={`会話が起きる顔ぶれ ${total} 通り${seen > 0 ? `（見た ${seen}）` : ""}`}
               >

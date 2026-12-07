@@ -68,7 +68,7 @@ export function SegmentedControl<T extends string>({
             compact ? "px-1 text-xs" : "px-3 text-sm",
             "focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--unit-color)]",
             value === o.value
-              ? "text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.35)]"
+              ? "on-unit"
               : "text-slate-500 hover:text-slate-700",
             buttonClassName
           )}
