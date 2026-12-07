@@ -53,12 +53,15 @@ jobs:
       - name: Detect changes
         id: diff
         run: |
-          if git diff --quiet -- public/MusicDatas/; then
+          # ★ git diff は新しく足したファイル（未追跡）を見ない。JSON が変わらずジャケットだけ
+          #   後から届いた日に変更を丸ごと捨てていた（曲 797 のジャケットが 12/1〜12/7 に本番に無かった）。
+          #   カード側（refresh-card-data.yml）と同じく git status で見る
+          if [ -z "$(git status --porcelain -- public/MusicDatas/)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "楽曲データに差分なし"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat -- public/MusicDatas/
+            git status --short -- public/MusicDatas/
           fi
 
       # 曲数の増減と、追加・公開状態が変わった曲を洗い出す。
