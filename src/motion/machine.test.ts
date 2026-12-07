@@ -634,3 +634,25 @@ describe("戻る・進む（POP）は沈みを半分にする（2026-12-07 Nori 
     expect(forNavigation(RICH, false)).toBe(RICH);
   });
 });
+
+describe("沈み途中の再ナビゲートで POP と通常が入れ替わるとき（2026-12-07 のレビュー）", () => {
+  const POP_SINK = forNavigation(RICH, true).sinkMs;
+
+  it("通常の沈み途中に戻る（POP）が来ても、残りは通常の尺から数える（走っている CSS は縮まない）", () => {
+    const at = POP_SINK + 20; // 半分の尺は過ぎているが、通常の尺はまだ
+    const { steps } = run([
+      { type: "NAVIGATE", key: "k1", path: "/evc", pop: false, at: 0 },
+      { type: "NAVIGATE", key: "k2", path: "/", pop: true, at },
+    ]);
+    expect(steps[1].effects).toContainEqual({ type: "timer", kind: "SINK_END", after: RICH.sinkMs - at });
+    expect(steps[1].state.pop).toBe(true); // スクロールの復元は新しい遷移に合わせる
+  });
+
+  it("POP の沈み途中に通常の遷移が来ても、残りは POP の尺から数える", () => {
+    const { steps } = run([
+      { type: "NAVIGATE", key: "k1", path: "/evc", pop: true, at: 0 },
+      { type: "NAVIGATE", key: "k2", path: "/tweet", pop: false, at: 50 },
+    ]);
+    expect(steps[1].effects).toContainEqual({ type: "timer", kind: "SINK_END", after: POP_SINK - 50 });
+  });
+});

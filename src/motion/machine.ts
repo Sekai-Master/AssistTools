@@ -34,6 +34,12 @@ export interface StageState {
   preview: boolean;
   /** 現 phase に入った時刻(ms)。 */
   since: number;
+  /**
+   * 走っている沈みの総尺(ms)。沈みに入ったときの値で、沈み途中の再ナビゲートでは変えない。
+   * ★ 通常の遷移の沈み途中に戻る（POP）が来ても、CSS の transition は始まったときの尺のまま走る。
+   *   残り時間をこの値から数えないと、溶けきる前に無地へ飛ぶ（2026-12-07 のレビュー）。
+   */
+  sinkTotal: number;
 }
 
 export type StageEvent =
@@ -79,6 +85,7 @@ export function initialState(key: string, path: string): StageState {
     pop: false,
     preview: false,
     since: 0,
+    sinkTotal: 0,
   };
 }
 
@@ -172,7 +179,8 @@ export function reduce(state: StageState, event: StageEvent, plan: MotionPlan): 
 
       if (state.phase === "sink") {
         // 沈み途中の再ナビゲート: 沈み直さず残り時間で張り直す（連打で無地が伸びない）。
-        const rest = Math.max(0, sink - (event.at - state.since));
+        // 残りは「始まったときの尺」から数える（新しい遷移が POP でも、走っている CSS は縮まない）。
+        const rest = Math.max(0, state.sinkTotal - (event.at - state.since));
         return {
           state: { ...base, phase: "sink" },
           effects: [...pre, { type: "timer", kind: "SINK_END", after: rest }],
@@ -188,7 +196,7 @@ export function reduce(state: StageState, event: StageEvent, plan: MotionPlan): 
         // 沈み途中の再ナビゲート（上の分岐）では木が変わっていないので付け直さない。
         if (hasCascade(plan)) pre.push({ type: "markDivisions", flush: false });
         return {
-          state: { ...base, phase: "sink", since: event.at },
+          state: { ...base, phase: "sink", since: event.at, sinkTotal: sink },
           effects: [...pre, { type: "timer", kind: "SINK_END", after: sink }],
         };
       }
@@ -213,7 +221,7 @@ export function reduce(state: StageState, event: StageEvent, plan: MotionPlan): 
       if (plan.sinkMs > 0) {
         if (hasCascade(plan)) pre.push({ type: "markDivisions", flush: false });
         return {
-          state: { ...base, phase: "sink", since: event.at },
+          state: { ...base, phase: "sink", since: event.at, sinkTotal: plan.sinkMs },
           effects: [...pre, { type: "timer", kind: "SINK_END", after: plan.sinkMs }],
         };
       }

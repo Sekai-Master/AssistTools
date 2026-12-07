@@ -176,6 +176,8 @@ export function useRouteStage() {
   // 毎レンダー新しい object を作らないよう、ここで1回だけ畳んでおく。
   // ★ 戻る・進む（POP）は沈みの尺が半分（plan.ts の forNavigation）。タイマー（machine.ts）と同じ値を CSS にも渡す。
   //   state.pop は NAVIGATE と同じ更新で変わるので、data-stage="sink" と同じ layout effect で書き換わる。
+  //   沈み途中の再ナビゲートで pop が変わっても、走っている transition の尺は変わらない（タイマーは machine.ts の
+  //   sinkTotal で、始まったときの尺から数える）。
   const vars = useMemo(() => stageVars(forNavigation(plan, state.pop)), [plan, state.pop]);
   useLayoutEffect(() => {
     const el = document.documentElement;
