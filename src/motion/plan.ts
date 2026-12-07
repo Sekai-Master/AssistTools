@@ -134,6 +134,27 @@ export const MOTION_FIRST_PAINT_BUDGET_MS = 500;
  */
 export const MOTION_TOTAL_BUDGET_MS = 1200;
 
+/**
+ * 戻る・進む（ブラウザの POP）では沈みの尺をこの割合にする（2026-12-07 Nori 決定。#19 の (b)）。
+ * ブラウザバックは「無料」だと期待されている操作なので、前のページへ戻るのに通常と同じだけ待たせない。
+ * 縮めるのは沈みだけ。無地の床と浮上はそのまま（着地の見え方は通常の遷移と揃える）。
+ */
+export const POP_SINK_RATIO = 0.5;
+
+/**
+ * この遷移で実際に使う尺。POP なら沈み（1ブロックの尺とカスケードの幅の両方）を POP_SINK_RATIO 倍にする。
+ *
+ * ★ タイマー（machine.ts）と CSS の --stage-sink*（stageVars）の両方をこれから作ること。
+ *   片方だけ縮めると、ブロックが溶けきる前に無地へ飛ぶ（またはその逆で、溶けたあと待たされる）。
+ * ★ POP でないとき・沈まない段階では、受け取った plan をそのまま返す（参照が変わらない）。
+ */
+export function forNavigation(p: MotionPlan, pop: boolean): MotionPlan {
+  if (!pop || p.sinkMs === 0) return p;
+  const sinkSpanMs = Math.round(p.sinkSpanMs * POP_SINK_RATIO);
+  const sinkStaggerMs = Math.round(p.sinkStaggerMs * POP_SINK_RATIO);
+  return { ...p, sinkSpanMs, sinkStaggerMs, sinkMs: sinkSpanMs + sinkStaggerMs };
+}
+
 /** 操作してから最初の中身が出始めるまで。 */
 export const firstPaintMs = (p: MotionPlan): number => p.sinkMs + p.minBlankMs;
 /** チャンクが温かいときの遷移コスト。設定画面に出す値でもある。 */
