@@ -25,6 +25,7 @@
  */
 
 import { DIV_ATTR, DIV_T } from "./divisions";
+import { unitVars } from "../lib/units";
 
 /** ページ側が置く印。値が対応づけのキー。 */
 export const MORPH_ATTR = "data-morph";
@@ -140,8 +141,8 @@ function place(box: HTMLElement, rect: Rect): void {
   box.style.borderRadius = rect.radius;
 }
 
-/** 複製へ焼き付けて持っていくテーマの変数（src/lib/units.ts の unitVars と同じ顔ぶれ）。 */
-const UNIT_THEME_PROPS = ["--unit-color", "--unit-text", "--unit-text-lg", "--unit-ink", "--unit-ink-shadow"];
+/** 複製へ焼き付けて持っていくテーマの変数。unitVars の顔ぶれから作る（片方だけ足して切れる事故を防ぐ）。 */
+const UNIT_THEME_PROPS = Object.keys(unitVars("vs"));
 
 /**
  * 複製を作る。
