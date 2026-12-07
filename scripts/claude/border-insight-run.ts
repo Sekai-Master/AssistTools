@@ -61,7 +61,7 @@ export async function addInsights(d: InsightDeps): Promise<void> {
         sanitizeForIssue(body),
         '',
         '---',
-        `Claude（${PROPOSAL_MODEL}、effort ${PROPOSAL_EFFORT}）による改善案です。採るかどうかは scripts/border/research の入れ子の前向き検証で旧本番と比べて決めます（手順は docs/border-prediction.md の「改善の入れ方」）。1〜2回の外れだけを根拠に調整値を足さないでください。`,
+        `Claude（依頼したモデル ${PROPOSAL_MODEL}、effort ${PROPOSAL_EFFORT}。断られて別のモデルが答えたときは解析ジョブのログに出る）による改善案です。採るかどうかは scripts/border/research の入れ子の前向き検証で旧本番と比べて決めます（手順は docs/border-prediction.md の「改善の入れ方」）。1〜2回の外れだけを根拠に調整値を足さないでください。`,
       ].join('\n'),
     })
     d.say(`- 改善案: ${url}`)
