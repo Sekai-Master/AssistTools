@@ -1,0 +1,15 @@
+{
+  "name": "Sekai-Master",
+  "short_name": "Sekai-Master",
+  "description": "プロセカのイベラン支援ツール集",
+  "lang": "ja",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#f0f0f0",
+  "background_color": "#f0f0f0",
+  "icons": [
+    { "src": "/images/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/images/icon.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

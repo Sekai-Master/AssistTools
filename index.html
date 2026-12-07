@@ -10,6 +10,14 @@
     <link rel="icon" type="image/webp" href="/images/icon.webp" />
     <link rel="icon" type="image/png" href="/images/icon.png" />
     <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+    <!--
+      ホーム画面に入れたときの名前・アイコン・開き方（2026-12-07 Nori 決定。manifest だけで Service Worker は入れない）。
+      ページごとの HTML（scripts/seo/write-pages.ts）はこのファイルの <head> を引き継ぐので、ここに書けば全ページに入る。
+      theme-color は Android の Chrome 用。iOS 26 は使わず、帯は html と body の地の色で塗る（body の --color-neu）。
+    -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#f0f0f0" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#2a2d33" media="(prefers-color-scheme: dark)" />
     <meta property="og:title" content="Sekai-Master" />
     <meta property="og:description" content="プロセカをより楽しむためのツール集" />
     <meta property="og:image" content="/images/icon.png" />

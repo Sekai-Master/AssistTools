@@ -215,3 +215,30 @@ describe("Google Search Console の所有権の確認", () => {
     expect(renderHead(html, "/nope", NOT_FOUND)).toMatch(tag);
   });
 });
+
+describe("ホーム画面に入れるための manifest（2026-12-07）", () => {
+  const root = path.resolve(__dirname, "..");
+  const indexHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
+
+  it("index.html とページごとの HTML の両方が manifest を指す", () => {
+    const link = `<link rel="manifest" href="/manifest.webmanifest" />`;
+    expect(indexHtml).toContain(link);
+    for (const p of ["/", "/analyzer", "/border"]) {
+      expect(renderHead(indexHtml, p, PAGES[p])).toContain(link);
+    }
+    expect(renderHead(indexHtml, "/404", NOT_FOUND)).toContain(link);
+  });
+
+  it("manifest の中身: 名前・開き方・色・192 と 512 のアイコン（ファイルが実在する）", () => {
+    const m = JSON.parse(fs.readFileSync(path.join(root, "public/manifest.webmanifest"), "utf8"));
+    expect(m.name).toBe("Sekai-Master");
+    expect(m.short_name).toBeTruthy();
+    expect(m.start_url).toBe("/");
+    expect(m.display).toBe("standalone");
+    expect(m.theme_color).toMatch(/^#[0-9a-f]{6}$/);
+    expect(m.background_color).toMatch(/^#[0-9a-f]{6}$/);
+    const sizes = m.icons.map((i: { sizes: string }) => i.sizes);
+    expect(sizes).toEqual(expect.arrayContaining(["192x192", "512x512"]));
+    for (const i of m.icons) expect(fs.existsSync(path.join(root, "public", i.src))).toBe(true);
+  });
+});
