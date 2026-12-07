@@ -9,6 +9,8 @@
  *   したがって deriveCardData.mjs の auditLeaks() に相当する検算は**原理的に書けない**。
  *   Nori 判断（2026-08-17）で全件を出力するが、画面側は既定で「反応あり」に絞る。
  *   将来マスタに releaseAt 相当が入ったら、ここに published 判定を足すこと。
+ *   代わりの関所が 2 つある: 画像がまだ配信されていない家具は出さない（withoutUnreleased）と、
+ *   誕生日の家具は誕生日パーティーの開始（birthdayParties.startAt）より前は出さない（birthdayHolds。家具の表の外にある日付）。
  *
  * 「反応」には別物が3種類ある。重なるが一致しない（実測 A∩B=143 / B∩C=258 / A∩C=99）。
  *   A. キャラアクション … 家具の isGameCharacterAction。キャラがその家具でモーションする
@@ -593,7 +595,16 @@ export function derive(src, now) {
  * @param {(im: string) => boolean} hasThumb 保存名の画像が手元にあるか
  */
 export function withoutUnreleased(out, hasThumb) {
-  const fixtures = out.fixtures.filter((f) => !f.im || hasThumb(f.im));
+  return withoutFixtures(out, (f) => !f.im || hasThumb(f.im));
+}
+
+/**
+ * keep が false の家具を外す。外した家具を指す talkLinks と、家具が無くなったジャンルも外す。
+ * @param {ReturnType<typeof derive>} out
+ * @param {(f: ReturnType<typeof derive>["fixtures"][number]) => boolean} keep
+ */
+export function withoutFixtures(out, keep) {
+  const fixtures = out.fixtures.filter(keep);
   if (fixtures.length === out.fixtures.length) return { out, dropped: [] };
   const kept = new Set(fixtures.map((f) => f.id));
   const dropped = out.fixtures.filter((f) => !kept.has(f.id));
@@ -603,6 +614,64 @@ export function withoutUnreleased(out, hasThumb) {
   const usedMainGenres = new Set(fixtures.map((f) => f.mg).filter((v) => v != null));
   const genres = { ...out.genres, main: out.genres.main.filter((g) => usedMainGenres.has(g.id)) };
   return { out: { ...out, genres, talkLinks, fixtures }, dropped };
+}
+
+/**
+ * まだ出さない誕生日の家具（家具ID → つながるパーティーの開始のうち最も早いもの。分からなければ NaN）。
+ *
+ * ★ 家具の表に日付は無いが、誕生日の家具は birthdayPartyMysekaiFixtures で誕生日パーティー（birthdayParties）に
+ *   つながり、パーティーは startAt を持つ。マスタと画像はゲーム内の開始より先に載ることがあり、画像の関所だけだと
+ *   画像が先に配信された回に出てしまう（2026-12-07 の監査 A-C2。雫・彰人の誕生日の家具は、たまたま開始の後に載った）。
+ * ★ つながるパーティーのどれか 1 つでも始まっていれば出す（翌年の再配布で 2 回につながっても、1 回目の後は出してよい）。
+ * ★ パーティーの行が無い・startAt が数でない回につながる家具も止める（出してから引っ込めるより安全）。
+ * @param {{ birthdayParties?: unknown, birthdayPartyMysekaiFixtures?: unknown }} src
+ * @param {number} now
+ * @returns {Map<number, number>}
+ */
+export function birthdayHolds(src, now) {
+  const startOf = new Map();
+  for (const p of Array.isArray(src.birthdayParties) ? src.birthdayParties : []) {
+    const id = toId(p?.id);
+    if (id != null) startOf.set(id, typeof p.startAt === "number" && Number.isFinite(p.startAt) ? p.startAt : NaN);
+  }
+  const released = new Set();
+  const pending = new Map();
+  for (const l of Array.isArray(src.birthdayPartyMysekaiFixtures) ? src.birthdayPartyMysekaiFixtures : []) {
+    const fixture = toId(l?.mysekaiFixtureId);
+    const party = toId(l?.birthdayPartyId);
+    if (fixture == null || party == null) continue;
+    const at = startOf.get(party) ?? NaN;
+    if (at <= now) {
+      released.add(fixture);
+    } else {
+      const prev = pending.get(fixture);
+      pending.set(fixture, prev == null || Number.isNaN(prev) ? at : Number.isNaN(at) ? prev : Math.min(prev, at));
+    }
+  }
+  for (const id of released) pending.delete(id);
+  return pending;
+}
+
+/**
+ * 中身が前回の書き出しと同じなら、前回の generatedAt を保つ（ファイルを 1 バイトも変えない）。
+ * ★ 生成時刻だけが違う回を書くと、毎日中身の同じコミットと本番へのデプロイが出ていた（2026-11-01 から 34 回）。
+ *   書き出しは JSON.stringify(out) そのままなので、generatedAt を前の値に差し替えて文字列で比べる。
+ * @template {{ generatedAt: string }} T
+ * @param {T} out
+ * @param {string | null} prevText 前回の fixtures.json の中身（無ければ null）
+ * @returns {T}
+ */
+export function keepGeneratedAtIfSame(out, prevText) {
+  if (typeof prevText !== "string") return out;
+  let prev;
+  try {
+    prev = JSON.parse(prevText);
+  } catch {
+    return out;
+  }
+  if (typeof prev?.generatedAt !== "string") return out;
+  const same = { ...out, generatedAt: prev.generatedAt };
+  return JSON.stringify(same) === prevText ? same : out;
 }
 
 /**

@@ -56,12 +56,15 @@ jobs:
       - name: Detect changes
         id: diff
         run: |
-          if git diff --quiet -- public/MysekaiDatas/; then
+          # ★ git diff は新しく足したファイル（未追跡）を見ない。fixtures.json は中身が同じなら generatedAt も前回のまま
+          #   書き換えない（2026-12-07）ので、画像だけが後から届いた回は git diff では差分なしになり、変更を丸ごと捨てる
+          #  （楽曲で曲 797 のジャケットが 12/1〜12/7 に本番に無かったのと同じ穴。#305・#306）。カード・楽曲と同じく git status で見る
+          if [ -z "$(git status --porcelain -- public/MysekaiDatas/)" ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "マイセカイデータに差分なし"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            git diff --stat -- public/MysekaiDatas/
+            git status --short -- public/MysekaiDatas/ | head -50
           fi
 
       # ★★ ここが門番。結合ロジックのテストを含む。赤ければ main に入れない。
