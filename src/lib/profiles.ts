@@ -73,6 +73,9 @@ const ACTIVE_KEY = "sekaimaster:profile-active:v1";
 
 /* ---- 貼るだけ入力 -------------------------------------------------------- */
 
+/** 3 桁区切りの数（313,000 や 1,234,567.5）。カンマの後は必ず 3 桁ずつ。 */
+const THOUSANDS = /^\d{1,3}(,\d{3})+(\.\d+)?$/;
+
 /**
  * 「内部値」の文字列を読む。例: `150/710/31.3` `150 710 31.3 170%`
  *
@@ -84,16 +87,26 @@ const ACTIVE_KEY = "sekaimaster:profile-active:v1";
  *   総合力が1000未満ということは実運用で起こらないため。
  */
 export function parseProfileText(text: string): Partial<Profile> | null {
-  const nums = text
-    .replace(/[／、，]/g, "/")
+  // カンマ以外の区切り（/ と空白）で先に分ける。
+  const fields = text
+    // 全角の数字・小数点・カンマを半角へ（3 桁区切りの判定より前に揃える）
+    .replace(/[０-９．，]/g, (c) => "0123456789.,"["０１２３４５６７８９．，".indexOf(c)])
+    .replace(/[／、]/g, "/")
     // 単位は落として数字だけ見る。「31.3万」の万も落としてよい ──
     // 万で書かれた総合力は必ず 1000 未満になるので、下の判定で吸収される。
     .replace(/[%％万]|pt|点/gi, " ")
-    .split(/[/\s,]+/)
+    .split(/[/\s]+/)
+    .filter(Boolean);
+  /**
+   * ★ 3 桁区切り（313,000）とカンマの区切り（150,710,31.3）を見分ける（外部の監査 D-H2）。
+   *   カンマ以外の区切りだけで 3 つ以上（読むのに要る数）に分かれているなら、カンマを区切りに
+   *   使う必要が無いので、`313,000` の形をした欄だけカンマを詰める。2 つ以下（`150,710 31.3` や
+   *   カンマしか無い文字列）は見分けられないので、今までどおりカンマを全部区切りとして読む。
+   */
+  const groupedByOthers = fields.length >= 3;
+  const nums = fields
+    .flatMap((s) => (groupedByOthers && THOUSANDS.test(s) ? [s.replace(/,/g, "")] : s.split(",")))
     .map((s) => s.trim())
-    .filter(Boolean)
-    // 全角数字を半角へ
-    .map((s) => s.replace(/[０-９．]/g, (c) => "0123456789."["０１２３４５６７８９．".indexOf(c)]))
     .filter((s) => /^\d+(\.\d+)?$/.test(s))
     .map(Number);
 
