@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { derive, summarize, withoutUnreleased } from "./deriveMysekaiData.mjs";
+import {
+  birthdayHolds,
+  derive,
+  keepGeneratedAtIfSame,
+  summarize,
+  withoutFixtures,
+  withoutUnreleased,
+} from "./deriveMysekaiData.mjs";
 
 const NOW = Date.UTC(2026, 7, 17);
 
@@ -330,5 +337,81 @@ describe("withoutUnreleased", () => {
     const { out: o, dropped } = withoutUnreleased(src, () => true);
     expect(o).toBe(src);
     expect(dropped).toEqual([]);
+  });
+});
+
+// ★ 誕生日の家具は、誕生日パーティー（birthdayParties）の開始より前にマスタと画像が先に載ることがある。
+//   画像の関所（withoutUnreleased）だけでは、画像が先に配信された回に出てしまう。
+//   birthdayPartyMysekaiFixtures でつながる家具は、つながるパーティーのどれかが始まるまで出さない（2026-12-07 の監査 A-C2）
+describe("birthdayHolds", () => {
+  const DAY = 86_400_000;
+  const parties = [
+    { id: 30, startAt: NOW - DAY }, // 始まった
+    { id: 31, startAt: NOW + DAY }, // まだ
+    { id: 32 }, // 開始の日時が無い
+  ];
+  const links = [
+    { birthdayPartyId: 30, mysekaiFixtureId: 1 },
+    { birthdayPartyId: 31, mysekaiFixtureId: 2 },
+    { birthdayPartyId: 32, mysekaiFixtureId: 3 },
+    { birthdayPartyId: 99, mysekaiFixtureId: 4 }, // パーティーの行が無い
+    // 5 は始まった回とまだの回の両方につながる（翌年の再配布など）
+    { birthdayPartyId: 30, mysekaiFixtureId: 5 },
+    { birthdayPartyId: 31, mysekaiFixtureId: 5 },
+  ];
+  const holds = birthdayHolds({ birthdayParties: parties, birthdayPartyMysekaiFixtures: links }, NOW);
+
+  it("始まった回の家具は出す。どれか 1 つでも始まっていれば出す", () => {
+    expect(holds.has(1)).toBe(false);
+    expect(holds.has(5)).toBe(false);
+  });
+
+  it("まだ始まっていない回の家具は止める（始まる瞬間からは出す）", () => {
+    expect(holds.get(2)).toBe(NOW + DAY);
+    const at = birthdayHolds({ birthdayParties: parties, birthdayPartyMysekaiFixtures: links }, NOW + DAY);
+    expect(at.has(2)).toBe(false);
+  });
+
+  it("開始の日時が分からない回の家具も止める（出してから引っ込めるより安全）", () => {
+    expect(holds.has(3)).toBe(true);
+    expect(holds.has(4)).toBe(true);
+  });
+
+  it("誕生日につながらない家具は対象にしない。表が無ければ何も止めない", () => {
+    expect(holds.has(6)).toBe(false);
+    expect(birthdayHolds({}, NOW).size).toBe(0);
+    expect(birthdayHolds({ birthdayParties: null, birthdayPartyMysekaiFixtures: [null, 1] }, NOW).size).toBe(0);
+  });
+
+  it("止めた家具は withoutFixtures で外せる（リンク・ジャンルも片づく）", () => {
+    const out = derive(src(), NOW);
+    const h = birthdayHolds({ birthdayParties: [{ id: 1, startAt: NOW + DAY }], birthdayPartyMysekaiFixtures: [{ birthdayPartyId: 1, mysekaiFixtureId: 2 }] }, NOW);
+    const { out: o, dropped } = withoutFixtures(out, (f) => !h.has(f.id));
+    expect(o.fixtures.map((f) => f.id)).toEqual([1, 3]);
+    expect(dropped.map((f) => f.id)).toEqual([2]);
+  });
+});
+
+// ★ 生成時刻（generatedAt）だけが違う回を書き出すと、毎日中身の同じコミットとデプロイが出る（11/1 から 34 回）。
+//   中身が同じなら前の generatedAt を保ち、ファイルを 1 バイトも変えない
+describe("keepGeneratedAtIfSame", () => {
+  const base = () => ({ generatedAt: "2026-12-07T00:00:00.000Z", characters: [], fixtures: [{ id: 1, name: "a" }] });
+  const prevText = JSON.stringify({ ...base(), generatedAt: "2026-12-01T00:00:00.000Z" });
+
+  it("generatedAt だけが違うなら前の値を保ち、書き出しは前と同じバイト列になる", () => {
+    const o = keepGeneratedAtIfSame(base(), prevText);
+    expect(o.generatedAt).toBe("2026-12-01T00:00:00.000Z");
+    expect(JSON.stringify(o)).toBe(prevText);
+  });
+
+  it("中身が違えば新しい generatedAt のまま", () => {
+    const changed = { ...base(), fixtures: [{ id: 1, name: "b" }] };
+    expect(keepGeneratedAtIfSame(changed, prevText).generatedAt).toBe("2026-12-07T00:00:00.000Z");
+  });
+
+  it("前のファイルが無い・壊れている・generatedAt が無いときは新しいまま", () => {
+    for (const prev of [null, "{broken", JSON.stringify({ characters: [], fixtures: [{ id: 1, name: "a" }] })]) {
+      expect(keepGeneratedAtIfSame(base(), prev).generatedAt).toBe("2026-12-07T00:00:00.000Z");
+    }
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { ModelSummary, RankSummary } from '../../workers/border/src/fit.ts'
 import { GRID, RANKS, type Model, type RankModel } from '../../workers/border/src/model.ts'
 import { SPECIAL_DEFAULT_PARAMS, type SpecialModel } from '../../workers/border/src/special.ts'
-import { checkModel, holidayBakeReport, scoreboard, scoreboardLines, specialBakeReport } from './guard.ts'
+import { checkModel, decideSwitch, holidayBakeReport, scoreboard, scoreboardLines, specialBakeReport } from './guard.ts'
 import type { ProspectiveScore, Report } from './report.ts'
 
 // ---- 模型の部品（正常な値）-------------------------------------------------
@@ -394,5 +394,49 @@ describe('祝日倍率の焼き込みの知らせ（holidayBakeReport。監査 3
     expect(r.warnings).toEqual([])
     expect(r.lines.join('\n')).toContain('確かめられない')
     expect(holidayBakeReport({ switched: false, pinned: true, blocked: false, fresh, active: null, events: [next], now: NOW, keyOf }).warnings).toEqual([])
+  })
+})
+
+/**
+ * 版を切り替えるかの決め（関所の結果・有効な版の要約が取れたか・固定・強制）。
+ * ★ 成績（track-record）が取れなかった回は G3（有効な版との比べ）ができない。以前は G3 だけ飛ばして版を替えていた。
+ *   その回は替えずに持ち越す（次の回に比べてから替える。2026-12-07 の監査 3.3-2）。
+ *   取れたうえで有効な版が無い（最初の 1 回）は、今までどおり比べずに替える
+ */
+describe('decideSwitch', () => {
+  const ok = checkModel(makeModel(), makeSummary('share-median-v1@e300-new'), active)
+  const bad = checkModel(makeModel(), scaled(1.9, [50, 100, 200]), active)
+  const got = { status: 'ok', summary: active } as const
+  const none = { status: 'ok', summary: null } as const
+  const lost = { status: 'unavailable', reason: 'track-record → 502' } as const
+  const plain = { pinned: false, force: false }
+
+  it('関所を通り、有効な版が取れていれば替える', () => {
+    expect(decideSwitch(ok, got, plain)).toEqual({ action: 'switch', forced: false })
+  })
+
+  it('有効な版がまだ無い（取れたうえで null）なら、比べずに替える', () => {
+    expect(decideSwitch(ok, none, plain)).toEqual({ action: 'switch', forced: false })
+  })
+
+  it('成績が取れなかった回は替えずに持ち越し、理由を返す', () => {
+    const d = decideSwitch(ok, lost, plain)
+    expect(d.action).toBe('hold')
+    expect(d.action === 'hold' && d.reason).toContain('track-record → 502')
+  })
+
+  it('関所で止まった版は、成績が取れたかによらず止める（持ち越しより止めるが先）', () => {
+    expect(decideSwitch(bad, got, plain)).toEqual({ action: 'block' })
+    expect(decideSwitch(bad, lost, plain)).toEqual({ action: 'block' })
+  })
+
+  it('固定していれば何があっても替えない', () => {
+    for (const g of [ok, bad]) for (const a of [got, none, lost]) expect(decideSwitch(g, a, { pinned: true, force: true })).toEqual({ action: 'pin' })
+  })
+
+  it('強制（--force-model）なら、止まった版も持ち越しの回も替える（強制だったことを返す）', () => {
+    expect(decideSwitch(bad, got, { pinned: false, force: true })).toEqual({ action: 'switch', forced: true })
+    expect(decideSwitch(ok, lost, { pinned: false, force: true })).toEqual({ action: 'switch', forced: true })
+    expect(decideSwitch(ok, got, { pinned: false, force: true })).toEqual({ action: 'switch', forced: false })
   })
 })

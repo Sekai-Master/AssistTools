@@ -183,3 +183,39 @@ describe('/upcoming', () => {
     expect(ev[0]).toContain('id > ?1')
   })
 })
+
+/**
+ * #307: 回の id は 1〜999999（先頭の 0 なし・7 桁以上なし）。外れは 404（null）で、D1 を読まない。
+ * 以前は history が桁を見ず、309 桁で Number が Infinity になり、壊れた JSON（"eventId":Infinity）を 200 で返していた
+ */
+describe('/events/:id の id の境界', () => {
+  function countingDb() {
+    const db = createD1()
+    let calls = 0
+    const wrapped = {
+      prepare: (sql: string) => {
+        calls++
+        return db.prepare(sql)
+      },
+    } as unknown as D1Database
+    return { db: wrapped, calls: () => calls }
+  }
+
+  for (const kind of ['history', 'shape'] as const) {
+    it(`${kind}: 1 と 999999 は通る`, async () => {
+      for (const id of ['1', '999999']) {
+        const res = await publicBorderResponse(createD1(), `/events/${id}/${kind}`)
+        expect(res?.status).toBe(200)
+        expect(((await res!.json()) as { eventId: number }).eventId).toBe(Number(id))
+      }
+    })
+
+    it(`${kind}: 0・先頭の 0・7 桁・309 桁は null で、D1 を読まない`, async () => {
+      for (const id of ['0', '0001', '1000000', '9'.repeat(309)]) {
+        const { db, calls } = countingDb()
+        expect(await publicBorderResponse(db, `/events/${id}/${kind}`)).toBeNull()
+        expect(calls()).toBe(0)
+      }
+    })
+  }
+})

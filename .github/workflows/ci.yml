@@ -14,9 +14,33 @@ on:
     workflows: ["Refresh card data", "Refresh music data", "Refresh mysekai data"]
     types: [completed]
 
+# 読むだけ。デプロイは Cloudflare の API トークン（secrets）で行い、GITHUB_TOKEN の書き込みは使わない（#309）
+permissions:
+  contents: read
+
+# ★ 同じ組の中では「走っている 1 本＋待っている 1 本」までで、新しく待ちに入った回が前の待ちを取り消す。
+#   - PR: 同じ PR の古い回は止めてよい（cancel-in-progress: true）
+#   - main への push とデータ更新の後（workflow_run）: 1 本ずつ出す。走っているデプロイは止めない。
+#     待ちが取り消されても、後から来た回のほうが新しい main を出すので戻らない
+#   - 何もデプロイしない workflow_run（データ更新が失敗した・何もコミットしなかった回。下の if で飛ばす）は別の組にする。
+#     同じ組に入れると、待っている本物のデプロイを取り消して、自分は飛ばされる（デプロイが黙って消える）。
+#     ここの条件は下の jobs.check.if の裏返しとそろえること
+concurrency:
+  group: >-
+    ${{
+    github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) ||
+    (github.event_name == 'workflow_run' &&
+    (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.head_sha == github.sha)) &&
+    format('ci-noop-{0}', github.run_id) ||
+    'ci-main'
+    }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
+    # ふだんは 2〜4 分（2026-12 の実測で最長 4.3 分）。止まった回が 6 時間ランナーを握らないように
+    timeout-minutes: 30
     # データ更新が失敗した回にまでデプロイを走らせない。
     # ★ データ更新が何もコミットしなかった回（main がその実行の始まりから動いていない）もデプロイしない（2026-11-30）。
     #   workflow_run の github.sha は「いまの main の先頭」、head_sha は「データ更新が走り始めたときの main」。

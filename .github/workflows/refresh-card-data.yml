@@ -43,6 +43,8 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    # ふだんは 1 分前後（2026-12 の実測で最長 3.6 分）。取得先が応答しないまま 6 時間ランナーを握らないように（#306）
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:

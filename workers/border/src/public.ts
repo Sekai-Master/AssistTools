@@ -8,6 +8,13 @@
  */
 import { activeModelSummary, allReports, eventAsset, kvGet, nextEventAfter, shapesOf } from './db.ts'
 
+/**
+ * 回の id は 1〜999999（先頭の 0 なし・7 桁以上なし）。外れは null（404）で、D1 を読まない（#307）。
+ * ★ 以前の history は桁を見ず、309 桁で Number が Infinity になり、壊れた JSON（"eventId":Infinity）を 200 で返していた
+ */
+const EVENT_HISTORY = /^\/events\/([1-9]\d{0,5})\/history$/
+const EVENT_SHAPE = /^\/events\/([1-9]\d{0,5})\/shape$/
+
 /** 形の順位の数（50・100・200・500・1000・2000） */
 const SHAPE_RANKS = 6
 
@@ -93,7 +100,7 @@ export async function publicBorderResponse(db: D1Database, path: string, now: nu
     return v ? rawJson(await withEventAsset(db, v), 60) : new Response(JSON.stringify({ error: 'no data yet' }), { status: 404, headers: { 'Content-Type': 'application/json; charset=utf-8' } })
   }
 
-  const hist = /^\/events\/(\d+)\/history$/.exec(path)
+  const hist = EVENT_HISTORY.exec(path)
   if (hist) {
     const id = Number(hist[1])
     const v = await kvGet(db, `history:${id}`)
@@ -103,7 +110,7 @@ export async function publicBorderResponse(db: D1Database, path: string, now: nu
 
   // 終わった回の伸び方（経過率 2% 刻み 51 点の 値÷終値。解析ジョブが書く shapes 表）。歴代ボーダーの推移のグラフが読む。
   // 主キーで1回ぶん（最大6行）だけ読む。終わった回は変わらないので1日キャッシュ。まだ無い回は、解析ジョブの後に出るよう短く
-  const shape = /^\/events\/(\d{1,6})\/shape$/.exec(path)
+  const shape = EVENT_SHAPE.exec(path)
   if (shape) {
     const id = Number(shape[1])
     const ranks = (await shapesOf(db, id)).map((s) => ({ rank: s.rank, final: s.final, share: s.share }))

@@ -18,7 +18,7 @@ import { RANKS, buildShape, durationHours, eventEndMs, type EventMeta, type Samp
 import { pacePoints } from '../../workers/border/src/pace.ts'
 import { resultText } from '../../workers/border/src/posts.ts'
 import { buildReport, resultPayload, resultRanks, type PredictionLog, type Report } from './report.ts'
-import { checkModel, holidayBakeReport, scoreboard, scoreboardLines, specialBakeReport } from './guard.ts'
+import { checkModel, decideSwitch, holidayBakeReport, scoreboard, scoreboardLines, specialBakeReport, type ActiveLookup } from './guard.ts'
 import { SOLO_ONLY_EVENTS, isSpecialReport, soloEventIds } from '../../workers/border/src/special.ts'
 import { FINAL_RANKS, announceAt, confirmedFinal, historyMeta, historyPostText, isTestEvent, mergeSeed, parseHistory, unknownMemories, type HistoryEvent, type MasterEvent } from './history.ts'
 import { addInsights } from '../claude/border-insight-run.ts'
@@ -89,18 +89,22 @@ function annotate(level: 'error' | 'warning', title: string, message: string) {
 
 /**
  * サイトに出している成績（有効な版の要約と、答え合わせ全件）。公開 API なので鍵は要らない。
- * 取れなくても解析ジョブは止めない（関所は有効な版との比べだけ飛ばし、見張りは出さない）
+ * 取れなくても解析ジョブは止めない（版の切り替えはその回は持ち越し〈guard.ts の decideSwitch〉、見張りは出さない）。
+ * 取れなかったときは理由を返す（ok: false）
  */
-async function fetchTrackRecord(): Promise<{ model: ModelSummary | null; reports: Report[] } | null> {
+async function fetchTrackRecord(): Promise<{ ok: true; model: ModelSummary | null; reports: Report[] } | { ok: false; reason: string }> {
   try {
     if (!API) throw new Error('BORDER_API が無い')
     const res = await fetch(`${API}/v1/border/track-record`)
     if (!res.ok) throw new Error(`track-record → ${res.status}`)
-    const body = (await res.json()) as { model?: ModelSummary | null; reports?: Report[] }
-    return { model: body.model ?? null, reports: Array.isArray(body.reports) ? body.reports : [] }
+    const body = (await res.json()) as { model?: ModelSummary | null; reports?: Report[] } | null
+    // model が無い応答は、有効な版が無い（null）のではなく形が違う。取れなかった扱いにする
+    if (!body || typeof body !== 'object' || !('model' in body)) throw new Error('track-record の応答に model が無い')
+    return { ok: true, model: body.model ?? null, reports: Array.isArray(body.reports) ? body.reports : [] }
   } catch (err) {
-    say(`- 成績の取得: 失敗（${err instanceof Error ? err.message : String(err)}）`)
-    return null
+    const reason = err instanceof Error ? err.message : String(err)
+    say(`- 成績の取得: 失敗（${reason}）`)
+    return { ok: false, reason }
   }
 }
 
@@ -343,29 +347,38 @@ async function main() {
     say(`  - ${r.rank}位: 王者 ${r.champion}／序盤の差し替え ${blend}／表に出すのは経過 ${Math.round(r.minProgress * 100)}% から／|誤差|中央 ${mae}／帯の的中 ${cov}`)
   }
 
-  // 2.5 関所。有効な版の要約と比べ、壊れた版・悪くなった版は有効にしない（取れなければ構造と要約だけ見る）
-  const active = (await fetchTrackRecord())?.model ?? null
+  // 2.5 関所。有効な版の要約と比べ、壊れた版・悪くなった版は有効にしない。
+  // 成績が取れなければ構造と要約だけ見て、版はその回は替えない（decideSwitch の hold）
+  const record = await fetchTrackRecord()
+  const lookup: ActiveLookup = record.ok ? { status: 'ok', summary: record.model } : { status: 'unavailable', reason: record.reason }
+  const active = lookup.status === 'ok' ? lookup.summary : null
   const guard = checkModel(model, summary, active)
   say(`- 関所: ${guard.ok ? '通った' : `止める理由 ${guard.problems.length} 件`}（有効な版 ${active?.version ?? '不明'} → 新しい版 ${summary.version}）`)
   for (const p of guard.problems) say(`  - 問題: ${p}`)
   for (const n of guard.notes) say(`  - ${n}`)
 
-  if (MODEL_PIN) {
+  const decision = decideSwitch(guard, lookup, { pinned: MODEL_PIN !== '', force: FORCE_MODEL })
+  if (decision.action === 'pin') {
     say(`- 版の切り替え: しない（版を ${MODEL_PIN} に固定している〈BORDER_MODEL_PIN〉。有効にするはずだった版 ${summary.version} は関所を${guard.ok ? '通っていた' : '通らなかった'}）`)
-  } else if (!guard.ok && !FORCE_MODEL) {
+  } else if (decision.action === 'block') {
     say(`- 版の切り替え: しない（関所で止めた。中身を確かめて有効にするなら --force-model か BORDER_MODEL_FORCE=1）`)
     for (const p of guard.problems) annotate('error', 'ボーダー予測の版を止めた', `${summary.version}: ${p}`)
     blocked = true
+  } else if (decision.action === 'hold') {
+    // ジョブは失敗にしない（取れないのは一時的なことが多い）。続くなら注釈で気づける
+    say(`- 版の切り替え: しない（${decision.reason}。この回は持ち越し、次の回に比べてから替える。新しい版 ${summary.version}）`)
+    annotate('warning', 'ボーダー予測の版を持ち越した', `${summary.version}: ${decision.reason}`)
   } else {
-    if (!guard.ok) say('- 関所を通らなかったが、--force-model（BORDER_MODEL_FORCE）なので有効にする')
+    if (decision.forced) say('- 関所を通らなかった、または有効な版と比べられなかったが、--force-model（BORDER_MODEL_FORCE）なので有効にする')
     const put = await write<{ changed: boolean }>('PUT', '/admin/model', { model, summary })
     if (put) say(`- 版の切り替え: ${put.changed ? 'した' : '同じ版なので無し'}`)
   }
   if (DRY) fs.writeFileSync('border-model.dry.json', JSON.stringify({ model, summary }, null, 1))
 
-  // 2.6 祝日倍率の焼き込み: 有効になっている版の表の暦が、次に始まる回の暦と違えば知らせる（関所で止めた・版を固定した・次の回が変わった。監査 3.1-4）
+  // 2.6 祝日倍率の焼き込み: 有効になっている版の表の暦が、次に始まる回の暦と違えば知らせる（関所で止めた・版を固定した・次の回が変わった。監査 3.1-4）。
+  // 版の切り替えの決め（decideSwitch）の後に見る。持ち越し（hold）の回は替えていないので有効な版で見る（成績が取れていないので「確かめられない」になる）
   const holiday = holidayBakeReport({
-    switched: !MODEL_PIN && (guard.ok || FORCE_MODEL),
+    switched: decision.action === 'switch',
     pinned: MODEL_PIN !== '',
     blocked,
     fresh: summary,
@@ -415,9 +428,9 @@ async function main() {
 
   // 3.5 本番の成績の見張り（いま積んだレポートも入る）。警告だけでジョブは止めない
   try {
-    const record = await fetchTrackRecord()
-    if (record) {
-      const sb = scoreboard(record.reports)
+    const after = await fetchTrackRecord()
+    if (after.ok) {
+      const sb = scoreboard(after.reports)
       say('- 本番の成績（直近の答え合わせ）')
       for (const line of scoreboardLines(sb)) say(line)
       for (const a of sb.alarms) annotate('warning', 'ボーダー予測の見張り', a)
