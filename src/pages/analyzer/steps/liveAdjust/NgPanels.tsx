@@ -94,14 +94,14 @@ export function AdjustmentNgPanels({
 
       {otherOk && (
         <div className="rounded-xl bg-neu p-4 text-center text-sm shadow-neu-inset">
-          <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+          <span className="font-bold" style={{ color: "var(--unit-text)" }}>
             {MODE_LABEL[otherMode]}
           </span>{" "}
           のモードなら組めます。
           <button
             type="button"
             className="mt-2 block w-full font-bold underline"
-            style={{ color: "var(--unit-color)" }}
+            style={{ color: "var(--unit-text)" }}
             onClick={() => onSwitchMode(otherMode)}
           >
             このモードに切り替える

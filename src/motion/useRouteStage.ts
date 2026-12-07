@@ -16,7 +16,7 @@ import { useLocation, useNavigationType, type Location } from "react-router-dom"
 import { flushStyles, markDivisions } from "./divisions";
 import { cancelMorph, captureMorph, flyMorph } from "./morph";
 import { initialState, reduce, stageAttrs, type StageEvent, type StageState } from "./machine";
-import { resolvePlan, stageVars } from "./plan";
+import { forNavigation, resolvePlan, stageVars } from "./plan";
 import { announceText, morphKeyOf, prefetchRoute } from "./routes";
 import { createScrollMemory } from "./scrollMemory";
 import { useMotionSetting } from "./settingsStore";
@@ -174,7 +174,11 @@ export function useRouteStage() {
   //   ユーティリティの両系統が同時に沈む。
   // plan は resolvePlan がモジュール定数を返すので参照が安定している。
   // 毎レンダー新しい object を作らないよう、ここで1回だけ畳んでおく。
-  const vars = useMemo(() => stageVars(plan), [plan]);
+  // ★ 戻る・進む（POP）は沈みの尺が半分（plan.ts の forNavigation）。タイマー（machine.ts）と同じ値を CSS にも渡す。
+  //   state.pop は NAVIGATE と同じ更新で変わるので、data-stage="sink" と同じ layout effect で書き換わる。
+  //   沈み途中の再ナビゲートで pop が変わっても、走っている transition の尺は変わらない（タイマーは machine.ts の
+  //   sinkTotal で、始まったときの尺から数える）。
+  const vars = useMemo(() => stageVars(forNavigation(plan, state.pop)), [plan, state.pop]);
   useLayoutEffect(() => {
     const el = document.documentElement;
     el.dataset.motion = attrs.motion;

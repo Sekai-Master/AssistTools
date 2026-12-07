@@ -352,7 +352,7 @@ export default function PointAnalyzer() {
             <div className="text-sm text-slate-500">
               <p>
                 マイセカイ単価（自動算出）:{" "}
-                <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+                <span className="font-bold" style={{ color: "var(--unit-text)" }}>
                   {unitHint} Pt/個
                 </span>
                 <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-700">

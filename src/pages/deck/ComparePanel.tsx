@@ -238,7 +238,7 @@ export function ComparePanel({
                   <tr
                     key={r.name}
                     className={cn("rounded-lg", i === best && "font-bold")}
-                    style={i === best ? { color: "var(--unit-color)" } : undefined}
+                    style={i === best ? { color: "var(--unit-text)" } : undefined}
                   >
                     <td className="px-2 py-1.5">
                       {r.name}

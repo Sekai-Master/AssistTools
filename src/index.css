@@ -149,6 +149,32 @@
   --color-n25: light-dark(#884499, #c07fd4);
 }
 
+/* ★ @theme ではなく素の :root に置く。@theme の変数はユーティリティで使われないと書き出されないことがあり、
+   ここは style 属性の var() からしか参照しない。 */
+:root {
+  /*
+   * ユニット色を「文字」に使うときの色（2026-12-07 Nori 決定。docs/porting/design.md の 2 節）。
+   * 明所の #f0f0f0 の上では、明るいユニット色は文字として読めない（MMJ 1.48・WxS 1.88・VS 1.76）。
+   * 地のユニット色は変えず、文字の側だけを同じ色相・彩度のまま HSL の明度を下げて作った。
+   *   -text    … 4.5:1 以上。既定。小さい文字（24px 未満、太字なら 18.66px 未満）に使う
+   *   -text-lg … 3:1 以上。大きい文字（24px 以上、太字なら 18.66px 以上）だけに使ってよい
+   * 足りているユニット（Leo/need・25時、VBS の大きい文字）は地の色のまま。
+   * 暗所は今のまま（地の色と同じ値。どれも #2a2d33 の上で 4.4〜9.3）。
+   * ★ 計算は WCAG の式。値を変えたら docs/porting/design.md の表も直す。
+   */
+  --color-vs-text: light-dark(#1f7a70, #45ddcc);
+  --color-vs-text-lg: light-dark(#26998c, #45ddcc);
+  --color-ln-text: light-dark(#4455dd, #7b88f5);
+  --color-ln-text-lg: light-dark(#4455dd, #7b88f5);
+  --color-mmj-text: light-dark(#427a16, #9ee85c);
+  --color-mmj-text-lg: light-dark(#549a1c, #9ee85c);
+  --color-vbs-text: light-dark(#d60f5c, #ff5b90);
+  --color-vbs-text-lg: light-dark(#ee1166, #ff5b90);
+  --color-wxs-text: light-dark(#9e5f00, #ffab33);
+  --color-wxs-text-lg: light-dark(#c77700, #ffab33);
+  --color-n25-text: light-dark(#884499, #c07fd4);
+  --color-n25-text-lg: light-dark(#884499, #c07fd4);
+}
 
 :root {
   /*
@@ -160,6 +186,11 @@
   /* 既定テーマ色。各ページ/ツールが上書きする（設定画面はこれを使い続ける
      ＝どのユニットにも属さないシステムの画面であることを色で語る）。 */
   --unit-color: light-dark(#667, #606a86);
+  /* 文字に使うときの色（上の --color-*-text）。★ --unit-color を置く所では必ずこの 2 つも置く
+     （src/lib/units.ts の unitVars）。var() は宣言された要素で解決されるので、ここで
+     var(--unit-color) から作っても、子で --unit-color を差し替えた所には追随しない。 */
+  --unit-text: light-dark(#667, #606a86);
+  --unit-text-lg: light-dark(#667, #606a86);
   --member-color-01: #667;
   --member-color-02: #667;
   --member-color-03: #667;
@@ -317,9 +348,10 @@ body {
    * ドーム状に盛り上がって見せる。表面からの浮きは灰色のドロップシャドウで表す。
    */
   .neu-cta {
-    color: #fff;
-    /* 淡いユニットカラー(mmj/vs/wxs)でも白文字が読めるよう影で締める。 */
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+    /* 文字色はユニットごと（src/lib/units.ts の UNIT_TITLE_INK → --unit-ink）。明るいユニット色
+       （VS・MMJ・WxS、暗所は全ユニット）では白が読めないので暗い文字になる。ToolPage の外は白のまま。 */
+    color: var(--unit-ink, #fff);
+    text-shadow: var(--unit-ink-shadow, 0 1px 2px rgba(0, 0, 0, 0.38));
     background-image: linear-gradient(
       145deg,
       color-mix(in srgb, var(--unit-color) 86%, #ffffff),
@@ -350,8 +382,8 @@ body {
 
   /* 選択中トグル: 色のまま「表面にめり込んだ」立体。色付きの inset 影で凹ませる。 */
   .neu-selected {
-    color: #fff;
-    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.38);
+    color: var(--unit-ink, #fff);
+    text-shadow: var(--unit-ink-shadow, 0 1px 2px rgba(0, 0, 0, 0.38));
     background-image: linear-gradient(
       145deg,
       color-mix(in srgb, var(--unit-color) 90%, #000000),
@@ -370,6 +402,33 @@ body {
       color-mix(in srgb, var(--unit-color) 90%, #000000)
     );
     box-shadow: var(--shadow-neu-sm), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+  }
+
+  /*
+   * 押せる範囲だけを 44px 四方まで広げる（見た目の大きさは変えない。2026-12-07 Nori 決定、監査 U-H1）。
+   * 透明な疑似要素をボタンの中心から広げる。もとから 44px 以上ある辺は広げない（min(0px, …)）。
+   * ★ 隣のボタンと押せる範囲が重ならない所にだけ付ける。重なると、重なった所は後ろの要素が拾う。
+   *   並べるときは中心どうしを 44px 以上離す（/lap のラップ一覧・/worktime の並べ替え）。
+   * ★ 祖先に overflow: hidden があると、その外側の分は切れる。
+   */
+  .hit-44 {
+    position: relative;
+  }
+  .hit-44::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+  /* 押せないボタンは広げない。disabled のボタンはイベントを受けないので、広げた分が隣の要素の押下を奪うだけになる */
+  .hit-44:disabled::before {
+    pointer-events: none;
+  }
+
+  /* ユニット色を地に塗った札・見出し・つまみの上の文字（SegmentedControl の選択中・StepSection の見出し・
+     「実測」「模写可」などの札）。.neu-cta と同じ --unit-ink を使う。 */
+  .on-unit {
+    color: var(--unit-ink, #fff);
+    text-shadow: var(--unit-ink-shadow, 0 1px 2px rgba(0, 0, 0, 0.35));
   }
 
   /*
@@ -416,7 +475,7 @@ body {
     box-shadow: var(--shadow-neu-inset);
   }
 
-  /* ユニットカラーの見出しバー。ベタ塗り＝白文字が常に読める。
+  /* ユニットカラーの見出しバー。文字色は --unit-ink（明るいユニット色では暗い文字）。
      legacy の斜めバナーは光沢（斜めのハイライト）として踏襲する。 */
   .unit-title {
     position: relative;

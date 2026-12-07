@@ -78,7 +78,7 @@ function BulkFractionBody({ choice }: { choice: ModeAChoice }) {
       {bulk && (
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700">
           <FormationUnchangedBadge />
-          <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+          <span className="font-bold" style={{ color: "var(--unit-text)" }}>
             編成そのままで{form.bulkCount}回
           </span>
           <span className="font-mono text-xs tabular-nums text-slate-500">
@@ -92,7 +92,7 @@ function BulkFractionBody({ choice }: { choice: ModeAChoice }) {
       )}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700">
         <span className="text-xs font-bold text-slate-500">端数 1回</span>
-        <span className="font-bold tabular-nums" style={{ color: "var(--unit-color)" }}>
+        <span className="font-bold tabular-nums" style={{ color: "var(--unit-text)" }}>
           {fractionBonusLabel(fraction)}
         </span>
         <span className="font-mono text-xs tabular-nums text-slate-500">
@@ -125,7 +125,7 @@ function MultiChoiceBody({ plan, kind }: { plan: MultiLivePlan; kind: ModeAChoic
       <ol className="space-y-2">
         {plan.units.map((u, i) => (
           <li key={i} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-700">
-            <span className="font-bold tabular-nums" style={{ color: "var(--unit-color)" }}>
+            <span className="font-bold tabular-nums" style={{ color: "var(--unit-text)" }}>
               {fractionBonusLabel(u)}
             </span>
             <span className="font-mono text-xs tabular-nums text-slate-500">
@@ -145,7 +145,7 @@ function AdoptedChoiceCard({ choice }: { choice: ModeAChoice }) {
   return (
     <div className="rounded-xl ring-2 [--tw-ring-color:var(--unit-color)]">
       <div className="mb-2 flex items-center gap-2 px-1">
-        <span className="text-sm font-bold" style={{ color: "var(--unit-color)" }}>
+        <span className="text-sm font-bold" style={{ color: "var(--unit-text)" }}>
           ▸ 採択中
         </span>
       </div>
@@ -169,7 +169,7 @@ function BulkFractionCandidateCard({ choice, onAdopt }: { choice: ModeAChoice; o
       className="neu-panel neu-tactile cursor-pointer p-3 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--unit-color)]"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="font-bold tabular-nums" style={{ color: "var(--unit-color)" }}>
+        <span className="font-bold tabular-nums" style={{ color: "var(--unit-text)" }}>
           {fractionBonusLabel(fraction)}
         </span>
         <ScoreBandTag band={scoreBandBadge(fraction)} />
@@ -193,14 +193,14 @@ function CompactMultiCard({ plan, onAdopt }: { plan: MultiLivePlan; onAdopt: () 
           全{plan.liveCount}回 ・ LB合計{plan.lbCost}
           <LbCostNote lbCost={plan.lbCost} />
         </span>
-        <NeuButton className="!px-2.5 !py-1 !text-xs" onClick={onAdopt}>
+        <NeuButton className="hit-44 !px-2.5 !py-1 !text-xs" onClick={onAdopt}>
           この案にする
         </NeuButton>
       </div>
       <div className="space-y-0.5 text-xs text-slate-600">
         {plan.units.map((u, j) => (
           <div key={j} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-            <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+            <span className="font-bold" style={{ color: "var(--unit-text)" }}>
               {u.bonus !== undefined ? `${u.bonus}%` : "現在"}
             </span>
             <span className="font-mono tabular-nums">

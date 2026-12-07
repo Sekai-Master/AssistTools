@@ -561,7 +561,7 @@ export default function DeckBuilder() {
               {/* ★ 各ツール（ランキング・アナライザー・稼働時間）はこのプロフィールを
                   読む。ここで書き戻せば、編成ビルダーで作った編成をそのまま呼び出せる。 */}
               <NeuButton
-                className="!px-3 !py-1"
+                className="hit-44 !px-3 !py-1"
                 onClick={() => {
                   const name = deckName.trim() || `編成${decks.length + 1}`;
                   pushToProfile(name);

@@ -25,6 +25,7 @@
  */
 
 import { DIV_ATTR, DIV_T } from "./divisions";
+import { unitVars } from "../lib/units";
 
 /** ページ側が置く印。値が対応づけのキー。 */
 export const MORPH_ATTR = "data-morph";
@@ -140,6 +141,9 @@ function place(box: HTMLElement, rect: Rect): void {
   box.style.borderRadius = rect.radius;
 }
 
+/** 複製へ焼き付けて持っていくテーマの変数。unitVars の顔ぶれから作る（片方だけ足して切れる事故を防ぐ）。 */
+const UNIT_THEME_PROPS = Object.keys(unitVars("vs"));
+
 /**
  * 複製を作る。
  *
@@ -151,7 +155,8 @@ function clone(el: HTMLElement, content: Rect, boxRect: Rect = content): HTMLEle
   const cs = getComputedStyle(el);
   const box = document.createElement("div");
   box.className = "morph-box";
-  box.style.setProperty("--unit-color", cs.getPropertyValue("--unit-color").trim());
+  // ★ 文字用の色と帯の文字色も同じ理由で切れる（MMJ・WxS・VS の見出しが飛んでいる間だけ白文字になる）。
+  for (const name of UNIT_THEME_PROPS) box.style.setProperty(name, cs.getPropertyValue(name).trim());
   place(box, boxRect);
 
   // 中身は「その要素の本来の大きさ」で組み、外の箱に合わせて拡縮する。

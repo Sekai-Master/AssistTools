@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { UNIT_COLOR_VAR, UNIT_TITLE_INK, type UnitKey } from "../../lib/units";
+import { unitVars, type UnitKey } from "../../lib/units";
 import { unitOf } from "../../tools";
 import { cn } from "../../lib/utils";
 
@@ -50,11 +50,7 @@ export function ToolPage({
   children,
 }: ToolPageProps) {
   const resolved = unit ?? unitOf(morphKey?.replace(/^tool:/, "") ?? "");
-  const style = {
-    "--unit-color": UNIT_COLOR_VAR[resolved],
-    "--unit-ink": UNIT_TITLE_INK[resolved].ink,
-    "--unit-ink-shadow": UNIT_TITLE_INK[resolved].shadow,
-  } as CSSProperties;
+  const style = unitVars(resolved) as CSSProperties;
   return (
     <div
       style={style}

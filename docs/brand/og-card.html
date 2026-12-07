@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<!--
+  共有したときのカードの画像（public/images/og-card.png、1200x630）。全ページ共通（2026-12-07 Nori 決定）。
+  素材はサイトのロゴ（public/images/icon.png）・名前・ひとこと・ユニット色だけ。新しく絵を描かない。
+  書き出し: docs/brand で `node shoot-og-card.mjs`（npm ci 済みのリポジトリで。フォントは node_modules から読む）。
+  ★ 文字は「Sekai-Master」と「プロセカのイベラン支援ツール集」だけ。X の大きなカードは 1.91:1 のまま出るが、
+    LINE などは中央を正方形に切るので、主要素は中央寄りに置いてある。
+-->
+<link rel="stylesheet" href="../../node_modules/@fontsource/m-plus-rounded-1c/500.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/m-plus-rounded-1c/800.css">
+<style>
+  html,body{margin:0;width:1200px;height:630px;background:#f0f0f0;font-family:"M PLUS Rounded 1c",sans-serif;color:#333;-webkit-font-smoothing:antialiased}
+  .wrap{position:relative;width:1200px;height:630px;display:flex;align-items:center;gap:60px;padding:0 96px;box-sizing:border-box}
+  .icon{flex:none;width:280px;height:280px;border-radius:22%;overflow:hidden;box-shadow:10px 10px 22px #bebebe,-10px -10px 22px #ffffff}
+  .icon img{transform:scale(1.035)}
+  .icon img{width:100%;height:100%;display:block}
+  h1{margin:0;white-space:nowrap;font-size:96px;line-height:1.05;font-weight:800;letter-spacing:-0.01em}
+  p{margin:24px 0 0;white-space:nowrap;font-size:38px;font-weight:500;color:#494949;letter-spacing:0.02em}
+  .units{display:flex;gap:14px;margin-top:44px}
+  .units span{width:64px;height:12px;border-radius:6px;box-shadow:2px 2px 4px #bebebe,-2px -2px 4px #fff}
+</style></head><body>
+<div class="wrap">
+  <div class="icon"><img src="../../public/images/icon.png" alt=""></div>
+  <div>
+    <h1>Sekai-Master</h1>
+    <p>プロセカのイベラン支援ツール集</p>
+    <div class="units">
+      <span style="background:#33ccbb"></span><span style="background:#4455dd"></span><span style="background:#88dd44"></span><span style="background:#ee1166"></span><span style="background:#ff9900"></span><span style="background:#884499"></span>
+    </div>
+  </div>
+</div>
+</body></html>

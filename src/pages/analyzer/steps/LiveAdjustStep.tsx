@@ -85,7 +85,7 @@ export function LiveAdjustStep({
       footerValue={reached}
     >
       <p className="mb-4 text-sm text-slate-500">
-        <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+        <span className="font-bold" style={{ color: "var(--unit-text)" }}>
           {live.requiredPt.toLocaleString()}
         </span>{" "}
         Pt を獲得します。

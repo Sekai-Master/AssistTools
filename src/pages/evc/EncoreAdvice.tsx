@@ -146,7 +146,7 @@ export function EncoreAdvice({
             verdict &&
             best.kind === "ok" && (
               <div>
-                <p className="text-base font-bold" style={{ color: "var(--unit-color)" }}>
+                <p className="text-base font-bold" style={{ color: "var(--unit-text)" }}>
                   {verdict === "take"
                     ? "取りに行ってよい"
                     : verdict === "yield"

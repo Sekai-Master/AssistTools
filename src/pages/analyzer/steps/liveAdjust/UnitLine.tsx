@@ -72,7 +72,7 @@ export function AdoptedUnitLine({
           {" "}× {u.count}回（1回 {u.pt.toLocaleString()} Pt・{formatPlayBadges(u.pt)}）
         </span>
         {isFinish ? <FinishBadge /> : <ScoreBandTag band={scoreBandBadge(u)} />}
-        <NeuButton className="!px-2.5 !py-1 !text-xs" onClick={onPick}>
+        <NeuButton className="hit-44 !px-2.5 !py-1 !text-xs" onClick={onPick}>
           変更
         </NeuButton>
       </div>

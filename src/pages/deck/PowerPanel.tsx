@@ -60,7 +60,7 @@ export function PowerPanel({
       <div className="text-center">
         <div
           className="text-5xl font-extrabold leading-none tabular-nums sm:text-6xl"
-          style={{ color: "var(--unit-color)" }}
+          style={{ color: "var(--unit-text-lg)" }}
         >
           {n(result.total)}
         </div>

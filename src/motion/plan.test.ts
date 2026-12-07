@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   firstPaintMs,
+  forNavigation,
   hasCascade,
   MOTION_FIRST_PAINT_BUDGET_MS,
   MOTION_LABEL,
   MOTION_NOTE,
   MOTION_SETTINGS,
   MOTION_TOTAL_BUDGET_MS,
+  POP_SINK_RATIO,
   resolvePlan,
   stageVars,
   totalMs,
@@ -165,5 +167,24 @@ describe("設定画面に出す文言", () => {
       expect(MOTION_LABEL[setting]).toBeTruthy();
       expect(MOTION_NOTE[setting]).toBeTruthy();
     }
+  });
+});
+
+describe("戻る・進む（POP）の尺（forNavigation）", () => {
+  it("CSS に渡す沈みの 3 つは半分になり、浮上・ぼかしは変わらない。sinkMs = span + stagger は保つ", () => {
+    const rich = resolvePlan("rich", DESKTOP);
+    const pop = forNavigation(rich, true);
+    expect(pop.sinkMs).toBe(pop.sinkSpanMs + pop.sinkStaggerMs);
+    expect(pop.sinkSpanMs).toBe(Math.round(rich.sinkSpanMs * POP_SINK_RATIO));
+    expect(pop.sinkStaggerMs).toBe(Math.round(rich.sinkStaggerMs * POP_SINK_RATIO));
+    const a = stageVars(rich);
+    const b = stageVars(pop);
+    expect(b["--stage-sink"]).toBe(`${pop.sinkSpanMs}ms`);
+    expect(b["--stage-sink-cascade"]).toBe(`${pop.sinkStaggerMs}ms`);
+    expect(b["--stage-sink-total"]).toBe(`${pop.sinkMs}ms`);
+    for (const k of ["--stage-rise", "--stage-rise-cascade", "--stage-rise-total", "--stage-blur"]) {
+      expect(b[k]).toBe(a[k]);
+    }
+    expect(POP_SINK_RATIO).toBe(0.5);
   });
 });

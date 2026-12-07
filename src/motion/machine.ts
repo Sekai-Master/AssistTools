@@ -9,7 +9,7 @@
  *   idle ──NAVIGATE──> sink ──SINK_END──> blank ──READY/FLOOR──> rise ──> idle
  *                       （沈む）        （無地で待つ）      （浮き上がる）
  */
-import { hasCascade, type MotionLevel, type MotionPlan } from "./plan";
+import { forNavigation, hasCascade, type MotionLevel, type MotionPlan } from "./plan";
 
 export type StagePhase = "idle" | "sink" | "blank" | "rise";
 export type TimerKind = "SINK_END" | "BLANK_FLOOR" | "PATIENCE" | "RISE_END" | "FAILSAFE";
@@ -34,6 +34,12 @@ export interface StageState {
   preview: boolean;
   /** 現 phase に入った時刻(ms)。 */
   since: number;
+  /**
+   * 走っている沈みの総尺(ms)。沈みに入ったときの値で、沈み途中の再ナビゲートでは変えない。
+   * ★ 通常の遷移の沈み途中に戻る（POP）が来ても、CSS の transition は始まったときの尺のまま走る。
+   *   残り時間をこの値から数えないと、溶けきる前に無地へ飛ぶ（2026-12-07 のレビュー）。
+   */
+  sinkTotal: number;
 }
 
 export type StageEvent =
@@ -79,6 +85,7 @@ export function initialState(key: string, path: string): StageState {
     pop: false,
     preview: false,
     since: 0,
+    sinkTotal: 0,
   };
 }
 
@@ -147,6 +154,8 @@ export function reduce(state: StageState, event: StageEvent, plan: MotionPlan): 
   switch (event.type) {
     case "NAVIGATE": {
       if (event.key === state.targetKey) return stay(state); // 同一遷移の再入は無視
+      // 戻る・進む（POP）は沈みを短くする（plan.ts の forNavigation）。CSS 側も同じ値になる（useRouteStage）。
+      const sink = forNavigation(plan, event.pop).sinkMs;
       const base: StageState = {
         ...state,
         targetKey: event.key,
@@ -170,7 +179,8 @@ export function reduce(state: StageState, event: StageEvent, plan: MotionPlan): 
 
       if (state.phase === "sink") {
         // 沈み途中の再ナビゲート: 沈み直さず残り時間で張り直す（連打で無地が伸びない）。
-        const rest = Math.max(0, plan.sinkMs - (event.at - state.since));
+        // 残りは「始まったときの尺」から数える（新しい遷移が POP でも、走っている CSS は縮まない）。
+        const rest = Math.max(0, state.sinkTotal - (event.at - state.since));
         return {
           state: { ...base, phase: "sink" },
           effects: [...pre, { type: "timer", kind: "SINK_END", after: rest }],
@@ -181,13 +191,13 @@ export function reduce(state: StageState, event: StageEvent, plan: MotionPlan): 
       //   採寸は旧ページが見えているうちにしかできないので、沈む前に済ませる。
       if (plan.morphMs > 0) pre.push({ type: "morphCapture" });
 
-      if (plan.sinkMs > 0 && state.phase !== "blank") {
+      if (sink > 0 && state.phase !== "blank") {
         // 印は今まさに見えている木（＝旧ページ）に対して付ける。
         // 沈み途中の再ナビゲート（上の分岐）では木が変わっていないので付け直さない。
         if (hasCascade(plan)) pre.push({ type: "markDivisions", flush: false });
         return {
-          state: { ...base, phase: "sink", since: event.at },
-          effects: [...pre, { type: "timer", kind: "SINK_END", after: plan.sinkMs }],
+          state: { ...base, phase: "sink", since: event.at, sinkTotal: sink },
+          effects: [...pre, { type: "timer", kind: "SINK_END", after: sink }],
         };
       }
       // 既に平ら（blank 中）、または沈まないレベル → そのまま無地へ。
@@ -199,6 +209,8 @@ export function reduce(state: StageState, event: StageEvent, plan: MotionPlan): 
       if (state.phase !== "idle") return stay(state);
       const base: StageState = {
         ...state,
+        // ★ プレビューは POP ではない。前の遷移の pop を残すと、CSS の沈みだけ半分になる（useRouteStage）。
+        pop: false,
         preview: true,
         ready: true,
         slow: false,
@@ -209,7 +221,7 @@ export function reduce(state: StageState, event: StageEvent, plan: MotionPlan): 
       if (plan.sinkMs > 0) {
         if (hasCascade(plan)) pre.push({ type: "markDivisions", flush: false });
         return {
-          state: { ...base, phase: "sink", since: event.at },
+          state: { ...base, phase: "sink", since: event.at, sinkTotal: plan.sinkMs },
           effects: [...pre, { type: "timer", kind: "SINK_END", after: plan.sinkMs }],
         };
       }

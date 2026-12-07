@@ -9,7 +9,7 @@ import type { CompareRow } from "./lib/compare";
 export function UpsetNote({ upset }: { upset: { winner: CompareRow; loser: CompareRow } }) {
   return (
     <p className="mt-3 rounded-lg p-3 text-sm shadow-neu-inset text-slate-700">
-      <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+      <span className="font-bold" style={{ color: "var(--unit-text)" }}>
         ボーナスが低い方が勝っています。
       </span>{" "}
       「{upset.winner.name}」はボーナス {upset.winner.bonus}%（{upset.loser.name} より

@@ -139,7 +139,7 @@ export function FixtureModal({
             aria-hidden
             className={cn(
               "material-icons shrink-0 text-xl leading-none",
-              done ? "text-white" : "text-slate-400"
+              done ? "on-unit" : "text-slate-400"
             )}
           >
             {done ? "check_circle" : "radio_button_unchecked"}
@@ -149,7 +149,7 @@ export function FixtureModal({
               <CharaChip key={id} c={charById(id)} dim={dimOthers && highlight != null && highlight !== id} />
             ))}
           </span>
-          <span className={cn("ml-auto shrink-0 text-xs", done ? "text-white/80" : "text-slate-400")}>
+          <span className={cn("ml-auto shrink-0 text-xs", done ? "opacity-80" : "text-slate-400")}>
             {done ? "見た" : "未"}
           </span>
         </button>
@@ -220,7 +220,7 @@ export function FixtureModal({
           <span
             className={cn(
               "rounded px-2 py-1 text-xs font-bold",
-              fixture.sketch === true ? "text-white" : "bg-neu text-slate-500 shadow-neu-inset"
+              fixture.sketch === true ? "on-unit" : "bg-neu text-slate-500 shadow-neu-inset"
             )}
             style={fixture.sketch === true ? { backgroundColor: "var(--unit-color)" } : undefined}
           >

@@ -44,7 +44,7 @@ export function MySekaiStep({ result }: { result: CalculationResultV6 }) {
           >
             <span
               className="text-2xl font-bold tabular-nums sm:text-3xl"
-              style={{ color: "var(--unit-color)" }}
+              style={{ color: "var(--unit-text-lg)" }}
             >
               {item.count}
             </span>
@@ -62,7 +62,7 @@ export function MySekaiStep({ result }: { result: CalculationResultV6 }) {
       </div>
       <p className="mt-3 text-sm text-slate-500">
         合計 約{" "}
-        <span className="font-bold" style={{ color: "var(--unit-color)" }}>
+        <span className="font-bold" style={{ color: "var(--unit-text)" }}>
           {a.totalPt.toLocaleString()}
         </span>{" "}
         Pt（単価 {result.unitBasePt} Pt/個） ・ {formatBadges(badgesForMySekai(a, result.unitBasePt))}

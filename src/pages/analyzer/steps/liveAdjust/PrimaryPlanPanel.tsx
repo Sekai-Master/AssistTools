@@ -85,7 +85,7 @@ export function PrimaryPlanPanel({
 
       <div className="rounded-xl bg-neu p-4 shadow-neu-inset">
         <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span className="text-sm font-bold" style={{ color: "var(--unit-color)" }}>
+          <span className="text-sm font-bold" style={{ color: "var(--unit-text)" }}>
             {isPrimary ? "▸ 主役" : "▸ 採択中"}
           </span>
           {isSingleSong(chosen) && (
@@ -100,7 +100,7 @@ export function PrimaryPlanPanel({
           </span>
           <FormationUnchangedBadge />
           {!isPrimary && (
-            <NeuButton className="!px-2.5 !py-1 !text-xs" onClick={() => onAdopt({ kind: "primary" })}>
+            <NeuButton className="hit-44 !px-2.5 !py-1 !text-xs" onClick={() => onAdopt({ kind: "primary" })}>
               推奨案（主役）に戻す
             </NeuButton>
           )}

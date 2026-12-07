@@ -277,7 +277,7 @@ export function DeckSlots({
                       onChange={(patch) => onStateChange(card.id, patch)}
                     />
                     <div className="mt-2 flex justify-end">
-                      <NeuButton className="!px-3 !py-1 !text-xs" onClick={() => onPick(i)}>
+                      <NeuButton className="hit-44 !px-3 !py-1 !text-xs" onClick={() => onPick(i)}>
                         別のカードに差し替え
                       </NeuButton>
                     </div>

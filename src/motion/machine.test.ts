@@ -8,7 +8,7 @@ import {
   type StageState,
   type Step,
 } from "./machine";
-import { resolvePlan } from "./plan";
+import { forNavigation, resolvePlan } from "./plan";
 
 const DESKTOP = { osReduce: false, touchOnly: false };
 
@@ -581,5 +581,78 @@ describe("stageAttrs", () => {
       { type: "FAILED", key: "k1", at: AFTER_FLOOR },
     ]);
     expect(stageAttrs(state, RICH).busy).toBe(false);
+  });
+});
+
+describe("戻る・進む（POP）は沈みを半分にする（2026-12-07 Nori 決定、#19 の (b)）", () => {
+  const POP_SINK = forNavigation(RICH, true).sinkMs;
+
+  it("POP の沈みのタイマーは通常の半分。無地の床と浮上はそのまま", () => {
+    expect(POP_SINK).toBe(Math.round(RICH.sinkSpanMs / 2) + Math.round(RICH.sinkStaggerMs / 2));
+    expect(POP_SINK).toBeLessThan(RICH.sinkMs);
+    const pop = run([{ type: "NAVIGATE", key: "k1", path: "/evc", pop: true, at: 0 }]);
+    expect(pop.steps[0].effects).toContainEqual({ type: "timer", kind: "SINK_END", after: POP_SINK });
+    const push = run([{ type: "NAVIGATE", key: "k1", path: "/evc", pop: false, at: 0 }]);
+    expect(push.steps[0].effects).toContainEqual({ type: "timer", kind: "SINK_END", after: RICH.sinkMs });
+
+    // 半分の時点で無地に入り、床は通常どおり払う
+    const { steps } = run([
+      { type: "NAVIGATE", key: "k1", path: "/evc", pop: true, at: 0 },
+      { type: "TIMER", kind: "SINK_END", at: POP_SINK },
+      { type: "READY", key: "k1", at: POP_SINK + 10 },
+      { type: "TIMER", kind: "BLANK_FLOOR", at: POP_SINK + RICH.minBlankMs },
+    ]);
+    expect(steps[1].state.phase).toBe("blank");
+    expect(steps[2].state.phase).toBe("blank"); // 床未達
+    expect(steps[3].effects).toContainEqual({ type: "timer", kind: "RISE_END", after: RICH.riseMs });
+  });
+
+  it("POP の沈み途中の再ナビゲートも、残り時間を半分の尺から数える", () => {
+    const { steps } = run([
+      { type: "NAVIGATE", key: "k1", path: "/evc", pop: true, at: 0 },
+      { type: "NAVIGATE", key: "k2", path: "/tweet", pop: true, at: 50 },
+    ]);
+    expect(steps[1].effects).toContainEqual({ type: "timer", kind: "SINK_END", after: POP_SINK - 50 });
+  });
+
+  it("プレビューは前の遷移が POP でも通常の尺（CSS の沈みだけ半分になるのを防ぐ）", () => {
+    const afterPop = run([
+      { type: "NAVIGATE", key: "k1", path: "/evc", pop: true, at: 0 },
+      { type: "TIMER", kind: "SINK_END", at: POP_SINK },
+      { type: "READY", key: "k1", at: POP_SINK + RICH.minBlankMs + 10 },
+      { type: "TIMER", kind: "RISE_END", at: 5000 },
+    ]).state;
+    expect(afterPop.pop).toBe(true);
+    const step = reduce(afterPop, { type: "PREVIEW", at: 6000 }, RICH);
+    expect(step.state.pop).toBe(false);
+    expect(step.effects).toContainEqual({ type: "timer", kind: "SINK_END", after: RICH.sinkMs });
+  });
+
+  it("沈まない段階（控えめ・オフ）では POP でも何も変わらない", () => {
+    expect(forNavigation(SUBTLE, true)).toBe(SUBTLE);
+    expect(forNavigation(OFF, true)).toBe(OFF);
+    expect(forNavigation(RICH, false)).toBe(RICH);
+  });
+});
+
+describe("沈み途中の再ナビゲートで POP と通常が入れ替わるとき（2026-12-07 のレビュー）", () => {
+  const POP_SINK = forNavigation(RICH, true).sinkMs;
+
+  it("通常の沈み途中に戻る（POP）が来ても、残りは通常の尺から数える（走っている CSS は縮まない）", () => {
+    const at = POP_SINK + 20; // 半分の尺は過ぎているが、通常の尺はまだ
+    const { steps } = run([
+      { type: "NAVIGATE", key: "k1", path: "/evc", pop: false, at: 0 },
+      { type: "NAVIGATE", key: "k2", path: "/", pop: true, at },
+    ]);
+    expect(steps[1].effects).toContainEqual({ type: "timer", kind: "SINK_END", after: RICH.sinkMs - at });
+    expect(steps[1].state.pop).toBe(true); // スクロールの復元は新しい遷移に合わせる
+  });
+
+  it("POP の沈み途中に通常の遷移が来ても、残りは POP の尺から数える", () => {
+    const { steps } = run([
+      { type: "NAVIGATE", key: "k1", path: "/evc", pop: true, at: 0 },
+      { type: "NAVIGATE", key: "k2", path: "/tweet", pop: false, at: 50 },
+    ]);
+    expect(steps[1].effects).toContainEqual({ type: "timer", kind: "SINK_END", after: POP_SINK - 50 });
   });
 });
