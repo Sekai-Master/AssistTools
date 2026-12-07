@@ -18,7 +18,12 @@ afterEach(cleanup);
 const AUTO: AutoRuntimeInput = { cycleSec: 225, ptPerPlay: 69_125, taki: 10, dailyCap: 10, usedToday: 0 };
 const POINTS = { startPoints: 0, hourlyRate: 1_000_000, refTaki: 10, mySekaiUnitPt: 0 };
 
-const draw = (startTime: string, restMinutes: number, extra: Segment[] = []) => {
+const draw = (
+  startTime: string,
+  restMinutes: number,
+  extra: Segment[] = [],
+  auto: AutoRuntimeInput = AUTO,
+) => {
   const segments: Segment[] = [{ id: "r", kind: "rest", minutes: restMinutes, auto: {} }, ...extra];
   render(
     <PlanTimeline
@@ -28,7 +33,7 @@ const draw = (startTime: string, restMinutes: number, extra: Segment[] = []) => 
       startPercent={0}
       ratePerHour={28}
       points={POINTS}
-      auto={AUTO}
+      auto={auto}
       segments={segments}
       setSegments={() => {}}
       startTime={startTime}
@@ -67,5 +72,40 @@ describe("上限で止まったオートの、かけ直しの案内", () => {
     // 上限で落とした警告は出ている（オートの計画は描けている）が、かけ直しの案内は出ない
     expect(screen.getByText(/1日の回数上限で/)).toBeTruthy();
     expect(screen.queryByText(RESUME)).toBeNull();
+  });
+});
+
+/**
+ * ★ PR #312 のレビューの指摘（2026-12-07）。droppedByCap にはかけ直せば回せる回も入るので、
+ *   そのまま「1日の回数上限で30回は回せません（石でもライボでも増えません）」と出すと、
+ *   すぐ下の「かけ直せば+10回」と矛盾する。警告は本当に取り戻せない回数で出す。
+ */
+describe("上限の警告とかけ直しの案内を食い違わせない", () => {
+  it("03:00 から 5 時間（80 回ぶん）・上限 10 回なら、警告は取り戻せない 60 回（落とした 70 回からかけ直せる 10 回を引く）", () => {
+    draw("03:00", 300);
+    const warning = screen.getByText(/1日の回数上限で/);
+    expect(warning.textContent).toContain("1日の回数上限で60回は回せません");
+    expect(warning.textContent).not.toContain("70回");
+  });
+
+  it("かけ直しの見込みが無ければ、警告は落とした回数のまま", () => {
+    // 10:00 から 5 時間（80 回ぶん）・上限 10 回。4:00 をまたがないので 70 回は取り戻せない
+    draw("10:00", 300);
+    expect(screen.getByText(/1日の回数上限で/).textContent).toContain("1日の回数上限で70回は回せません");
+  });
+});
+
+/**
+ * ★ 休憩の始めにその日の回数が残っていない（1 回も回せない）ときは、オートは「止まる」のではなく
+ *   始められない。言い方を変える（PR #312 のレビューの指摘）。
+ */
+describe("その日の回数を使い切っているとき", () => {
+  it("「今日の回数は使い切っています。4:00以降にオートをかければ+N回」と出す", () => {
+    draw("03:00", 120, [], { ...AUTO, usedToday: 10 });
+    const line = screen.getByText(/4:00以降にオートをかければ/);
+    expect(line.textContent).toBe(
+      "今日の回数は使い切っています。4:00以降にオートをかければ+10回（+約691,250pt）",
+    );
+    expect(screen.queryByText(/上限で止まります/)).toBeNull();
   });
 });
