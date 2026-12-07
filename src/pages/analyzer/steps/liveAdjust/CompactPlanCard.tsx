@@ -42,7 +42,7 @@ export function CompactPlanCard({
           <span className="rounded bg-slate-200 px-1.5 py-0.5 text-xs text-slate-600">同一曲</span>
         )}
         <NeuButton
-          className="ml-auto !px-2.5 !py-1 !text-xs"
+          className="hit-44 ml-auto !px-2.5 !py-1 !text-xs"
           active={adopted}
           disabled={adopted}
           onClick={onAdopt}

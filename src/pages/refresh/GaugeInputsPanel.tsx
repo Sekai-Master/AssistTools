@@ -217,7 +217,8 @@ export function GaugeInputsPanel({
               <summary className="cursor-pointer text-xs text-slate-500">
                 実測から較正する
               </summary>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+              {/* ★ 縦の間は 12px（gap-y-3）。「→ ?回/時にする」の押せる範囲（hit-44）が折り返した上の欄と重ならないように */}
+              <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-3 text-sm">
                 <span className="text-slate-500">エビを</span>
                 <NeuInput
                   inputMode="numeric"
@@ -236,7 +237,7 @@ export function GaugeInputsPanel({
                 />
                 <span className="text-slate-500">分で</span>
                 <NeuButton
-                  className="!py-1 !text-xs"
+                  className="hit-44 !py-1 !text-xs"
                   disabled={!calibRate}
                   onClick={() => calibRate && setRate(String(calibRate))}
                 >

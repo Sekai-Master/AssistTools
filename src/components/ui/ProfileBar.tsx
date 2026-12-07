@@ -94,7 +94,7 @@ export function ProfileBar({ apply }: { apply: (p: Profile) => void }) {
         <span className="text-xs text-slate-500">{formatProfileText(active) || "未入力"}</span>
       )}
 
-      <NeuButton className="!px-3 !py-1" onClick={applyActive}>
+      <NeuButton className="hit-44 !px-3 !py-1" onClick={applyActive}>
         入力に反映
       </NeuButton>
       {/* 押した結果を必ず言葉で返す。黙って値が変わると何が起きたか分からない。 */}
@@ -193,7 +193,7 @@ export function SaveToProfile({ collect }: { collect: () => Partial<Profile> }) 
         {/* 上書きが不安なときの逃げ道。既存を壊さずに残せる。 */}
         <option value={NEW}>＋ 新しい編成として保存</option>
       </select>
-      <NeuButton className="!px-3 !py-1" onClick={start}>
+      <NeuButton className="hit-44 !px-3 !py-1" onClick={start}>
         取り込む
       </NeuButton>
       {done && (

@@ -100,7 +100,7 @@ export function PrimaryPlanPanel({
           </span>
           <FormationUnchangedBadge />
           {!isPrimary && (
-            <NeuButton className="!px-2.5 !py-1 !text-xs" onClick={() => onAdopt({ kind: "primary" })}>
+            <NeuButton className="hit-44 !px-2.5 !py-1 !text-xs" onClick={() => onAdopt({ kind: "primary" })}>
               推奨案（主役）に戻す
             </NeuButton>
           )}

@@ -200,7 +200,9 @@ export default function WorkTimeCalculator() {
             編成ごとに変わるのは**時速のほう**なので、プロフィールに時速を持たせて
             ここで受け取る。時速は焚き数に比例するため、**必ず基準焚き数とセット**で扱う。
         */}
-        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        {/* ★ 縦の間は 16px（gap-y-4）。「入力に反映」「取り込む」の押せる範囲（hit-44）は上下に 8px ずつ
+            広がるので、PC 幅で 2 行に折り返したとき 8px だと重なった（2026-12-07 の実測で 5px） */}
+        <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-4">
           <ProfileBar
             apply={(p) => {
               if (p.hourlyRate != null) setHourlyRate(String(p.hourlyRate));
@@ -293,32 +295,36 @@ export default function WorkTimeCalculator() {
                     {Math.round(r.points).toLocaleString()}pt / ライボ
                     {Math.round(r.lb)}
                   </span>
-                  <div className="ml-auto flex items-center gap-2">
-                    <div className="flex flex-col leading-none">
-                      <button
-                        type="button"
-                        aria-label="上へ"
-                        disabled={i === 0}
-                        onClick={() => move(r.segment.id, -1)}
-                        className="text-slate-400 hover:text-slate-700 disabled:opacity-30"
-                      >
-                        ▲
-                      </button>
-                      <button
-                        type="button"
-                        aria-label="下へ"
-                        disabled={i === result.rows.length - 1}
-                        onClick={() => move(r.segment.id, 1)}
-                        className="text-slate-400 hover:text-slate-700 disabled:opacity-30"
-                      >
-                        ▼
-                      </button>
-                    </div>
+                  {/* ★ 押せる範囲を 44px 四方に（2026-12-07、監査 U-H1）。▲▼ を縦に重ねたままでは、44px を
+                      2 つ重ねずに置くには行の間隔が足りない（▲▼ で縦 88px 要るが、PC 幅の行の間隔は約 74px）。
+                      記号の大きさは変えず、▲・▼・× を横に並べ、幅 44px の箱（中心が 44px ずつ離れる）＋
+                      hit-44 で縦を 44px まで広げる。記号に地や枠は無いので、箱を広げても見た目は記号だけ。
+                      箱の高さ 20px（h-5）は、スマホ幅で折り返したとき上の行の「30分増やす」と押せる範囲が
+                      重ならないため（行の間 12px ＝ 上へ広がる分 12px） */}
+                  <div className="ml-auto flex items-center leading-none">
+                    <button
+                      type="button"
+                      aria-label="上へ"
+                      disabled={i === 0}
+                      onClick={() => move(r.segment.id, -1)}
+                      className="hit-44 h-5 w-11 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                    >
+                      ▲
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="下へ"
+                      disabled={i === result.rows.length - 1}
+                      onClick={() => move(r.segment.id, 1)}
+                      className="hit-44 h-5 w-11 text-slate-400 hover:text-slate-700 disabled:opacity-30"
+                    >
+                      ▼
+                    </button>
                     <button
                       type="button"
                       aria-label="削除"
                       onClick={() => remove(r.segment.id)}
-                      className="text-slate-400 hover:text-slate-600"
+                      className="hit-44 h-5 w-11 text-slate-400 hover:text-slate-600"
                     >
                       ×
                     </button>

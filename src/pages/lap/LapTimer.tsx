@@ -537,7 +537,7 @@ export default function LapTimer() {
               {bad.n > 1 && ` ほかに ${bad.n - 1} 件。`}
               このままだと平均が壊れます。
               <NeuButton
-                className="ml-2 !px-2 !py-0.5 !text-xs"
+                className="hit-44 ml-2 !px-2 !py-0.5 !text-xs"
                 onClick={() => update((s) => toggleExclude(s, bad.worst.i))}
               >
                 #{bad.worst.i + 1} を除外
@@ -594,15 +594,18 @@ export default function LapTimer() {
                       {g.n > 1 && `${g.excluded ? " / " : ""}${g.n}周ぶん`}
                     </span>
                   )}
+                  {/* ★ 3 つとも見た目は約 20px のまま、押せる範囲だけ 44px 四方（hit-44）。押せる範囲が
+                      重ならないよう中心どうしを 44px 以上離す: 「除外」と「−」の間は 16px（gap-1 + ml-3）、
+                      「−」と「＋」は数字（w-4）を挟んで中心が 44px 離れている。行の高さは約 49px で上下の行とも重ならない */}
                   <span className="ml-auto flex shrink-0 items-center gap-1">
                     <NeuButton
-                      className="!px-2 !py-0.5 !text-xs"
+                      className="hit-44 !px-2 !py-0.5 !text-xs"
                       onClick={() => update((s) => toggleExclude(s, g.i))}
                     >
                       {g.excluded ? "戻す" : "除外"}
                     </NeuButton>
                     <NeuButton
-                      className="!px-2 !py-0.5 !text-xs"
+                      className="hit-44 ml-3 !px-2 !py-0.5 !text-xs"
                       aria-label={`#${g.i + 1} の周回数を減らす`}
                       disabled={g.n <= 1}
                       onClick={() =>
@@ -615,7 +618,7 @@ export default function LapTimer() {
                       {g.n}
                     </b>
                     <NeuButton
-                      className="!px-2 !py-0.5 !text-xs"
+                      className="hit-44 !px-2 !py-0.5 !text-xs"
                       aria-label={`#${g.i + 1} の周回数を増やす`}
                       onClick={() =>
                         update((s) => setLapCount(s, g.i, g.n + 1))

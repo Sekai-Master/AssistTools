@@ -193,7 +193,7 @@ function CompactMultiCard({ plan, onAdopt }: { plan: MultiLivePlan; onAdopt: () 
           全{plan.liveCount}回 ・ LB合計{plan.lbCost}
           <LbCostNote lbCost={plan.lbCost} />
         </span>
-        <NeuButton className="!px-2.5 !py-1 !text-xs" onClick={onAdopt}>
+        <NeuButton className="hit-44 !px-2.5 !py-1 !text-xs" onClick={onAdopt}>
           この案にする
         </NeuButton>
       </div>

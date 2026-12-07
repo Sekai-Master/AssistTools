@@ -345,7 +345,8 @@ function InfoNote({
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-neu text-xs font-bold text-slate-500 shadow-neu-sm neu-tactile"
+        // ★ 見た目は 16px のまま、押せる範囲だけ 44px 四方（hit-44。2026-12-07、監査 U-H1）
+        className="hit-44 ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-neu text-xs font-bold text-slate-500 shadow-neu-sm neu-tactile"
         title={label}
       >
         ?

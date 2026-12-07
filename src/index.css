@@ -404,6 +404,22 @@ body {
     box-shadow: var(--shadow-neu-sm), inset 0 1px 1px rgba(255, 255, 255, 0.4);
   }
 
+  /*
+   * 押せる範囲だけを 44px 四方まで広げる（見た目の大きさは変えない。2026-12-07 Nori 決定、監査 U-H1）。
+   * 透明な疑似要素をボタンの中心から広げる。もとから 44px 以上ある辺は広げない（min(0px, …)）。
+   * ★ 隣のボタンと押せる範囲が重ならない所にだけ付ける。重なると、重なった所は後ろの要素が拾う。
+   *   並べるときは中心どうしを 44px 以上離す（/lap のラップ一覧・/worktime の並べ替え）。
+   * ★ 祖先に overflow: hidden があると、その外側の分は切れる。
+   */
+  .hit-44 {
+    position: relative;
+  }
+  .hit-44::before {
+    content: "";
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+  }
+
   /* ユニット色を地に塗った札・見出し・つまみの上の文字（SegmentedControl の選択中・StepSection の見出し・
      「実測」「模写可」などの札）。.neu-cta と同じ --unit-ink を使う。 */
   .on-unit {
