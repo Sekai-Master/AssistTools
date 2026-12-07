@@ -18,8 +18,8 @@ afterEach(cleanup);
 const AUTO: AutoRuntimeInput = { cycleSec: 225, ptPerPlay: 69_125, taki: 10, dailyCap: 10, usedToday: 0 };
 const POINTS = { startPoints: 0, hourlyRate: 1_000_000, refTaki: 10, mySekaiUnitPt: 0 };
 
-const draw = (startTime: string, restMinutes: number) => {
-  const segments: Segment[] = [{ id: "r", kind: "rest", minutes: restMinutes, auto: {} }];
+const draw = (startTime: string, restMinutes: number, extra: Segment[] = []) => {
+  const segments: Segment[] = [{ id: "r", kind: "rest", minutes: restMinutes, auto: {} }, ...extra];
   render(
     <PlanTimeline
       toolId="plan"
@@ -52,6 +52,13 @@ describe("上限で止まったオートの、かけ直しの案内", () => {
 
   it("上限で落とした分が無ければ出さない（10:00 から 30 分の休憩は 8 回で、上限 10 回に届かない）", () => {
     draw("10:00", 30);
+    expect(screen.queryByText(RESUME)).toBeNull();
+  });
+
+  it("後ろの休憩が 4:00 以降の回数を使い切るなら出さない（かけ直しても合計は増えない）", () => {
+    // 03:00 から 2 時間の休憩（上限 10 で止まる）と、05:00 から 1 時間のオートの休憩
+    draw("03:00", 120, [{ id: "r2", kind: "rest", minutes: 60, auto: {} }]);
+    expect(screen.getAllByText(/1日の回数上限で/).length).toBeGreaterThan(0);
     expect(screen.queryByText(RESUME)).toBeNull();
   });
 

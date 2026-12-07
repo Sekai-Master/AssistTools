@@ -145,6 +145,25 @@ describe("planAuto — 4:00 の罠", () => {
     expect(r.blocks[0].resumableAfterReset).toBe(0);
   });
 
+  // ★ 見込みは純増にする。後ろの休憩が同じ日に回す回数は、かけ直すと減るので引く。
+  it("4:00 以降に始まる別の休憩が翌日の回数を使い切るなら、見込みは 0", () => {
+    const r = planAuto(
+      [rest(0, 0, 120, null), rest(1, 120, 60, null)],
+      rt({ dailyCap: 10, startMinuteOfDay: 3 * 60 }),
+    );
+    expect(r.blocks[0].droppedByCap).toBeGreaterThan(0);
+    expect(r.blocks[0].resumableAfterReset).toBe(0);
+  });
+
+  it("後ろの休憩が翌日の回数を 4 回だけ使うなら、見込みは残りの 6 回", () => {
+    const r = planAuto(
+      [rest(0, 0, 120, null), rest(1, 120, 60, 4)],
+      rt({ dailyCap: 10, startMinuteOfDay: 3 * 60 }),
+    );
+    expect(r.blocks[1].plays).toBe(4);
+    expect(r.blocks[0].resumableAfterReset).toBe(6);
+  });
+
   it("止まっていなければ見込みは 0", () => {
     const r = planAuto([rest(0, 0, 300, 40)], rt({ dailyCap: 99, startMinuteOfDay: 3 * 60 }));
     expect(r.blocks[0].droppedByCap).toBe(0);

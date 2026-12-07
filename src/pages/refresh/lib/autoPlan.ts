@@ -87,9 +87,9 @@ export interface AutoBlockResult {
   playsOnNextDay: number;
   /**
    * 上限で止まった後、同じ休憩の 4:00 以降にオートをかけ直せば回せる回数。
-   * 休憩の尺で 4:00 以降に入る回数を、その日の残り回数で頭打ちにした値。止まっていなければ 0。
+   * 休憩の尺で 4:00 以降に入る回数を、**全部の休憩を割り付けた後の**その日の残り回数で頭打ちにした値
+   * （＝かけ直して増える純増。後ろの休憩が同じ日に使う回数は引いてある）。止まっていなければ 0。
    * ★ 案内のための見込みで、plays・byDay・合計には入れない（かけ直すかは利用者が決める）。
-   *   かけ直すと、その日の後の休憩に回る回数はそのぶん減る。
    */
   resumableAfterReset: number;
   points: number;
@@ -119,6 +119,8 @@ export function planAuto(blocks: readonly AutoBlock[], rt: AutoRuntime): AutoPla
   const quota = new Map<number, number>();
   const used = new Map<number, number>();
   const results: AutoBlockResult[] = [];
+  /** 上限で止まった休憩ごとの「4:00 以降に残る枠の数」と「その日」。純増は全部を割り付けた後に決める。 */
+  const resumeSlots = new Map<number, { slots: number; day: number }>();
 
   const startDay =
     rt.startMinuteOfDay == null ? 0 : gameDayIndex(rt.startMinuteOfDay);
@@ -141,7 +143,6 @@ export function planAuto(blocks: readonly AutoBlock[], rt: AutoRuntime): AutoPla
     let plays = 0;
     let droppedByCap = 0;
     let playsOnNextDay = 0;
-    let resumableAfterReset = 0;
 
     // その回の開始時刻のゲーム日。時計が無いときは全部同じ日として数える。
     const dayOfPlay = (i: number): number =>
@@ -152,13 +153,13 @@ export function planAuto(blocks: readonly AutoBlock[], rt: AutoRuntime): AutoPla
     // 休憩そのものが 4:00 をまたぐか（上限で途中で止まっても、休憩の尺で見て判定する）。
     // ★ 「上限で止まったが、4:00 以降にかけ直せば回せる」を後で案内するための材料。
     const crossesReset = afterTime > 0 && dayOfPlay(afterTime - 1) !== blockDay;
-    /** stopAt 回目（day の日）で止まったとき、同じ休憩の次の 4:00 以降にかけ直せば回せる回数。 */
-    const resumableAfter = (stopAt: number, day: number): number => {
+    /** stopAt 回目（day の日）で止まったとき、同じ休憩の次の 4:00 以降に残る枠の数とその日。 */
+    const slotsAfterReset = (stopAt: number, day: number): { slots: number; day: number } | null => {
       for (let j = stopAt; j < afterTime; j++) {
         const next = dayOfPlay(j);
-        if (next > day) return Math.min(afterTime - j, remainingOf(next));
+        if (next > day) return { slots: afterTime - j, day: next };
       }
-      return 0;
+      return null;
     };
 
     for (let i = 0; i < afterTime; i++) {
@@ -170,7 +171,8 @@ export function planAuto(blocks: readonly AutoBlock[], rt: AutoRuntime): AutoPla
         //   以前は continue で次の回を見ていたため、4:00 以降に翌日ぶんを数え直して
         //   回数と Pt を水増ししていた（外部の監査 D-C4、2026-12-07）。
         droppedByCap += afterTime - i;
-        resumableAfterReset = resumableAfter(i, day);
+        const resume = slotsAfterReset(i, day);
+        if (resume) resumeSlots.set(results.length, resume);
         break;
       }
       quota.set(day, remaining - 1);
@@ -186,7 +188,7 @@ export function planAuto(blocks: readonly AutoBlock[], rt: AutoRuntime): AutoPla
       droppedByCap,
       crossesReset,
       playsOnNextDay,
-      resumableAfterReset,
+      resumableAfterReset: 0,
       points: Math.round(plays * Math.max(0, rt.ptPerPlay)),
       lb: plays * Math.max(0, rt.taki),
     });
@@ -200,13 +202,21 @@ export function planAuto(blocks: readonly AutoBlock[], rt: AutoRuntime): AutoPla
       cap: day === startDay ? Math.max(0, rt.dailyCap - Math.max(0, rt.usedToday)) : rt.dailyCap,
     }));
 
+  // かけ直しの見込みは、後ろの休憩が同じ日に使う回数を引いた残りで頭打ちにする（純増にする）。
+  const blocksOut = results.map((r, k) => {
+    const resume = resumeSlots.get(k);
+    return resume
+      ? { ...r, resumableAfterReset: Math.min(resume.slots, remainingOf(resume.day)) }
+      : r;
+  });
+
   return {
-    blocks: results,
+    blocks: blocksOut,
     byDay,
-    totalPlays: results.reduce((s, r) => s + r.plays, 0),
-    totalPoints: results.reduce((s, r) => s + r.points, 0),
-    totalLb: results.reduce((s, r) => s + r.lb, 0),
-    byIndex: new Map(results.map((r) => [r.index, r])),
+    totalPlays: blocksOut.reduce((s, r) => s + r.plays, 0),
+    totalPoints: blocksOut.reduce((s, r) => s + r.points, 0),
+    totalLb: blocksOut.reduce((s, r) => s + r.lb, 0),
+    byIndex: new Map(blocksOut.map((r) => [r.index, r])),
   };
 }
 
