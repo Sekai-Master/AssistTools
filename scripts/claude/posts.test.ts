@@ -231,8 +231,18 @@ describe('一言解説の順位と向きの照合', () => {
     expect(rankDirectionMismatch('500位(-0.0%)と1000位(+0.0%)はほぼ的中でした。', FACTS_223)).toBeNull()
     // 順位と数が離れている文は組にしない
     expect(rankDirectionMismatch('200位と2000位でやや下振れ（-2.4%・-3.5%）でした。', FACTS_223)).toBeNull()
-    // 「経過85%」は誤差でない
+    // 「経過85%」「的中率80%」は誤差でない
     expect(rankDirectionMismatch('経過85%（200位）では外れが小さめでした。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('経過率85%（200位）では外れが小さめでした。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('的中率80%（200位）でした。', FACTS_223)).toBeNull()
+    // 「5%以内」「3%未満」は誤差の主張でない（レビュー MEDIUM）
+    expect(rankDirectionMismatch('50位は5%以内に収まり、1000位は3%未満の外れでした。', FACTS_223)).toBeNull()
+    // 「上振れ・下振れ」は実測が主語なら向きが逆になるので、大きさだけ照らす（レビュー MEDIUM）
+    expect(rankDirectionMismatch('2000位が3.5%の上振れでした。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('2000位が2.5%の上振れでした。', FACTS_223)).toContain('2000位')
+    // 「2,000位」の桁区切り（000位と読まない。レビュー MEDIUM）
+    expect(rankDirectionMismatch('2,000位(-3.5%)が下振れしました。', FACTS_223)).toBeNull()
+    expect(rankDirectionMismatch('2,000位が3.5%高く外れました。', FACTS_223)).toContain('2000位')
   })
 
   it('これまでの事実の形（1順位）でも同じ', () => {

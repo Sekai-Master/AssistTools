@@ -109,18 +109,23 @@ interface RankClaim {
 
 const SIGN = '([+\\-−－]?)'
 const NUM = '(\\d+(?:\\.\\d+)?)'
-/** 数の後ろの向きの言葉（「3.5%高く」「5%下に外れ」「3.5%の下振れ」）。「上回る・下回る」は主語で向きが変わるので見ない */
-const DIRECTION = '(?:\\s*(?:ほど|程度|前後|近く)?\\s*の?\\s*(高|低|上振れ|下振れ|上に|下に|過大|過小))?'
+/**
+ * 数の後ろの向きの言葉。予測が主語と決まる言い回しだけ（「3.5%高く外れ」「5%下に外れ」「過大」）。
+ * 「上振れ・下振れ」「高く・低く」だけ・「上回る・下回る」は、実測が主語なら向きが逆になるので見ない（大きさだけ照らす）
+ */
+const DIRECTION = '(?:\\s*(?:ほど|程度|前後|近く)?\\s*(高く外|低く外|上に外|下に外|過大|過小))?'
+/** 数の直後がこれなら誤差の主張ではない（「5%以内」「3%未満」「80%の確率」） */
+const NOT_ERROR = '(?!\\s*(?:以内|未満|以上|以下|台|の確率|の幅))'
 const signOf = (s: string | undefined): 1 | -1 | null => (s === '-' || s === '−' || s === '－' ? -1 : s === '+' ? 1 : null)
-const signOfWord = (w: string | undefined): 1 | -1 | null =>
-  w == null ? null : /^(高|上振れ|上に|過大)/.test(w) ? 1 : -1
+const signOfWord = (w: string | undefined): 1 | -1 | null => (w == null ? null : /^(高|上|過大)/.test(w) ? 1 : -1)
 
 /**
  * 一言の中の「N位と誤差」の組。拾うのは、順位と数がすぐ隣り合う言い回しだけ（離れた文は組にしない＝これまでどおり数だけ見る）:
  *   「200位(-2.4%)」「500位が-3.5%」「1000位は5%下に外れ」「200位と2000位が3.5%高く」「最大3.0%（500位・経過85%）」
  */
 function rankClaims(text: string): RankClaim[] {
-  const src = text.normalize('NFKC')
+  // 「2,000位」の桁区切りは落とす（000位と読まない）
+  const src = text.normalize('NFKC').replace(/(\d),(?=\d{3})/g, '$1')
   const out: RankClaim[] = []
   const push = (ranks: string, sign: string | undefined, num: string, word: string | undefined, whole: string) => {
     const s = signOf(sign) ?? signOfWord(word)
@@ -128,12 +133,12 @@ function rankClaims(text: string): RankClaim[] {
       out.push({ rank: Number(r), value: Number(num), decimals: num.split('.')[1]?.length ?? 0, sign: s, text: whole })
   }
   // 「200位(-2.4%)」
-  for (const m of src.matchAll(new RegExp(`(\\d+位)\\s*[（(]\\s*${SIGN}\\s*${NUM}\\s*%`, 'g'))) push(m[1], m[2], m[3], undefined, m[0])
-  // 「500位が-3.5%」「1000位は5%下に」「200位と2000位が3.5%高く」
-  for (const m of src.matchAll(new RegExp(`((?:\\d+位\\s*[と・、]\\s*)*\\d+位)\\s*[がはも]\\s*${SIGN}\\s*${NUM}\\s*%${DIRECTION}`, 'g')))
+  for (const m of src.matchAll(new RegExp(`(\\d+位)\\s*[（(]\\s*${SIGN}\\s*${NUM}\\s*%${NOT_ERROR}`, 'g'))) push(m[1], m[2], m[3], undefined, m[0])
+  // 「500位が-3.5%」「1000位は5%下に外れ」「200位と2000位が3.5%高く外れ」
+  for (const m of src.matchAll(new RegExp(`((?:\\d+位\\s*[と・、]\\s*)*\\d+位)\\s*[がはも]\\s*${SIGN}\\s*${NUM}\\s*%${NOT_ERROR}${DIRECTION}`, 'g')))
     push(m[1], m[2], m[3], m[4], m[0])
-  // 「最大3.0%（500位・経過85%）」。前が「経過」の数は経過率なので組にしない
-  for (const m of src.matchAll(new RegExp(`(経過\\s*)?${SIGN}${NUM}\\s*%\\s*[（(]\\s*(\\d+位)`, 'g'))) {
+  // 「最大3.0%（500位・経過85%）」。前が「経過」「率」の数（経過率・的中率）は誤差でないので組にしない
+  for (const m of src.matchAll(new RegExp(`((?:経過|率)\\s*)?${SIGN}${NUM}\\s*%\\s*[（(]\\s*(\\d+位)`, 'g'))) {
     if (m[1]) continue
     push(m[4], m[2], m[3], undefined, m[0])
   }
