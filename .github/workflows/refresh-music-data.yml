@@ -27,11 +27,22 @@ on:
 permissions:
   contents: write
 
+# ★ 手で回した回と schedule が重なっても 1 本ずつ走らせる（カード側 refresh-card-data.yml と同じ。#306）。
+#   後の回は前の回のコミットを取り込んでから比べる（下の checkout の ref: main）ので、中身が同じならコミットしない
+concurrency:
+  group: refresh-music-data
+  cancel-in-progress: false
+
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    # ふだんは 1〜3 分（2026-12 の実測で最長 3.3 分）。取得先が応答しないまま 6 時間ランナーを握らないように（#306）
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 起動した時点の SHA ではなく、走り始めた時点の main の先頭を取る（待っているあいだに前の回が push していることがある）
+          ref: main
 
       - uses: actions/setup-node@v4
         with:
