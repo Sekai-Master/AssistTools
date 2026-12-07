@@ -9,7 +9,7 @@
  */
 import fs from 'node:fs'
 import { askClaude, hasKey, MODEL } from './client.ts'
-import { DIAGNOSIS_SYSTEM, diagnosisUser, localImports, sanitizeForIssue, scriptPaths, tail } from './diagnose.ts'
+import { DIAGNOSIS_SYSTEM, diagnosisUser, localImports, sanitizeForIssue, scriptPaths, tail, upstreamCommits } from './diagnose.ts'
 import { findOpenIssue, upsertIssue } from './github.ts'
 
 /** 同じ件をこの時間内に書いていれば、診断しない */
@@ -45,20 +45,6 @@ function collectFiles(workflowPath: string): { path: string; text: string }[] {
     for (const imp of localImports(readCapped(s) ?? '', s)) add(imp)
   }
   return out
-}
-
-/** データ元の直近のコミット（形が変わったのはいつか、の手がかり） */
-async function upstreamCommits(): Promise<string[]> {
-  try {
-    const res = await fetch('https://api.github.com/repos/Sekai-World/sekai-master-db-diff/commits?per_page=8', {
-      headers: { Accept: 'application/vnd.github+json', ...(process.env.GH_TOKEN ? { Authorization: `Bearer ${process.env.GH_TOKEN}` } : {}) },
-    })
-    if (!res.ok) return []
-    const list = (await res.json()) as { commit?: { message?: string; committer?: { date?: string } } }[]
-    return list.map((c) => `${c.commit?.committer?.date ?? '?'} ${(c.commit?.message ?? '').split('\n')[0]}`)
-  } catch {
-    return []
-  }
 }
 
 async function main() {

@@ -248,11 +248,11 @@ openssl rand -hex 32 | tr -d '
 - **見る場所**: `https://sekaimaster.pages.dev/api/border/current`（最新の予測）、Actions の実行結果のサマリ（版・候補・誤差・帯の的中率）、`npx wrangler tail sekaimaster-border`
 - **sekai.best が止まったとき**: 同じ `sampleAt` が返ってくる回は予測を積み増さない（`stale`）。画面は90分以上止まると注意を出す
 - **投稿**: Worker と解析ジョブは D1 の `posts` に積むだけ。**送るかどうかは sekaimaster-bot 側の設定**（X・Discord それぞれ別スイッチ）。古い投稿は Bot 側で捨てる
-- **版の関所**（`scripts/border/guard.ts` の `checkModel`。解析ジョブが新しい版を有効にする前に毎回通す）: 表の値が壊れていないか（0〜1.05・大きな逆戻りが無い・帯の上下）、前向き検証の当たり率が 70〜97%、外れ幅が経過50%で20%・90%で10%以内か、いまの版より大きく悪くないか（どれかの順位で1.6倍、または3順位以上で1.3倍を超えたら止める）を見る。引っかかったら有効にせず、ジョブを失敗にして（GitHub からメールが来る）理由を要約に出す。中身を確かめて問題が無ければ、Actions の「Border prediction analysis」を `force_model` を付けて手で回す
+- **版の関所**（`scripts/border/guard.ts` の `checkModel`。解析ジョブが新しい版を有効にする前に毎回通す）: 表の値が壊れていないか（0〜1.05・大きな逆戻りが無い・帯の上下）、前向き検証の当たり率が 70〜97%、外れ幅が経過50%で20%・90%で10%以内か、いまの版より大きく悪くないか（どれかの順位で1.6倍、または3順位以上で1.3倍を超えたら止める）を見る。引っかかったら有効にせず、ジョブを失敗にして（GitHub からメールが来る）理由を要約に出す。中身を確かめて問題が無ければ、Actions の「Border prediction analysis」を `force_model` を付けて手で回す。有効な版の成績（track-record）が取れなかった回は、いまの版と比べられないので版を替えずに持ち越す（ジョブは失敗にせず、警告の注釈「ボーダー予測の版を持ち越した」を出す。次の回に比べてから替える。2026-12-07 から。`force_model` なら替える）
 - **版の固定**: リポジトリの変数 `BORDER_MODEL_PIN` に版の名前を入れると、解析ジョブは新しい版を有効にしない（学習と関所の結果は要約に出る）。手で戻した版を自動で上書きさせないために使う。外せば次の回からまた自動
 - **モデルを手で戻したい**: `BORDER_MODEL_PIN` に戻したい版を入れてから、`models` 表の `active` を付け替える（版は消さない）。`npx wrangler d1 execute sekaimaster-border --remote --command "UPDATE models SET active = CASE WHEN version = '<版>' THEN 1 ELSE 0 END"`。帯の倍率（`FAR_BAND_FACTOR`）は Worker のコードにあるので、版を戻しても変わらない
 - **見張り**（`scoreboard`。答え合わせのあとに毎回）: 直近8回の答え合わせ（本番で実際に出した予測）の当たり率・外れ幅を要約に表で出す。直近8回の当たり率が 65% を割る、直近3回がそろって 50% を割る、本番で出した予測の外れが前向き検証の当て直しの1.5倍を超える（過学習のサイン。モデルを変えた直後は、古い版が悪かっただけのこともある）ときは警告を出す（ジョブは失敗にしない）。警告が続いたら §2.1.6 の手順で原因を調べ、必要なら版を固定して戻す
-- **表の定義を変えたとき（migrations/ に足したとき）**: デプロイの前に `npx wrangler d1 migrations apply sekaimaster-border --remote`。0002（イベントの素材名の列）は 2026-10-25 に追加。先にデプロイすると、日程の取り込みが「asset という列が無い」で失敗する
+- **表の定義を変えたとき（migrations/ に足したとき）**: デプロイの前に `npx wrangler d1 migrations apply sekaimaster-border --remote`。0002（イベントの素材名の列）は 2026-10-25 に追加。先にデプロイすると、日程の取り込みが「asset という列が無い」で失敗する。0003（`models` の有効な版の条件つき索引）は 2026-12-07 に追加。こちらは読み方を速くするだけなので、Worker のデプロイと前後しても壊れない（作るときの書き込みは 2 行、読み取りは版の数ぶん。手元の Miniflare で測った）
 - **Actions の起動のログ**: `dispatch-analysis {"status":"dispatched",...}`・`dispatch-schedule {"status":"dispatched",...}`・`dispatch-cards {"status":"dispatched",...}`（カード・イベントの取り込み。0:05・12:05・15:05・20:05・21:05。2026-11-30 追加）（起動した）・`skip`（鍵が無い・GitHub が断った。理由つき）。何もしない見回りはログを出さない
 - **歴代の表の見回りのログ**: `npx wrangler tail sekaimaster-border` で `finals {"status":"added",...}`（足した）・`waiting`（確定後の点を待っている）。ふだんの回はログを出さない
 

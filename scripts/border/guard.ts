@@ -205,6 +205,38 @@ export function checkModel(model: Model, summary: ModelSummary, active: ModelSum
 }
 
 /**
+ * 有効な版の要約（サイトの track-record の model）を取りに行った結果。
+ * 取れなかった（unavailable）と、取れたが有効な版がまだ無い（summary: null。最初の 1 回）を分ける
+ */
+export type ActiveLookup = { status: 'ok'; summary: ModelSummary | null } | { status: 'unavailable'; reason: string }
+
+export type SwitchDecision =
+  /** BORDER_MODEL_PIN で固定している */
+  | { action: 'pin' }
+  /** 関所で止めた（ジョブを失敗にする） */
+  | { action: 'block' }
+  /** この回は替えずに持ち越す（次の回にやり直す。ジョブは失敗にしない） */
+  | { action: 'hold'; reason: string }
+  /** 替える。forced は --force-model が無ければ替えなかった回 */
+  | { action: 'switch'; forced: boolean }
+
+/**
+ * 新しい版に替えるか。
+ * ★ 成績（track-record）が取れなかった回は G3（有効な版との比べ）ができない。以前は G3 だけ飛ばして替えていたが、
+ *   悪化した版が比べられずに出ていくので、その回は替えずに持ち越す（2026-12-07 の監査 3.3-2）。切り替えが最大 12 時間遅れるだけ。
+ *   取れたうえで有効な版が無い（最初の 1 回）は比べる相手が無いので、今までどおり替える
+ * ★ 関所（G1・G2・G3）で止まったときは持ち越しより先に止める（ジョブを失敗にして知らせる）
+ */
+export function decideSwitch(guard: GuardResult, active: ActiveLookup, opts: { pinned: boolean; force: boolean }): SwitchDecision {
+  if (opts.pinned) return { action: 'pin' }
+  if (!guard.ok && !opts.force) return { action: 'block' }
+  if (active.status === 'unavailable' && !opts.force) {
+    return { action: 'hold', reason: `有効な版の成績を取れなかった（${active.reason}）ので、有効な版との比べ（G3）ができない` }
+  }
+  return { action: 'switch', forced: !guard.ok || active.status === 'unavailable' }
+}
+
+/**
  * 特別モデルの焼き具合を要約の行と、ジョブの画面に出すエラーに分ける（検分 G2、2026-11-19）。
  * 日程がまだ無い回は知らせるだけ（載れば次の実行で焼ける）。日程があるのに焼けなかった回はエラー（Worker はその回をふだんの数字で出し続ける）
  */

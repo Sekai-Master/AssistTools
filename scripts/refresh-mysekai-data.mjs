@@ -14,7 +14,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import zlib from "node:zlib";
 import sharp from "sharp";
-import { derive, summarize, withoutUnreleased } from "./lib/deriveMysekaiData.mjs";
+import {
+  birthdayHolds,
+  derive,
+  keepGeneratedAtIfSame,
+  summarize,
+  withoutFixtures,
+  withoutUnreleased,
+} from "./lib/deriveMysekaiData.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(__dirname, "../public/MysekaiDatas");
@@ -48,7 +55,7 @@ const BASE = "https://sekai-world.github.io/sekai-master-db-diff";
 /**
  * 取ってくるマスタ。
  * ★ ここに足すときは、その表が日付欄を持つかを必ず確かめること
- *  （refresh-card-data.mjs と同じ約束。ただし家具系は軒並み持っていない）。
+ *  （refresh-card-data.mjs と同じ約束。家具系は軒並み持っていない。誕生日パーティーだけが持つ）。
  */
 const SOURCES = {
   mysekaiFixtures: "mysekaiFixtures.json",
@@ -67,6 +74,10 @@ const SOURCES = {
     "mysekaiCharacterTalkNoTalkMysekaiFixtureActions.json",
   gameCharacterUnits: "gameCharacterUnits.json",
   gameCharacters: "gameCharacters.json",
+  // 誕生日の家具の解禁日（家具の表の外にある、数少ない日付）。birthdayPartyMysekaiFixtures で家具とつながり、
+  // birthdayParties.startAt より前の家具は出さない（deriveMysekaiData.mjs の birthdayHolds）
+  birthdayParties: "birthdayParties.json",
+  birthdayPartyMysekaiFixtures: "birthdayPartyMysekaiFixtures.json",
 };
 
 async function fetchJson(file) {
@@ -83,11 +94,16 @@ async function fetchJson(file) {
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 const byteKb = (s) => kb(Buffer.byteLength(s, "utf8"));
 
+/** 前回出力の中身。無ければ null（初回）。 */
+function previousText() {
+  return fs.existsSync(OUT_FILE) ? fs.readFileSync(OUT_FILE, "utf8") : null;
+}
+
 /** 前回出力の要約。無ければ null（初回）。 */
-function previousSummary() {
-  if (!fs.existsSync(OUT_FILE)) return null;
+function previousSummary(prevText) {
+  if (prevText == null) return null;
   try {
-    const prev = JSON.parse(fs.readFileSync(OUT_FILE, "utf8"));
+    const prev = JSON.parse(prevText);
     if (!Array.isArray(prev?.fixtures)) return null;
     return summarize(prev);
   } catch {
@@ -196,13 +212,33 @@ async function main() {
     process.stdout.write(`  ${file} ${src[key].length}件\n`);
   }
 
-  const before = previousSummary();
-  const derived = derive(src, now);
+  const prevText = previousText();
+  const before = previousSummary(prevText);
+  const all = derive(src, now);
+
+  // ★ 誕生日パーティーが始まる前の家具を、画像を取るより先に外す。後にすると、先に配信された画像を落として
+  //   thumb/ に置き、そのファイルだけがコミットされて公開される（画像の関所が効かない）
+  const holds = birthdayHolds(src, now);
+  const { out: derived, dropped: held } = withoutFixtures(all, (f) => !holds.has(f.id));
+  if (held.length) {
+    console.warn(
+      `誕生日パーティーの開始前の家具 ${held.length} 件は出さない（始まったら次の回で入る）:`,
+      held
+        .slice(0, 20)
+        .map((f) => {
+          const at = holds.get(f.id);
+          return `${f.name} (${Number.isNaN(at) ? "開始の日時が不明" : `${new Date(at).toISOString()} から`})`;
+        })
+        .join(" / ")
+    );
+  }
 
   // ★ 画像を先に揃え、まだ配信されていない家具（＝公開前とみなす）を外してから書き出す。
   //   以前は書き出したあとに画像を取り、無い家具はテストで止めていた（更新全体が止まった）
   await syncThumbnails(derived.fixtures, derived.vocab);
-  const { out, dropped } = withoutUnreleased(derived, (im) => fs.existsSync(path.join(THUMB_DIR, `${im}.webp`)));
+  const { out: released, dropped } = withoutUnreleased(derived, (im) => fs.existsSync(path.join(THUMB_DIR, `${im}.webp`)));
+  // ★ 中身が前回と同じなら generatedAt も前回のまま（生成時刻だけの差分でコミット・デプロイを出さない）
+  const out = keepGeneratedAtIfSame(released, prevText);
   if (dropped.length) {
     console.warn(
       `画像がまだ無い家具 ${dropped.length} 件は出さない（公開前とみなす。画像が配信されたら次の回で入る）:`,
@@ -240,7 +276,11 @@ async function main() {
   // ★ 整形せずに書く。この画面でしか使わないデータなので転送量を優先する
   //   （refresh-music-data.js の musicScoreData.json と同じ判断）。
   const json = JSON.stringify(out);
-  fs.writeFileSync(OUT_FILE, json);
+  if (json === prevText) {
+    console.log("fixtures.json は前回と同じ中身なので書き換えない（generatedAt も前回のまま）");
+  } else {
+    fs.writeFileSync(OUT_FILE, json);
+  }
   console.log(
     `  fixtures.json ${byteKb(json).padStart(8)}  (brotli ${kb(zlib.brotliCompressSync(json).length)})`
   );
