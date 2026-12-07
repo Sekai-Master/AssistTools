@@ -90,14 +90,64 @@ describe("planAuto — 4:00 の罠", () => {
   /**
    * 03:00 から5時間の休憩でオートを回し続けると、4:00 で日が変わる。
    * 前日ぶんの余りは消え、4:00 以降は翌日のクォータを食う（spec §6）。
+   * ★ ここは上限 99（回数が残ったまま 4:00 を越える）で確かめる。上限 10 で試すと、
+   *   4:00 より前に回数を使い切ってオートが止まるので罠まで届かない（下の「上限で止まる」）。
    */
   it("4:00 をまたぐと、そこから翌日ぶんのクォータを食う", () => {
-    const r = planAuto([rest(0, 0, 300, 40)], rt({ dailyCap: 10, startMinuteOfDay: 3 * 60 }));
+    const r = planAuto([rest(0, 0, 300, 40)], rt({ dailyCap: 99, startMinuteOfDay: 3 * 60 }));
     const b = r.blocks[0];
     expect(b.crossesReset).toBe(true);
-    expect(b.plays).toBe(20); // 前日10 + 当日10
-    expect(b.playsOnNextDay).toBe(10);
-    expect(b.droppedByCap).toBe(20);
+    expect(b.plays).toBe(40);
+    // 03:00〜04:00 の 60 分に 16 回（3600/225）。17 回目からが翌日ぶん。
+    expect(b.playsOnNextDay).toBe(24);
+    expect(b.droppedByCap).toBe(0);
+    expect(r.byDay).toEqual([
+      { day: -1, plays: 16, cap: 99 },
+      { day: 0, plays: 24, cap: 99 },
+    ]);
+  });
+
+  /**
+   * ★ 2026-12-07 に直した（外部の監査 D-C4）。
+   *   以前ここは「前日10 + 当日10 = 20回」を期待値にしていた。だが実機のオートは
+   *   **回数の上限に当たった時点で止まる**（spec §4、2026-08-12 Nori 実機確認）。
+   *   止まったオートが 4:00 を過ぎて勝手に動き出すことは無いので、その休憩の残りは
+   *   回数に入れず droppedByCap に入れる。旧コードは 4:00 以降の 10 回を数えていて、
+   *   休憩の Pt を水増ししていた（パス無しの休憩で +10 回ぶん）。
+   */
+  it("上限で止まったオートは、4:00 を過ぎても再開しない（その休憩の残りは数えない）", () => {
+    const r = planAuto([rest(0, 0, 300, 40)], rt({ dailyCap: 10, startMinuteOfDay: 3 * 60 }));
+    const b = r.blocks[0];
+    expect(b.plays).toBe(10);
+    expect(b.playsOnNextDay).toBe(0);
+    expect(b.droppedByCap).toBe(30);
+    // 休憩そのものは 4:00 をまたぐ（後で「4:00 以降にかけ直せば」を出すための材料として残す）
+    expect(b.crossesReset).toBe(true);
+    // 「この休憩に入るオート」= plays + droppedByCap は休憩の尺で切った回数のまま
+    expect(b.plays + b.droppedByCap).toBe(40);
+    expect(r.byDay).toEqual([{ day: -1, plays: 10, cap: 10 }]);
+    expect(r.totalPoints).toBe(10 * 69_125);
+  });
+
+  it("監査の例: 03:00 から 3 時間・上限99で消化済み94なら 5 回で止まる（45 回ではない）", () => {
+    const r = planAuto(
+      [rest(0, 0, 180, null)],
+      rt({ cycleSec: 180, dailyCap: 99, usedToday: 94, startMinuteOfDay: 3 * 60 }),
+    );
+    const b = r.blocks[0];
+    expect(b.plays).toBe(5);
+    expect(b.droppedByCap).toBe(55);
+    expect(b.playsOnNextDay).toBe(0);
+  });
+
+  it("止まったのは同じ休憩の中だけ。4:00 以降に始まる別の休憩は翌日の回数で回る", () => {
+    const r = planAuto(
+      [rest(0, 0, 120, null), rest(1, 120, 60, null)],
+      rt({ dailyCap: 10, startMinuteOfDay: 3 * 60 }),
+    );
+    expect(r.blocks[0].plays).toBe(10);
+    expect(r.blocks[0].playsOnNextDay).toBe(0);
+    expect(r.blocks[1].plays).toBe(10);
     expect(r.byDay).toEqual([
       { day: -1, plays: 10, cap: 10 },
       { day: 0, plays: 10, cap: 10 },
