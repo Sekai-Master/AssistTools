@@ -5,12 +5,15 @@ import {
   CARD_MIDDAY_SLOT_JST,
   CARD_REFRESH_SLOTS_UTC,
   CARD_REFRESH_WORKFLOW,
+  MUSIC_REFRESH_WORKFLOW,
   SCHEDULE_WORKFLOW,
   analysisSlotStart,
   cardRefreshSlotStart,
+  musicRefreshSlotStart,
   dispatchWorkflow,
   runAnalysisDispatch,
   runCardRefreshDispatch,
+  runMusicRefreshDispatch,
   runScheduleDispatch,
   slotStartIn,
 } from '../src/dispatch.ts'
@@ -261,6 +264,66 @@ describe('カード・イベントの取り込みを起動する（runCardRefres
     expect(await runCardRefreshDispatch(noDb, jst(13, 0, 20), net.f)).toEqual({ status: 'idle' })
     expect(await runCardRefreshDispatch(noDb, jst(12, 0, 20), net.f)).toEqual({ status: 'idle' })
     expect(await runCardRefreshDispatch(envOf(null), jst(15, 5, 20), net.f)).toEqual({ status: 'skip', reason: 'GITHUB_DISPATCH_TOKEN が無い' })
+    expect(net.calls).toHaveLength(0)
+  })
+})
+
+describe('楽曲データの取り込みの起動の時間帯（musicRefreshSlotStart）', () => {
+  it('3:15・15:15・22:15（日本時間）から15分のうちだけ、その時間帯の始まりを返す', () => {
+    for (const [h, m] of [
+      [3, 15],
+      [15, 15],
+      [22, 15],
+    ]) {
+      expect(musicRefreshSlotStart(jst(h, m))).toBe(jst(h, m))
+      expect(musicRefreshSlotStart(jst(h, m + 14, 59))).toBe(jst(h, m))
+      expect(musicRefreshSlotStart(jst(h, m) - 1000)).toBeNull()
+      expect(musicRefreshSlotStart(jst(h, m + 15))).toBeNull()
+    }
+    // 15:00 ちょうど（曲の公開の瞬間）とカードの時刻（15:05）ではまだ起動しない
+    expect(musicRefreshSlotStart(jst(15))).toBeNull()
+    expect(musicRefreshSlotStart(jst(15, 5))).toBeNull()
+  })
+})
+
+describe('楽曲データの取り込みを起動する（runMusicRefreshDispatch）', () => {
+  it('時間帯の最初の見回りで1回だけ refresh-music-data.yml を起動し、同じ時間帯の次の見回りでは起動しない', async () => {
+    const env = envOf()
+    const net = fetcherOf()
+    expect(await runMusicRefreshDispatch(env, jst(15, 15, 20), net.f)).toEqual({ status: 'dispatched', workflow: MUSIC_REFRESH_WORKFLOW })
+    expect(await runMusicRefreshDispatch(env, jst(15, 20, 20), net.f)).toEqual({ status: 'idle' })
+    expect(net.calls).toHaveLength(1)
+    expect(net.calls[0].url).toBe('https://api.github.com/repos/Sekai-Master/AssistTools/actions/workflows/refresh-music-data.yml/dispatches')
+    expect(net.calls[0].body).toEqual({ ref: 'main' })
+    expect(await runMusicRefreshDispatch(env, jst(22, 15, 20), net.f)).toEqual({ status: 'dispatched', workflow: MUSIC_REFRESH_WORKFLOW })
+    expect(net.calls).toHaveLength(2)
+  })
+
+  it('起動に失敗したら残さず、同じ時間帯の次の見回りでもう一度起動する', async () => {
+    const env = envOf()
+    expect(await runMusicRefreshDispatch(env, jst(3, 15, 20), fetcherOf(502, 'bad gateway').f)).toEqual({
+      status: 'skip',
+      reason: 'refresh-music-data.yml の起動が 502（bad gateway）',
+    })
+    const net = fetcherOf()
+    expect(await runMusicRefreshDispatch(env, jst(3, 20, 20), net.f)).toEqual({ status: 'dispatched', workflow: MUSIC_REFRESH_WORKFLOW })
+  })
+
+  it('起動の時刻はカードとは別の kv（dispatch:music）に残し、同じ 15 時台でもカードと楽曲はそれぞれ起動する', async () => {
+    const env = envOf()
+    const net = fetcherOf()
+    expect(await runCardRefreshDispatch(env, jst(15, 5, 20), net.f)).toEqual({ status: 'dispatched', workflow: CARD_REFRESH_WORKFLOW })
+    expect(await runMusicRefreshDispatch(env, jst(15, 15, 20), net.f)).toEqual({ status: 'dispatched', workflow: MUSIC_REFRESH_WORKFLOW })
+    expect(await kvGet(env.DB, 'dispatch:music')).toBe(String(jst(15, 15, 20)))
+    expect(await kvGet(env.DB, 'dispatch:cards')).toBe(String(jst(15, 5, 20)))
+  })
+
+  it('時間帯の外は何もしない（D1 も読まない）。鍵が無ければ起動しない', async () => {
+    const noDb = { ...envOf(), DB: new Proxy({} as D1Database, { get: () => { throw new Error('D1 を読んだ') } }) }
+    const net = fetcherOf()
+    expect(await runMusicRefreshDispatch(noDb, jst(12, 5, 20), net.f)).toEqual({ status: 'idle' })
+    expect(await runMusicRefreshDispatch(noDb, jst(3, 13, 20), net.f)).toEqual({ status: 'idle' })
+    expect(await runMusicRefreshDispatch(envOf(null), jst(22, 15, 20), net.f)).toEqual({ status: 'skip', reason: 'GITHUB_DISPATCH_TOKEN が無い' })
     expect(net.calls).toHaveLength(0)
   })
 })

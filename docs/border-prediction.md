@@ -262,7 +262,7 @@ openssl rand -hex 32 | tr -d '
 - **モデルを手で戻したい**: `BORDER_MODEL_PIN` に戻したい版を入れてから、`models` 表の `active` を付け替える（版は消さない）。`npx wrangler d1 execute sekaimaster-border --remote --command "UPDATE models SET active = CASE WHEN version = '<版>' THEN 1 ELSE 0 END"`。帯の倍率（`FAR_BAND_FACTOR`）は Worker のコードにあるので、版を戻しても変わらない
 - **見張り**（`scoreboard`。答え合わせのあとに毎回）: 直近8回の答え合わせ（本番で実際に出した予測）の当たり率・外れ幅を要約に表で出す。直近8回の当たり率が 65% を割る、直近3回がそろって 50% を割る、本番で出した予測の外れが前向き検証の当て直しの1.5倍を超える（過学習のサイン。モデルを変えた直後は、古い版が悪かっただけのこともある）ときは警告を出す（ジョブは失敗にしない）。警告が続いたら §2.1.6 の手順で原因を調べ、必要なら版を固定して戻す
 - **表の定義を変えたとき（migrations/ に足したとき）**: デプロイの前に `npx wrangler d1 migrations apply sekaimaster-border --remote`。0002（イベントの素材名の列）は 2026-10-25 に追加。先にデプロイすると、日程の取り込みが「asset という列が無い」で失敗する。0003（`models` の有効な版の条件つき索引）は 2026-12-07 に追加。こちらは読み方を速くするだけなので、Worker のデプロイと前後しても壊れない（作るときの書き込みは 2 行、読み取りは版の数ぶん。手元の Miniflare で測った）
-- **Actions の起動のログ**: `dispatch-analysis {"status":"dispatched",...}`・`dispatch-schedule {"status":"dispatched",...}`・`dispatch-cards {"status":"dispatched",...}`（カード・イベントの取り込み。0:05・12:05・15:05・20:05・21:05。2026-11-30 追加）（起動した）・`skip`（鍵が無い・GitHub が断った。理由つき）。何もしない見回りはログを出さない
+- **Actions の起動のログ**: `dispatch-analysis {"status":"dispatched",...}`・`dispatch-schedule {"status":"dispatched",...}`・`dispatch-cards {"status":"dispatched",...}`（カード・イベントの取り込み。0:05・12:05・15:05・20:05・21:05。2026-11-30 追加）・`dispatch-music {"status":"dispatched",...}`（楽曲データの取り込み。3:15・15:15・22:15。2026-12-08 追加）（起動した）・`skip`（鍵が無い・GitHub が断った。理由つき）。何もしない見回りはログを出さない
 - **歴代の表の見回りのログ**: `npx wrangler tail sekaimaster-border` で `finals {"status":"added",...}`（足した）・`waiting`（確定後の点を待っている）。ふだんの回はログを出さない
 
 ## 6. 公開（2026-10-25 に済み）

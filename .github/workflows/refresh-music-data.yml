@@ -17,17 +17,21 @@ name: Refresh music data
 #   スナップショット作成時点で固定されるため、公開日を跨いでも自動では入らない。
 #   日次で回しておけば、公開の翌日には反映される。
 
+# 起動:
+#   - 主に Worker（workers/border/src/dispatch.ts）が毎日 3:15・15:15・22:15（日本時間）に workflow_dispatch で起動する
+#     （2026-12-08）。曲の公開はほとんど 15:00、まれに 20:15・22:05・0:00。時刻の決め方は MUSIC_REFRESH_SLOTS_JST の注
+#   - 下の schedule は予備（Worker の鍵が切れたとき用）。Actions の schedule はいつも 6 時間ほど遅れ、
+#     2026-12-08 は一日中走らなかった（曲 797 のジャケットの直しが本番に届かなかった）
 on:
   schedule:
-    # 03:13 JST（= 18:13 UTC）。イベント開始の 20:00 JST より後、朝より前。
-    # 毎時の始まりは GitHub が混んで遅れるので分をずらす（2026-10-13）
+    # 03:13 JST（= 18:13 UTC）。毎時の始まりは GitHub が混んで遅れるので分をずらす（2026-10-13）
     - cron: "13 18 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
-# ★ 手で回した回と schedule が重なっても 1 本ずつ走らせる（カード側 refresh-card-data.yml と同じ。#306）。
+# ★ Worker の起動・手で回した回と schedule が重なっても 1 本ずつ走らせる（カード側 refresh-card-data.yml と同じ。#306）。
 #   後の回は前の回のコミットを取り込んでから比べる（下の checkout の ref: main）ので、中身が同じならコミットしない
 concurrency:
   group: refresh-music-data

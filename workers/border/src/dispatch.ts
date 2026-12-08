@@ -18,6 +18,12 @@
  *    - 時刻の決め方は CARD_REFRESH_SLOTS_JST の注。昼の時刻（12:05）は CARD_MIDDAY_SLOT_JST の1か所
  *    - 中身が前回と同じなら、取り込みはコミットしない（scripts/lib/cardDataOutput.mjs）。CI もデプロイしない（ci.yml の check の if）。
  *      なので起動を増やしても Pages のデプロイは増えない
+ * 4. 楽曲データの取り込み（refresh-music-data.yml）: 毎日 3:15・15:15・22:15（日本時間）から15分のうちに1回。
+ *    kv `dispatch:music` に時刻を残す（1日3行）（2026-12-08、Nori「変えましょう」）
+ *    - Actions の schedule（3:13）は 12/8 に一日中走らず（GitHub 側。ほかの schedule も 12/7 22:15 から止まった）、
+ *      12/1 公開の曲 797 のジャケットの直し（#305）が本番に届かなかった
+ *    - 時刻の決め方は MUSIC_REFRESH_SLOTS_JST の注。中身が前回と同じならコミットしない（ワークフローの Detect changes）ので、
+ *      Pages のデプロイは増えない
  * - 鍵（GITHUB_DISPATCH_TOKEN）が無ければ起動しない（入れる前にデプロイしても何も壊れない）
  * ★ CPU 10ms の枠: ふだんの見回りは時刻の計算だけで終わる（D1 も読まない）
  */
@@ -32,6 +38,7 @@ export const GITHUB_REPO = 'Sekai-Master/AssistTools'
 export const ANALYSIS_WORKFLOW = 'border-analysis.yml'
 export const SCHEDULE_WORKFLOW = 'border-schedule.yml'
 export const CARD_REFRESH_WORKFLOW = 'refresh-card-data.yml'
+export const MUSIC_REFRESH_WORKFLOW = 'refresh-music-data.yml'
 type Slot = readonly [number, number]
 /** 解析ジョブを起動する時刻（UTC の 時・分）。22:45・10:45 JST。マラソンは 20:59 終了で、sekai.best の最終サンプルは 21:15 ごろ */
 export const ANALYSIS_SLOTS_UTC: readonly Slot[] = [
@@ -65,6 +72,20 @@ export const CARD_REFRESH_SLOTS_JST: readonly Slot[] = [
 ]
 const jstToUtc = ([h, m]: Slot): Slot => [(h + 15) % 24, m]
 export const CARD_REFRESH_SLOTS_UTC: readonly Slot[] = CARD_REFRESH_SLOTS_JST.map(jstToUtc)
+/**
+ * 楽曲データの取り込み（refresh-music-data.yml）を起動する時刻（日本時間の 時・分）。
+ * 曲の公開の時刻（publishedAt）は、2025-12〜2026-12 の 60 曲ほどで 15:00 がほとんど、ほかに 22:05・20:15・0:00 がまれにある。
+ * 取り込みは公開日を過ぎた曲だけを入れる（scripts/refresh-music-data.js）ので、公開の後に起動する:
+ */
+export const MUSIC_REFRESH_SLOTS_JST: readonly Slot[] = [
+  // 夜中の拾い直し（0:00 公開の曲と、後から届いたジャケット）。前の Actions の schedule（3:13）の代わり
+  [3, 15],
+  // 15:00 公開の曲。カードの取り込み（15:05）と push がぶつかりにくいよう 10 分ずらす（ぶつかってもワークフローがやり直す）
+  [15, 15],
+  // 20:15・22:05 公開の曲と、15:00 の回で間に合わなかったジャケット
+  [22, 15],
+]
+export const MUSIC_REFRESH_SLOTS_UTC: readonly Slot[] = MUSIC_REFRESH_SLOTS_JST.map(jstToUtc)
 /** 日程の取り込みは毎時この分より前の見回りでだけ（5分ごとの Cron で1時間に1回） */
 const SCHEDULE_RUN_MINUTES = 5
 /** 開催中の回の終了までこの時間を切ったら、次の回を探し始める */
@@ -94,6 +115,11 @@ export function analysisSlotStart(now: number): number | null {
 /** いまがカード・イベントの取り込みの起動の時間帯なら、その時間帯の始まり（ミリ秒）。窓の長さは解析ジョブと同じ15分 */
 export function cardRefreshSlotStart(now: number): number | null {
   return slotStartIn(now, CARD_REFRESH_SLOTS_UTC, ANALYSIS_WINDOW_MS)
+}
+
+/** いまが楽曲データの取り込みの起動の時間帯なら、その時間帯の始まり（ミリ秒）。窓の長さは解析ジョブと同じ15分 */
+export function musicRefreshSlotStart(now: number): number | null {
+  return slotStartIn(now, MUSIC_REFRESH_SLOTS_UTC, ANALYSIS_WINDOW_MS)
 }
 
 /**
@@ -135,7 +161,7 @@ export async function dispatchWorkflow(
 }
 
 /**
- * 時間帯ごとに1回だけ起動する（解析ジョブとカードの取り込みで共通）。
+ * 時間帯ごとに1回だけ起動する（解析ジョブ・カードと楽曲の取り込みで共通）。
  * 起動できたら kv に時刻を残し、同じ時間帯の次の見回りでは起動しない。失敗したら残さず、次の見回りでもう一度
  */
 async function dispatchOncePerSlot(
@@ -164,6 +190,11 @@ export function runAnalysisDispatch(env: Env, now: number, fetcher: Fetcher = fe
 /** 3. カード・イベントの取り込み: 0:05・12:05・15:05・20:05・21:05 JST から15分のうちに1回 */
 export function runCardRefreshDispatch(env: Env, now: number, fetcher: Fetcher = fetch): Promise<DispatchResult> {
   return dispatchOncePerSlot(env, now, cardRefreshSlotStart(now), 'dispatch:cards', CARD_REFRESH_WORKFLOW, fetcher)
+}
+
+/** 4. 楽曲データの取り込み: 3:15・15:15・22:15 JST から15分のうちに1回 */
+export function runMusicRefreshDispatch(env: Env, now: number, fetcher: Fetcher = fetch): Promise<DispatchResult> {
+  return dispatchOncePerSlot(env, now, musicRefreshSlotStart(now), 'dispatch:music', MUSIC_REFRESH_WORKFLOW, fetcher)
 }
 
 /** 2. 日程の取り込み: これから始まる回が events に無いあいだ、1時間に1回 */
