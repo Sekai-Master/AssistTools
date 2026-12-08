@@ -14,6 +14,7 @@ import { WHEEL_PEEK, WHEEL_ROW } from "../../components/ui/WheelPicker";
 import { useGaugeInputs } from "./useGaugeInputs";
 import { OVERHEAD_SEC } from "../../lib/overhead";
 import { SOLO_DEFAULT_RATE } from "./lib/liveAssumption";
+import { asTouchOnlyDevice } from "./touchOnlyForTest";
 
 // 印を固定する（土台の値を戻してもこのファイルの期待は変わらない。戻した側は別のファイルが縛る）
 vi.mock("../../lib/liveSuspension", () => ({ MULTI_LIVE_SUSPENDED: true }));
@@ -64,7 +65,8 @@ it("「次の回復まで」の補足は、値をどこで読むか（ゲージ�
  * ★ キーボードと読み上げは、見えないネイティブの range が受ける（矢印・PageUp/PageDown・Home/End、読み上げ「12分」）。
  *   見えるドラムは指・マウスホイール・クリックで回す。値の持ち方（空＝30分で計算）と計算は前のまま
  */
-describe("「次の回復まで」のピッカー", () => {
+describe("「次の回復まで」のピッカー（スマホ: ドラム）", () => {
+  asTouchOnlyDevice();
   const ROW = WHEEL_ROW;
   const slider = () => screen.getByRole("slider", { name: "次の回復まで" }) as HTMLInputElement;
   const rows = () => [...slider().parentElement!.querySelectorAll<HTMLElement>("[data-value]")];
@@ -221,7 +223,91 @@ it("「現在のゲージ」と「次の回復まで」は同じ行（折り返�
   const gaugeField = gauge.closest("div.space-y-2")!;
   expect(gaugeField.className).toContain("flex-1");
   expect(gaugeField.className).toContain("min-w-36");
-  expect(next.closest("div.space-y-2")!.className).toContain("shrink-0");
+  // PC（jsdom は matchMedia が無いので PC 扱い）: 欄＋スライダーの段も残りの幅を取る
+  expect(next.closest("div.space-y-2")!.className).toContain("flex-1");
+});
+
+describe("スマホのドラムの段は縮めない", () => {
+  asTouchOnlyDevice();
+  it("ドラムの段は shrink-0", () => {
+    render(<Harness />);
+    const next = screen.getByRole("slider", { name: "次の回復まで" });
+    expect(next.closest("div.space-y-2")!.className).toContain("shrink-0");
+  });
+});
+
+/**
+ * PC（マウスのある端末）の「次の回復まで」は、数字を打つ欄＋スライダー（2026-12-08 持ち主「PC での操作性が著しく悪かった」）。
+ * ★ 縛ること: 打った数・↑↓・スライダーが計算（全回復まで）に入る／空は未設定（30 分で計算）／全角でも入る／
+ *   30 を超えたら 30／ドラム（data-value の段）は出さない／ホイールは奪わない
+ */
+describe("「次の回復まで」（PC: 欄＋スライダー）", () => {
+  const slider = () => screen.getByRole("slider", { name: "次の回復まで" }) as HTMLInputElement;
+  const box = () => screen.getByRole("textbox", { name: "次の回復まで（分）" }) as HTMLInputElement;
+  const empty = () => /全回復まで\s*(\d+時間\d+分|\d+分)/.exec(document.body.textContent ?? "")?.[1];
+  const setGauge = (v: string) => fireEvent.change(screen.getByLabelText("現在のゲージ"), { target: { value: v } });
+
+  it("初めは欄が空（薄い字で 30）、スライダーは 30。ドラムの段は出さない", () => {
+    render(<Harness />);
+    expect(box().value).toBe("");
+    expect(box().placeholder).toBe("30");
+    expect(slider().value).toBe("30");
+    expect(document.querySelector("[data-value]")).toBeNull();
+  });
+
+  it("打った分が計算に入り、スライダーも動く。空に戻すと 30 分で計算", () => {
+    render(<Harness />);
+    setGauge("50");
+    expect(empty()).toBe("3時間0分");
+    fireEvent.change(box(), { target: { value: "12" } });
+    expect(slider().value).toBe("12");
+    expect(slider().getAttribute("aria-valuetext")).toBe("12分");
+    expect(empty()).toBe("2時間42分");
+    fireEvent.change(box(), { target: { value: "" } });
+    expect(slider().value).toBe("30");
+    expect(empty()).toBe("3時間0分");
+  });
+
+  it("全角の数字でも入る。30 を超えたら 30、数でない字は前の値のまま", () => {
+    render(<Harness />);
+    fireEvent.change(box(), { target: { value: "１２" } });
+    expect(slider().value).toBe("12");
+    fireEvent.change(box(), { target: { value: "99" } });
+    expect(slider().value).toBe("30");
+    fireEvent.change(box(), { target: { value: "7" } });
+    fireEvent.change(box(), { target: { value: "7a" } });
+    expect(slider().value).toBe("7");
+    // 欄を離れると値の表示に戻る
+    fireEvent.blur(box());
+    expect(box().value).toBe("7");
+  });
+
+  it("欄で ↑↓ は 1 分、Shift＋↑↓ は 5 分。0〜30 の外へは出ない", () => {
+    render(<Harness />);
+    fireEvent.focus(box());
+    fireEvent.keyDown(box(), { key: "ArrowDown" });
+    expect(slider().value).toBe("29");
+    fireEvent.keyDown(box(), { key: "ArrowDown", shiftKey: true });
+    expect(slider().value).toBe("24");
+    expect(box().value).toBe("24");
+    fireEvent.keyDown(box(), { key: "ArrowUp", shiftKey: true });
+    fireEvent.keyDown(box(), { key: "ArrowUp" });
+    expect(slider().value).toBe("30");
+  });
+
+  it("スライダーを動かすと欄にも出る", () => {
+    render(<Harness />);
+    fireEvent.change(slider(), { target: { value: "5" } });
+    expect(box().value).toBe("5");
+  });
+
+  it("ホイールは奪わない（ページのスクロールのまま）", () => {
+    render(<Harness />);
+    const e = new WheelEvent("wheel", { deltaY: 100, bubbles: true, cancelable: true });
+    slider().dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(false);
+    expect(slider().value).toBe("30");
+  });
 });
 
 describe("詳しい説明は閉じた「入力について」に残す（消さない）", () => {

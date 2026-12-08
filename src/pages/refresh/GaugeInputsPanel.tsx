@@ -4,6 +4,8 @@ import { NeuInput } from "../../components/ui/NeuInput";
 import { NeuButton } from "../../components/ui/NeuButton";
 import { SegmentedControl } from "../../components/ui/SegmentedControl";
 import { WheelPicker } from "../../components/ui/WheelPicker";
+import { MinuteSlider } from "../../components/ui/MinuteSlider";
+import { useTouchOnly } from "../../motion/environment";
 import { DECAY_INTERVAL_MIN } from "./lib/gaugeModel";
 import { SongSearchModal } from "../../components/SongSearchModal";
 import { onJacketError } from "../../lib/img";
@@ -70,6 +72,8 @@ export function GaugeInputsPanel({
     setSongId,
   } = inputs;
   const len = selectedSong?.musicTime ?? 0;
+  // 「次の回復まで」は、触るだけの端末（スマホ）はドラム、マウスのある端末（PC）は欄＋スライダー（2026-12-08）
+  const touchOnly = useTouchOnly();
 
   return (
     <>
@@ -150,23 +154,37 @@ export function GaugeInputsPanel({
 
                 {/* ★ ゲージ%だけでは「30分タイマーがどこまで進んでいるか」が分からない。
                     イベントの途中で開くのが普通なので、触らないままだと最大30分ずれる。
-                    ★ 0〜30分で上下限がはっきりしているので、ドラム式のピッカー（2026-11-25。前の円のダイヤルは場所を取りすぎた）。
-                      値の持ち方（空＝未設定＝30分で計算）と計算は前のまま。回していないときは 30 の段を出す */}
+                    ★ 0〜30分で上下限がはっきりしているので、スマホはドラム式のピッカー（2026-11-25。前の円のダイヤルは場所を取りすぎた）。
+                      PC はマウスホイールで 1 段ずつしか回らず操作しにくかったので、数字を打つ欄＋スライダー（2026-12-08 持ち主）。
+                      値の持ち方（空＝未設定＝30分で計算）と計算は前のまま。回していないときは 30 を出す */}
                 <Field
                   label="次の回復まで"
                   htmlFor="rg-next-decay"
                   hint="ゲージ画面の残り時間"
-                  className="shrink-0"
+                  className={touchOnly ? "shrink-0" : "min-w-64 flex-1"}
                 >
-                  <WheelPicker
-                    id="rg-next-decay"
-                    value={nextDecayMin}
-                    fallback={DECAY_INTERVAL_MIN}
-                    max={DECAY_INTERVAL_MIN}
-                    unit="分"
-                    valueText={`${Math.round(nextDecayMin ?? DECAY_INTERVAL_MIN)}分`}
-                    onChange={(v) => setNextDecay(String(v))}
-                  />
+                  {touchOnly ? (
+                    <WheelPicker
+                      id="rg-next-decay"
+                      value={nextDecayMin}
+                      fallback={DECAY_INTERVAL_MIN}
+                      max={DECAY_INTERVAL_MIN}
+                      unit="分"
+                      valueText={`${Math.round(nextDecayMin ?? DECAY_INTERVAL_MIN)}分`}
+                      onChange={(v) => setNextDecay(String(v))}
+                    />
+                  ) : (
+                    <MinuteSlider
+                      id="rg-next-decay"
+                      value={nextDecayMin}
+                      fallback={DECAY_INTERVAL_MIN}
+                      max={DECAY_INTERVAL_MIN}
+                      unit="分"
+                      valueText={`${Math.round(nextDecayMin ?? DECAY_INTERVAL_MIN)}分`}
+                      inputLabel="次の回復まで（分）"
+                      onChange={(v) => setNextDecay(v == null ? "" : String(v))}
+                    />
+                  )}
                 </Field>
               </div>
 

@@ -23,6 +23,7 @@ import { minutesToTarget, restMinutesToTarget } from "./lib/timeline";
 import { SOLO_DEFAULT_RATE, overheadForPace } from "./lib/liveAssumption";
 import { OVERHEAD_SEC } from "../../lib/overhead";
 import { fmtDuration } from "./lib/format";
+import { asTouchOnlyDevice } from "./touchOnlyForTest";
 
 // 開いたときの想定をみんなでライブに固定する（止まっている間の既定はひとりでライブ。印を戻しても期待値がずれないように）。
 // ひとりでライブの逆算は、下の describe で切り替えて確かめる
@@ -274,6 +275,7 @@ describe("保存・呼び出し（周回プラン）", () => {
  *   前は数が入っていると nextDecay.trim() で落ちていた。
  */
 describe("保存したプランの「次の回復まで」（空・壊れた値）", () => {
+  asTouchOnlyDevice();
   const KEY = "sekaimaster:plans:v1";
   const saveRaw = (nextDecay: unknown) =>
     localStorage.setItem(
