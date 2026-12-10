@@ -18346,6 +18346,32 @@
     "masterNotes": 1079
   },
   {
+    "id": "769",
+    "title": "PERFECT GREEN。",
+    "pronunciation": "ぱーふぇくとぐりーん",
+    "creatorArtistId": 175,
+    "artistName": "A4。",
+    "default": 2471801,
+    "Unit": "3_VBS",
+    "categories": [
+      "mv_3d"
+    ],
+    "publishedAt": 1796821500000,
+    "published": true,
+    "isNewlyWrittenMusic": true,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_769.webp",
+    "music_time": 95.6,
+    "event_rate": 106,
+    "singers": [9, 10, 11, 12, 22],
+    "maxSingers": 5,
+    "dancerCount": 1,
+    "expertLevel": 24,
+    "masterLevel": 29,
+    "masterNotes": 822,
+    "bannerCharacterId": 12
+  },
+  {
     "id": "773",
     "title": "ダーリン",
     "pronunciation": "だーりん",
