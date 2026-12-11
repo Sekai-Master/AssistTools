@@ -22,7 +22,7 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 26,
-    "appendLevel": 25,
+    "appendLevel": 26,
     "masterNotes": 1147
   },
   {
@@ -48,7 +48,7 @@
     "dancerCount": 5,
     "expertLevel": 24,
     "masterLevel": 29,
-    "appendLevel": 28,
+    "appendLevel": 29,
     "masterNotes": 975
   },
   {
@@ -98,9 +98,9 @@
     "singers": [1, 21, 22, 25],
     "maxSingers": 2,
     "dancerCount": 3,
-    "expertLevel": 28,
-    "masterLevel": 32,
-    "appendLevel": 34,
+    "expertLevel": 29,
+    "masterLevel": 33,
+    "appendLevel": 33,
     "masterNotes": 1060
   },
   {
@@ -181,7 +181,7 @@
     "dancerCount": 3,
     "expertLevel": 24,
     "masterLevel": 29,
-    "appendLevel": 31,
+    "appendLevel": 30,
     "masterNotes": 722
   },
   {
@@ -232,7 +232,7 @@
     "dancerCount": 3,
     "lyricsByOther": true,
     "expertLevel": 25,
-    "masterLevel": 29,
+    "masterLevel": 30,
     "masterNotes": 902
   },
   {
@@ -283,7 +283,7 @@
     "dancerCount": 3,
     "expertLevel": 23,
     "masterLevel": 28,
-    "appendLevel": 28,
+    "appendLevel": 29,
     "masterNotes": 824
   },
   {
@@ -492,7 +492,7 @@
     "dancerCount": 5,
     "expertLevel": 24,
     "masterLevel": 27,
-    "appendLevel": 25,
+    "appendLevel": 26,
     "masterNotes": 1224
   },
   {
@@ -569,7 +569,7 @@
     "dancerCount": 3,
     "expertLevel": 23,
     "masterLevel": 28,
-    "appendLevel": 27,
+    "appendLevel": 26,
     "masterNotes": 1039
   },
   {
@@ -595,7 +595,7 @@
     "dancerCount": 3,
     "lyricsByOther": true,
     "expertLevel": 27,
-    "masterLevel": 31,
+    "masterLevel": 32,
     "masterNotes": 1174
   },
   {
@@ -851,7 +851,7 @@
     "maxSingers": 5,
     "dancerCount": 3,
     "expertLevel": 26,
-    "masterLevel": 30,
+    "masterLevel": 31,
     "masterNotes": 973
   },
   {
@@ -1085,7 +1085,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 24,
-    "masterLevel": 27,
+    "masterLevel": 28,
     "masterNotes": 959
   },
   {
@@ -1293,7 +1293,7 @@
     "maxSingers": 4,
     "dancerCount": 1,
     "expertLevel": 26,
-    "masterLevel": 31,
+    "masterLevel": 32,
     "masterNotes": 1092
   },
   {
@@ -1343,7 +1343,8 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 23,
-    "masterLevel": 27,
+    "masterLevel": 28,
+    "appendLevel": 27,
     "masterNotes": 1016
   },
   {
@@ -1521,8 +1522,8 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 23,
-    "masterLevel": 28,
-    "appendLevel": 26,
+    "masterLevel": 29,
+    "appendLevel": 27,
     "masterNotes": 918,
     "bannerCharacterId": 8
   },
@@ -1867,7 +1868,7 @@
     "maxSingers": 3,
     "dancerCount": 1,
     "expertLevel": 24,
-    "masterLevel": 27,
+    "masterLevel": 28,
     "masterNotes": 1053
   },
   {
@@ -1945,7 +1946,7 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 28,
-    "appendLevel": 28,
+    "appendLevel": 27,
     "masterNotes": 871,
     "bannerCharacterId": 14
   },
@@ -2230,7 +2231,7 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 28,
-    "appendLevel": 26,
+    "appendLevel": 25,
     "masterNotes": 1247,
     "bannerCharacterId": 20
   },
@@ -2411,7 +2412,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 23,
-    "masterLevel": 27,
+    "masterLevel": 28,
     "masterNotes": 1074
   },
   {
@@ -2488,7 +2489,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 24,
-    "masterLevel": 29,
+    "masterLevel": 30,
     "appendLevel": 29,
     "masterNotes": 800,
     "bannerCharacterId": 11
@@ -2517,7 +2518,7 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 32,
-    "appendLevel": 33,
+    "appendLevel": 34,
     "masterNotes": 1224,
     "bannerCharacterId": 13
   },
@@ -2542,7 +2543,7 @@
     "singers": [21],
     "maxSingers": 1,
     "dancerCount": 1,
-    "expertLevel": 28,
+    "expertLevel": 29,
     "masterLevel": 32,
     "appendLevel": 35,
     "masterNotes": 1316
@@ -2624,7 +2625,7 @@
     "dancerCount": 1,
     "lyricsByOther": true,
     "expertLevel": 30,
-    "masterLevel": 34,
+    "masterLevel": 35,
     "masterNotes": 1742
   },
   {
@@ -2965,7 +2966,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 22,
-    "masterLevel": 26,
+    "masterLevel": 27,
     "masterNotes": 814,
     "bannerCharacterId": 6
   },
@@ -3094,7 +3095,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 22,
-    "masterLevel": 26,
+    "masterLevel": 27,
     "appendLevel": 24,
     "masterNotes": 703,
     "bannerCharacterId": 17
@@ -3120,7 +3121,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 25,
-    "masterLevel": 28,
+    "masterLevel": 29,
     "appendLevel": 29,
     "masterNotes": 859
   },
@@ -3223,7 +3224,7 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 31,
-    "appendLevel": 32,
+    "appendLevel": 33,
     "masterNotes": 1164
   },
   {
@@ -3430,8 +3431,8 @@
     "event_rate": 119,
     "dancerCount": 1,
     "lyricsByOther": true,
-    "expertLevel": 31,
-    "masterLevel": 35,
+    "expertLevel": 32,
+    "masterLevel": 36,
     "masterNotes": 1948
   },
   {
@@ -3481,7 +3482,7 @@
     "dancerCount": 1,
     "lyricsByOther": true,
     "expertLevel": 30,
-    "masterLevel": 35,
+    "masterLevel": 36,
     "masterNotes": 1888
   },
   {
@@ -3765,7 +3766,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 28,
-    "masterLevel": 32,
+    "masterLevel": 33,
     "masterNotes": 1654
   },
   {
@@ -3789,8 +3790,8 @@
     "singers": [21],
     "maxSingers": 1,
     "dancerCount": 1,
-    "expertLevel": 31,
-    "masterLevel": 35,
+    "expertLevel": 32,
+    "masterLevel": 36,
     "masterNotes": 1819
   },
   {
@@ -3949,7 +3950,7 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "appendLevel": 30,
+    "appendLevel": 29,
     "masterNotes": 1083,
     "bannerCharacterId": 9
   },
@@ -3975,7 +3976,7 @@
     "maxSingers": 2,
     "dancerCount": 1,
     "expertLevel": 26,
-    "masterLevel": 32,
+    "masterLevel": 31,
     "masterNotes": 1118
   },
   {
@@ -3999,7 +4000,7 @@
     "singers": [1, 2, 3, 4, 21],
     "maxSingers": 5,
     "dancerCount": 1,
-    "expertLevel": 25,
+    "expertLevel": 26,
     "masterLevel": 29,
     "masterNotes": 949
   },
@@ -4049,8 +4050,8 @@
     "singers": [21],
     "maxSingers": 1,
     "dancerCount": 1,
-    "expertLevel": 28,
-    "masterLevel": 33,
+    "expertLevel": 29,
+    "masterLevel": 34,
     "masterNotes": 2021
   },
   {
@@ -5138,7 +5139,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 23,
-    "masterLevel": 26,
+    "masterLevel": 25,
     "masterNotes": 860
   },
   {
@@ -5372,7 +5373,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 21,
-    "masterLevel": 26,
+    "masterLevel": 27,
     "masterNotes": 662,
     "bannerCharacterId": 20
   },
@@ -5627,7 +5628,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 23,
-    "masterLevel": 26,
+    "masterLevel": 25,
     "masterNotes": 997
   },
   {
@@ -5678,7 +5679,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 28,
-    "masterLevel": 33,
+    "masterLevel": 34,
     "masterNotes": 1521
   },
   {
@@ -5703,7 +5704,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 30,
-    "masterLevel": 35,
+    "masterLevel": 36,
     "masterNotes": 1763
   },
   {
@@ -5781,7 +5782,7 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "appendLevel": 29,
+    "appendLevel": 30,
     "masterNotes": 1179
   },
   {
@@ -6756,7 +6757,7 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "appendLevel": 31,
+    "appendLevel": 32,
     "masterNotes": 1397
   },
   {
@@ -6782,7 +6783,7 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 26,
-    "appendLevel": 24,
+    "appendLevel": 23,
     "masterNotes": 715
   },
   {
@@ -7062,7 +7063,7 @@
     "maxSingers": 2,
     "dancerCount": 1,
     "lyricsByOther": true,
-    "expertLevel": 25,
+    "expertLevel": 26,
     "masterLevel": 30,
     "masterNotes": 1409
   },
@@ -7089,7 +7090,7 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "appendLevel": 33,
+    "appendLevel": 34,
     "masterNotes": 1066,
     "bannerCharacterId": 19
   },
@@ -7271,7 +7272,7 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 26,
-    "appendLevel": 25,
+    "appendLevel": 24,
     "masterNotes": 852
   },
   {
@@ -7700,7 +7701,7 @@
     "maxSingers": 3,
     "dancerCount": 1,
     "expertLevel": 29,
-    "masterLevel": 32,
+    "masterLevel": 33,
     "masterNotes": 1626
   },
   {
@@ -7724,7 +7725,7 @@
     "singers": [21],
     "maxSingers": 1,
     "dancerCount": 1,
-    "expertLevel": 31,
+    "expertLevel": 32,
     "masterLevel": 37,
     "masterNotes": 2015
   },
@@ -8816,7 +8817,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 25,
-    "masterLevel": 30,
+    "masterLevel": 29,
     "masterNotes": 1245,
     "bannerCharacterId": 10
   },
@@ -8870,7 +8871,7 @@
     "lyricsByOther": true,
     "expertLevel": 24,
     "masterLevel": 28,
-    "appendLevel": 27,
+    "appendLevel": 28,
     "masterNotes": 821,
     "bannerCharacterId": 1
   },
@@ -9098,7 +9099,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 22,
-    "masterLevel": 26,
+    "masterLevel": 27,
     "appendLevel": 27,
     "masterNotes": 619
   },
@@ -10434,7 +10435,7 @@
     "maxSingers": 3,
     "dancerCount": 1,
     "expertLevel": 24,
-    "masterLevel": 28,
+    "masterLevel": 27,
     "masterNotes": 898
   },
   {
@@ -10875,7 +10876,7 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 29,
-    "appendLevel": 32,
+    "appendLevel": 33,
     "masterNotes": 998
   },
   {
@@ -10931,7 +10932,7 @@
     "dancerCount": 1,
     "lyricsByOther": true,
     "expertLevel": 24,
-    "masterLevel": 28,
+    "masterLevel": 29,
     "masterNotes": 954
   },
   {
@@ -11369,7 +11370,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 23,
-    "masterLevel": 27,
+    "masterLevel": 26,
     "masterNotes": 783
   },
   {
@@ -11447,7 +11448,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 24,
-    "masterLevel": 30,
+    "masterLevel": 29,
     "masterNotes": 1171
   },
   {
@@ -11729,7 +11730,7 @@
     "maxSingers": 3,
     "dancerCount": 1,
     "expertLevel": 25,
-    "masterLevel": 30,
+    "masterLevel": 29,
     "masterNotes": 1053
   },
   {
@@ -11856,7 +11857,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 26,
-    "masterLevel": 32,
+    "masterLevel": 31,
     "masterNotes": 1178
   },
   {
@@ -12959,7 +12960,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 25,
-    "masterLevel": 31,
+    "masterLevel": 30,
     "masterNotes": 1021
   },
   {
@@ -12985,7 +12986,7 @@
     "dancerCount": 1,
     "expertLevel": 29,
     "masterLevel": 33,
-    "appendLevel": 36,
+    "appendLevel": 37,
     "masterNotes": 1493
   },
   {
@@ -13214,7 +13215,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "lyricsByOther": true,
-    "expertLevel": 28,
+    "expertLevel": 26,
     "masterLevel": 30,
     "masterNotes": 1215
   },
@@ -13265,7 +13266,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 26,
-    "masterLevel": 32,
+    "masterLevel": 31,
     "appendLevel": 33,
     "masterNotes": 1142
   },
@@ -13445,7 +13446,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 26,
-    "masterLevel": 32,
+    "masterLevel": 31,
     "appendLevel": 34,
     "masterNotes": 1057
   },
@@ -13497,7 +13498,7 @@
     "maxSingers": 4,
     "dancerCount": 1,
     "expertLevel": 22,
-    "masterLevel": 27,
+    "masterLevel": 26,
     "masterNotes": 408
   },
   {
@@ -14014,7 +14015,7 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "appendLevel": 31,
+    "appendLevel": 30,
     "masterNotes": 1103
   },
   {
@@ -14343,7 +14344,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 23,
-    "masterLevel": 28,
+    "masterLevel": 29,
     "masterNotes": 825,
     "bannerCharacterId": 15
   },
@@ -14395,7 +14396,7 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 27,
-    "appendLevel": 25,
+    "appendLevel": 26,
     "masterNotes": 961
   },
   {
@@ -14498,7 +14499,7 @@
     "maxSingers": 3,
     "dancerCount": 1,
     "expertLevel": 21,
-    "masterLevel": 26,
+    "masterLevel": 25,
     "masterNotes": 607
   },
   {
@@ -14600,7 +14601,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 24,
-    "masterLevel": 28,
+    "masterLevel": 27,
     "masterNotes": 902
   },
   {
@@ -14853,7 +14854,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "lyricsByOther": true,
-    "expertLevel": 27,
+    "expertLevel": 28,
     "masterLevel": 33,
     "appendLevel": 36,
     "masterNotes": 1403
@@ -15037,7 +15038,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 24,
-    "masterLevel": 28,
+    "masterLevel": 27,
     "masterNotes": 832
   },
   {
@@ -15472,7 +15473,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 28,
-    "masterLevel": 33,
+    "masterLevel": 32,
     "appendLevel": 36,
     "masterNotes": 1821
   },
@@ -16082,7 +16083,7 @@
     "maxSingers": 4,
     "dancerCount": 1,
     "expertLevel": 24,
-    "masterLevel": 29,
+    "masterLevel": 28,
     "masterNotes": 935
   },
   {
@@ -16745,7 +16746,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 25,
-    "masterLevel": 30,
+    "masterLevel": 29,
     "masterNotes": 930
   },
   {
@@ -16770,7 +16771,7 @@
     "maxSingers": 3,
     "dancerCount": 1,
     "expertLevel": 25,
-    "masterLevel": 29,
+    "masterLevel": 28,
     "masterNotes": 1018
   },
   {
@@ -17388,7 +17389,8 @@
     "default": 2368201,
     "Unit": "2_MMJ",
     "categories": [
-      "mv_3d"
+      "mv_3d",
+      "mv_2d"
     ],
     "publishedAt": 1786799100000,
     "published": true,
@@ -17452,7 +17454,7 @@
     "maxSingers": 6,
     "dancerCount": 1,
     "expertLevel": 25,
-    "masterLevel": 29,
+    "masterLevel": 28,
     "appendLevel": 30,
     "masterNotes": 930
   },
@@ -17757,7 +17759,7 @@
     "maxSingers": 6,
     "dancerCount": 1,
     "expertLevel": 24,
-    "masterLevel": 28,
+    "masterLevel": 29,
     "masterNotes": 772
   },
   {
@@ -18342,7 +18344,7 @@
     "maxSingers": 5,
     "dancerCount": 1,
     "expertLevel": 25,
-    "masterLevel": 29,
+    "masterLevel": 28,
     "masterNotes": 1079
   },
   {
@@ -18442,7 +18444,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 23,
-    "masterLevel": 28,
+    "masterLevel": 27,
     "masterNotes": 935
   },
   {
@@ -18476,8 +18478,8 @@
     "pronunciation": "れぐるす りみっくす",
     "creatorArtistId": 345,
     "artistName": "ゆうゆ REMIX by かねこちはる",
-    "default": 2171401,
-    "Unit": "0_VS",
+    "default": 2271401,
+    "Unit": "1_L/n",
     "categories": [
       "image"
     ],
@@ -18519,7 +18521,7 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 31,
-    "appendLevel": 34,
+    "appendLevel": 35,
     "masterNotes": 1442
   },
   {
@@ -18646,7 +18648,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 23,
-    "masterLevel": 27,
+    "masterLevel": 28,
     "masterNotes": 1056
   },
   {
@@ -18869,7 +18871,7 @@
     "maxSingers": 1,
     "dancerCount": 1,
     "expertLevel": 22,
-    "masterLevel": 26,
+    "masterLevel": 25,
     "masterNotes": 539
   },
   {
@@ -19202,5 +19204,31 @@
     "expertLevel": 23,
     "masterLevel": 27,
     "masterNotes": 806
+  },
+  {
+    "id": "841",
+    "title": "ダンサーインザバニー",
+    "pronunciation": "だんさーいんざばにー",
+    "creatorArtistId": 221,
+    "artistName": "宮守文学",
+    "default": 2571901,
+    "Unit": "4_WxS",
+    "categories": [
+      "mv_2d"
+    ],
+    "publishedAt": 1796968800000,
+    "published": true,
+    "isNewlyWrittenMusic": true,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_841.webp",
+    "music_time": 113.1,
+    "event_rate": 111,
+    "singers": [13, 14, 15, 16, 21, 26],
+    "maxSingers": 5,
+    "dancerCount": 1,
+    "expertLevel": 24,
+    "masterLevel": 30,
+    "masterNotes": 891,
+    "bannerCharacterId": 16
   }
 ]
