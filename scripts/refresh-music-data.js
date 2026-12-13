@@ -18,6 +18,7 @@ import {
   resolveVocals,
   stringifyCompactNumbers,
 } from './lib/musicBingoFields.mjs';
+import { levelPlusField, levelPlusFields } from './lib/musicLevelPlus.mjs';
 import { newCreatorSuspects } from './lib/creatorMembers.mjs';
 import { bannerFields, indexBannerCharacters, previousBannersFrom, resolveBanners } from './lib/musicBanner.mjs';
 
@@ -233,6 +234,8 @@ async function toThumbnail(input) {
         // 協力ライブ用。ソロと 1〜5枠から違う曲が7割あるので別に持つ。
         skillScoreMulti: meta ? roundAll(meta.skill_score_multi) : null,
         feverScore: meta ? round(meta.fever_score) : null,
+        // レベルの「+」（v7.2.0 から）。+ の譜面だけ isPlus: true を最後に足す。playLevel は数のまま（scripts/lib/musicLevelPlus.mjs）
+        ...levelPlusField(d),
       };
     }
     return out;
@@ -308,6 +311,8 @@ async function toThumbnail(input) {
       ...difficultyFields(diffByMusic.get(m.id)),
       // ビンゴの曲を選ぶ小窓の「バナー曲だけ」用。バナーの無い曲には項目自体を書かない
       ...bannerFields(m.id, banners.bannerOf),
+      // レベルの「+」（v7.2.0 から）。+ の譜面がある難易度だけ masterPlus などを最後に足す（scripts/lib/musicLevelPlus.mjs）
+      ...levelPlusFields(diffByMusic.get(m.id)),
     };
   });
 

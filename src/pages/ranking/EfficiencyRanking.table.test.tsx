@@ -20,6 +20,8 @@ const ENVY_MASTER: RankingMusic = {
   title: "独りんぼエンヴィー",
   difficulty: "master",
   playLevel: 26,
+  // ゲームの v7.2.0（2026-12-11）から 26+（マスタの isPlus）。+ は表示だけで、並べ替え・絞り込みは 26 のまま
+  isPlus: true,
   noteCount: 589,
   baseScore: 1.13309,
   skillScoreSolo: [0.073695, 0.064296, 0.070625, 0.082429, 0.069849, 0.085787],
@@ -460,5 +462,49 @@ describe("検分の直し", () => {
     fireEvent.click(screen.getByRole("button", { name: "自分の編成で計算する" }));
     const sw = screen.getByRole("checkbox", { name: "自分の条件で計算する" });
     await waitFor(() => expect(document.activeElement).toBe(sw));
+  });
+});
+
+/**
+ * レベルの「+」（ゲームの v7.2.0、2026-12-11 から）。
+ * ★ + は表示だけ。公式の説明は「スコア・ミッション・抽選範囲などは数値を参照」。並べ替え・絞り込みは数のまま。
+ */
+describe("レベルの「+」は表示だけ", () => {
+  const row = (key: string) => rows().find((r) => r.dataset.rankingRow === key)?.textContent ?? "";
+
+  it("+ の譜面の札は「26+」、+ でない譜面は数だけ", () => {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, allDiffs: true }));
+    draw();
+    expect(row("074-master")).toContain("MASTER26+");
+    expect(row("074-expert")).toContain("EXPERT22");
+    expect(row("074-expert")).not.toContain("+");
+    expect(row("186-master")).toContain("MASTER33");
+    expect(row("186-master")).not.toContain("+");
+  });
+
+  it("譜面レベルの絞り込みは数で見る（26+ は 26〜26 に入る）", () => {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, allDiffs: true, lvMin: 26, lvMax: 26 }));
+    draw();
+    expect(rowKeys()).toEqual(["074-master"]);
+  });
+
+  it("オートの換算に使う曲の選択肢も「26+」", () => {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, allDiffs: true }));
+    draw();
+    fireEvent.click(tab("オート"));
+    const select = screen.getByRole("combobox", { name: "換算に使う曲" }) as HTMLSelectElement;
+    const options = [...select.options].map((o) => o.textContent ?? "");
+    expect(options.find((t) => t.includes("独りんぼエンヴィー（master"))).toMatch(/（master 26\+）$/);
+    expect(options.filter((t) => t.includes("+"))).toHaveLength(1);
+  });
+
+  it("「ライボがなくなるまで」の文の札も「26+」", () => {
+    localStorage.setItem(STORE_KEY, JSON.stringify({ v: 2, allDiffs: true, autoFrom: "lb" }));
+    draw();
+    fireEvent.click(tab("オート"));
+    const select = screen.getByRole("combobox", { name: "換算に使う曲" }) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: "074-master" } });
+    const line = screen.getByText(/がなくなるまで まわすと$/).closest("p")?.textContent ?? "";
+    expect(line).toContain("「独りんぼエンヴィー」MASTER26+");
   });
 });

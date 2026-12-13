@@ -37,6 +37,10 @@ export interface BingoMusic {
   masterLevel?: number;
   /** APPEND の譜面がある曲だけ。 */
   appendLevel?: number;
+  /** レベルに「+」が付く譜面（v7.2.0 から。表示だけで、お題の判定はレベルの数で見る。scripts/lib/musicLevelPlus.mjs）。 */
+  expertPlus?: boolean;
+  masterPlus?: boolean;
+  appendPlus?: boolean;
   /** MASTER のノーツ数。 */
   masterNotes?: number;
   /** バナー曲なら、その回のバナーのキャラの id（scripts/lib/musicBanner.mjs。ワールドリンクの曲は無い）。曲を選ぶ小窓の「バナー曲だけ」に使う。 */

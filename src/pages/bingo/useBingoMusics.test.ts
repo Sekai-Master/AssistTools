@@ -75,6 +75,14 @@ describe("parseMusics（お題ビンゴ用の項目）", () => {
     expect(parseMusics([{ ...base, singers: "1,2" }])[0].singers).toBeUndefined();
   });
 
+  // scripts/lib/musicLevelPlus.mjs が + の譜面にだけ書く（v7.2.0 から）。true だけ通す
+  it("レベルの「+」（expertPlus・masterPlus・appendPlus）は true だけ読み、レベルの数は変えない", () => {
+    const [m] = parseMusics([{ ...base, masterLevel: 31, masterPlus: true, appendLevel: 30, appendPlus: true }]);
+    expect(m).toMatchObject({ masterLevel: 31, masterPlus: true, appendLevel: 30, appendPlus: true, expertPlus: false });
+    const [bad] = parseMusics([{ ...base, masterLevel: 31, masterPlus: "true", appendPlus: 1, expertPlus: null }]);
+    expect(bad).toMatchObject({ masterLevel: 31, masterPlus: false, appendPlus: false, expertPlus: false });
+  });
+
   // scripts/lib/musicBanner.mjs が書く。ゲームのキャラ（1〜26）の整数だけ通す
   it("バナーのキャラ（bannerCharacterId）は 1〜26 の整数だけ読む", () => {
     expect(parseMusics([{ ...base, bannerCharacterId: 20 }])[0].bannerCharacterId).toBe(20);

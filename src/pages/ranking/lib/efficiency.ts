@@ -120,6 +120,11 @@ export interface EfficiencyEntry {
   title: string;
   difficulty: string;
   playLevel: number | null;
+  /**
+   * レベルに「+」が付く譜面（v7.2.0 から。表示だけ。src/lib/musicLevel.ts）。
+   * 並べ替え・絞り込み・計算は playLevel の数だけを見る。
+   */
+  isPlus?: boolean;
   noteCount: number | null;
   /** スキル無しでAPしたときのスコア率（ソロ）。 */
   baseScore: number | null;

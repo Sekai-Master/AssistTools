@@ -45,6 +45,7 @@ import {
   type PassCourse,
 } from "./lib/lbRun";
 import { numOrUndef } from "../../lib/num";
+import { levelText } from "../../lib/musicLevel";
 import { MULTI_LIVE_SUSPENDED } from "../../lib/liveSuspension";
 import { SOLO_OVERHEAD_PROVISIONAL } from "../../lib/overhead";
 import { cn } from "../../lib/utils";
@@ -302,9 +303,12 @@ function loadStored(): Stored {
 function DifficultyBadge({
   difficulty,
   level,
+  plus,
 }: {
   difficulty: string;
   level: number | null;
+  /** レベルに「+」が付く譜面（表示だけ。src/lib/musicLevel.ts）。 */
+  plus?: boolean;
 }) {
   const key = difficulty as Difficulty;
   const color = DIFFICULTY_COLOR[key];
@@ -323,7 +327,7 @@ function DifficultyBadge({
       </span>
       {level != null && (
         <span className="text-xs font-bold tabular-nums" style={{ color }}>
-          {level}
+          {levelText(level, plus)}
         </span>
       )}
     </span>
@@ -1288,6 +1292,7 @@ export default function EfficiencyRanking() {
                             <DifficultyBadge
                               difficulty={r.difficulty}
                               level={r.playLevel}
+                              plus={r.isPlus}
                             />
                             <span className="font-num tabular-nums">
                               {mss(r.musicTime)}
@@ -1436,7 +1441,7 @@ export default function EfficiencyRanking() {
                 {ranked.map((r, i) => (
                   <option key={keyOf(r)} value={keyOf(r)}>
                     {i + 1}位 {r.title}（{r.difficulty}
-                    {r.playLevel != null ? ` ${r.playLevel}` : ""}）
+                    {r.playLevel != null ? ` ${levelText(r.playLevel, r.isPlus)}` : ""}）
                   </option>
                 ))}
               </select>
@@ -1546,6 +1551,7 @@ export default function EfficiencyRanking() {
                   <DifficultyBadge
                     difficulty={best.difficulty}
                     level={best.playLevel}
+                    plus={best.isPlus}
                   />
                 </span>
                 {` を ${effTaki}焚きで ${Math.max(0, Number(windowMin) || 0)}分 まわすと`}
@@ -1615,6 +1621,7 @@ export default function EfficiencyRanking() {
                   <DifficultyBadge
                     difficulty={best.difficulty}
                     level={best.playLevel}
+                    plus={best.isPlus}
                   />
                 </span>
                 {autoFrom === "lb"
