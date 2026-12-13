@@ -33,14 +33,15 @@ function open(key: string) {
   return within(screen.getByRole("dialog")).getAllByRole("listitem");
 }
 
-/** 「MASTER Lv.33」「MASTER 650ノーツ」などから数を取り出す。形が違えば NaN。 */
+/** 「MASTER Lv.33」「MASTER Lv.31+」「MASTER 650ノーツ」などから数を取り出す。形が違えば NaN。 */
 const numberIn = (hint: string, pattern: RegExp) => Number(pattern.exec(hint)?.[1] ?? NaN);
 
 describe("お題の小窓の、曲名の下の値", () => {
+  // ★ レベルの「+」（v7.2.0 から）は表示だけ。「Lv.32 以上」の判定は数で見るので、31+ は入らず 32+ は入る
   it.each([
-    ["dm32", (h: string) => numberIn(h, /^MASTER Lv\.(\d+)$/) >= 32],
-    ["de28", (h: string) => numberIn(h, /^EXPERT Lv\.(\d+)$/) >= 28],
-    ["da", (h: string) => numberIn(h, /^APPEND Lv\.(\d+)$/) > 0],
+    ["dm32", (h: string) => numberIn(h, /^MASTER Lv\.(\d+)\+?$/) >= 32],
+    ["de28", (h: string) => numberIn(h, /^EXPERT Lv\.(\d+)\+?$/) >= 28],
+    ["da", (h: string) => numberIn(h, /^APPEND Lv\.(\d+)\+?$/) > 0],
     ["dn7", (h: string) => numberIn(h, /^MASTER (\d+)ノーツ$/) < 700],
     ["a2021", (h: string) => /^2021\/\d{2}\/\d{2}$/.test(h)],
     ["a0", (h: string) => h === "2020/09/30"],
@@ -51,6 +52,17 @@ describe("お題の小窓の、曲名の下の値", () => {
       const hint = li.querySelector(".text-xs")?.textContent ?? "";
       expect(ok(hint), hint).toBe(true);
     }
+  });
+
+  // 楽曲データの + の欄（masterPlus・appendPlus）と、小窓の「+」が曲ごとに一致する
+  it.each([
+    ["dm32", "masterPlus"],
+    ["da", "appendPlus"],
+  ] as const)("%s: レベルの「+」は楽曲データの %s の曲にだけ付く", (key, field) => {
+    const songs = listOdaiSongs(odaiOf(key), MUSICS);
+    const hints = open(key).map((li) => li.querySelector(".text-xs")?.textContent ?? "");
+    expect(hints).toHaveLength(songs.length);
+    songs.forEach((m, i) => expect(hints[i].endsWith("+"), `${m.title} ${hints[i]}`).toBe(m[field] === true));
   });
 
   it("読みのお題は、曲の読みをそのまま出す", () => {

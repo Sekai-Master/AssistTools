@@ -53,3 +53,37 @@ describe("useRankingMusics の読み込み中", () => {
     expect(result.current.error).not.toBeNull();
   });
 });
+
+describe("useRankingMusics のレベルの「+」", () => {
+  const scoreOf = (playLevel: number, extra: Record<string, unknown> = {}) => ({
+    playLevel,
+    noteCount: 500,
+    baseScore: 1.1,
+    skillScoreSolo: [0.05, 0.05, 0.05, 0.05, 0.05, 0.05],
+    ...extra,
+  });
+
+  it("+ の譜面だけ isPlus が true。playLevel は数のまま", async () => {
+    const musics = [{ id: "074", title: "独りんぼエンヴィー" }];
+    const scores = {
+      "074": {
+        expert: scoreOf(22),
+        master: scoreOf(26, { isPlus: true }),
+        append: scoreOf(27, { isPlus: "true" }),
+      },
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) =>
+        Promise.resolve(new Response(JSON.stringify(url.includes("musicScoreData") ? scores : musics))),
+      ),
+    );
+    const { result } = renderHook(() => useRankingMusics());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const byDiff = Object.fromEntries(result.current.entries.map((e) => [e.difficulty, e]));
+    expect(byDiff.master).toMatchObject({ playLevel: 26, isPlus: true });
+    expect(byDiff.expert).toMatchObject({ playLevel: 22, isPlus: false });
+    // true 以外の値は + にしない
+    expect(byDiff.append).toMatchObject({ playLevel: 27, isPlus: false });
+  });
+});

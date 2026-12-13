@@ -48,6 +48,8 @@ export const DIFFICULTY_COLOR: Record<Difficulty, string> = {
 
 interface RawDifficulty {
   playLevel?: unknown;
+  /** + の譜面だけにある（scripts/lib/musicLevelPlus.mjs）。 */
+  isPlus?: unknown;
   noteCount?: unknown;
   baseScore?: unknown;
   skillScoreSolo?: unknown;
@@ -103,6 +105,7 @@ function parse(rawMusics: unknown, rawScores: unknown): RankingMusic[] {
         title: m.title,
         difficulty: key,
         playLevel: isNum(d.playLevel) ? d.playLevel : null,
+        isPlus: d.isPlus === true,
         noteCount: isNum(d.noteCount) ? d.noteCount : null,
         baseScore,
         skillScoreSolo,

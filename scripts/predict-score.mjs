@@ -77,7 +77,7 @@ const multiCoef = (s, other) => 110 + Math.floor(s / 17000) + Math.min(13, Math.
 const leader = deck[0];
 const total = deck.reduce((a, b) => a + b, 0);
 
-console.log(`${m.title} / ${diff.toUpperCase()} (Lv${d.playLevel}, ${d.noteCount}notes, ${m.music_time}s, 基礎点${m.event_rate})`);
+console.log(`${m.title} / ${diff.toUpperCase()} (Lv${d.playLevel}${d.isPlus === true ? '+' : ''}, ${d.noteCount}notes, ${m.music_time}s, 基礎点${m.event_rate})`);
 console.log(`総合力 ${power.toLocaleString()} ／ 編成 [${deck.join(', ')}] ／ リーダー ${leader} ／ 内部値 ${total}`);
 console.log(`ライブ種別 ${live} ／ ボーナス ${bonus}% ／ ${taki}焚き`);
 console.log(`前提: 全ノーツPERFECT（AP）。1ノーツでも取りこぼすと下振れます。`);

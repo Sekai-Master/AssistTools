@@ -7,6 +7,7 @@
  *   m2・mo・m3 MV ／ a<年>・a0 追加 ／ da・dm32・dm33・dl26・de28・dn7 譜面 ／ kl 作り手 ／ c<作者 id> 作者
  */
 import type { UnitKey } from "../../lib/units";
+import { levelText } from "../../lib/musicLevel";
 import { CHARACTERS, UNIT_KEY } from "../deck/lib/characters";
 import type { BingoMusic } from "./bingoLogic";
 import { UNIT_OPTIONS } from "./bingoConstants";
@@ -445,10 +446,12 @@ const chartDef = (
   hint: (m: BingoMusic) => string | null
 ): OdaiDef => ({ key, kind: "chart", caption, text: chunks.join(""), chunks, test, hint });
 
-const levelHint = (label: string, level: number | undefined) => (level !== undefined ? `${label} Lv.${level}` : null);
-const appendHint = (m: BingoMusic) => levelHint("APPEND", m.appendLevel);
-const masterHint = (m: BingoMusic) => levelHint("MASTER", m.masterLevel);
-const expertHint = (m: BingoMusic) => levelHint("EXPERT", m.expertLevel);
+// ★ 「MASTER Lv.31+」の + は表示だけ。お題の判定（Lv.32 以上など）はレベルの数で見る（31+ は Lv.31。src/lib/musicLevel.ts）
+const levelHint = (label: string, level: number | undefined, plus: boolean | undefined) =>
+  level !== undefined ? `${label} Lv.${levelText(level, plus)}` : null;
+const appendHint = (m: BingoMusic) => levelHint("APPEND", m.appendLevel, m.appendPlus);
+const masterHint = (m: BingoMusic) => levelHint("MASTER", m.masterLevel, m.masterPlus);
+const expertHint = (m: BingoMusic) => levelHint("EXPERT", m.expertLevel, m.expertPlus);
 const notesHint = (m: BingoMusic) => (m.masterNotes !== undefined ? `MASTER ${m.masterNotes}ノーツ` : null);
 
 const chartDefs: OdaiDef[] = [

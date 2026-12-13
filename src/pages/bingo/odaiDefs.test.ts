@@ -251,6 +251,22 @@ describe("追加された年", () => {
   });
 });
 
+// ★ ゲームの v7.2.0（2026-12-11）から、MASTER と APPEND の一部のレベルに「+」が付く。+ は表示だけ
+describe("レベルの「+」", () => {
+  it("曲名の下の値は「MASTER Lv.31+」。+ でない譜面は数だけ", () => {
+    expect(def("dm32").hint?.(song({ masterLevel: 32, masterPlus: true }))).toBe("MASTER Lv.32+");
+    expect(def("dm32").hint?.(song({ masterLevel: 32 }))).toBe("MASTER Lv.32");
+    expect(def("da").hint?.(song({ appendLevel: 30, appendPlus: true }))).toBe("APPEND Lv.30+");
+    expect(def("de28").hint?.(song({ expertLevel: 28, expertPlus: true }))).toBe("EXPERT Lv.28+");
+  });
+
+  it("お題の判定はレベルの数で見る（31+ は Lv.32 以上に入らない・26+ は Lv.26 以下に入る）", () => {
+    expect(def("dm32").test(song({ masterLevel: 31, masterPlus: true }))).toBe(false);
+    expect(def("dl26").test(song({ masterLevel: 26, masterPlus: true }))).toBe(true);
+    expect(def("dm33").test(song({ masterLevel: 33, masterPlus: true }))).toBe(true);
+  });
+});
+
 // ---- コード ----
 
 describe("コード（鍵）", () => {

@@ -29,6 +29,9 @@ function bingoFields(r: Record<string, unknown>): Partial<BingoMusic> {
     expertLevel: count(r.expertLevel),
     masterLevel: count(r.masterLevel),
     appendLevel: count(r.appendLevel),
+    expertPlus: r.expertPlus === true,
+    masterPlus: r.masterPlus === true,
+    appendPlus: r.appendPlus === true,
     masterNotes: count(r.masterNotes),
     bannerCharacterId: characterId(r.bannerCharacterId),
   };
