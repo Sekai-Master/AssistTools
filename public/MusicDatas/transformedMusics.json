@@ -49,7 +49,8 @@
     "expertLevel": 24,
     "masterLevel": 29,
     "appendLevel": 29,
-    "masterNotes": 975
+    "masterNotes": 975,
+    "masterPlus": true
   },
   {
     "id": "003",
@@ -101,7 +102,8 @@
     "expertLevel": 29,
     "masterLevel": 33,
     "appendLevel": 33,
-    "masterNotes": 1060
+    "masterNotes": 1060,
+    "appendPlus": true
   },
   {
     "id": "008",
@@ -128,7 +130,8 @@
     "lyricsByOther": true,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 903
+    "masterNotes": 903,
+    "masterPlus": true
   },
   {
     "id": "010",
@@ -182,7 +185,8 @@
     "expertLevel": 24,
     "masterLevel": 29,
     "appendLevel": 30,
-    "masterNotes": 722
+    "masterNotes": 722,
+    "appendPlus": true
   },
   {
     "id": "013",
@@ -310,7 +314,8 @@
     "dancerCount": 3,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1145
+    "masterNotes": 1145,
+    "masterPlus": true
   },
   {
     "id": "022",
@@ -336,7 +341,8 @@
     "expertLevel": 26,
     "masterLevel": 30,
     "appendLevel": 31,
-    "masterNotes": 979
+    "masterNotes": 979,
+    "masterPlus": true
   },
   {
     "id": "026",
@@ -363,7 +369,8 @@
     "expertLevel": 25,
     "masterLevel": 30,
     "appendLevel": 30,
-    "masterNotes": 952
+    "masterNotes": 952,
+    "masterPlus": true
   },
   {
     "id": "027",
@@ -388,7 +395,8 @@
     "dancerCount": 3,
     "expertLevel": 23,
     "masterLevel": 28,
-    "masterNotes": 989
+    "masterNotes": 989,
+    "masterPlus": true
   },
   {
     "id": "028",
@@ -413,7 +421,8 @@
     "dancerCount": 3,
     "expertLevel": 27,
     "masterLevel": 32,
-    "masterNotes": 1198
+    "masterNotes": 1198,
+    "masterPlus": true
   },
   {
     "id": "036",
@@ -440,7 +449,8 @@
     "dancerCount": 3,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 1437
+    "masterNotes": 1437,
+    "masterPlus": true
   },
   {
     "id": "038",
@@ -466,7 +476,8 @@
     "dancerCount": 3,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 967
+    "masterNotes": 967,
+    "masterPlus": true
   },
   {
     "id": "041",
@@ -493,7 +504,8 @@
     "expertLevel": 24,
     "masterLevel": 27,
     "appendLevel": 26,
-    "masterNotes": 1224
+    "masterNotes": 1224,
+    "masterPlus": true
   },
   {
     "id": "043",
@@ -518,7 +530,8 @@
     "dancerCount": 3,
     "expertLevel": 27,
     "masterLevel": 30,
-    "masterNotes": 1131
+    "masterNotes": 1131,
+    "masterPlus": true
   },
   {
     "id": "044",
@@ -570,7 +583,8 @@
     "expertLevel": 23,
     "masterLevel": 28,
     "appendLevel": 26,
-    "masterNotes": 1039
+    "masterNotes": 1039,
+    "appendPlus": true
   },
   {
     "id": "046",
@@ -671,7 +685,8 @@
     "dancerCount": 3,
     "expertLevel": 30,
     "masterLevel": 35,
-    "masterNotes": 1666
+    "masterNotes": 1666,
+    "masterPlus": true
   },
   {
     "id": "050",
@@ -696,7 +711,8 @@
     "dancerCount": 3,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 986
+    "masterNotes": 986,
+    "masterPlus": true
   },
   {
     "id": "051",
@@ -749,7 +765,9 @@
     "masterLevel": 29,
     "appendLevel": 25,
     "masterNotes": 863,
-    "bannerCharacterId": 16
+    "bannerCharacterId": 16,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "054",
@@ -802,7 +820,8 @@
     "expertLevel": 24,
     "masterLevel": 28,
     "masterNotes": 895,
-    "bannerCharacterId": 10
+    "bannerCharacterId": 10,
+    "masterPlus": true
   },
   {
     "id": "057",
@@ -904,7 +923,8 @@
     "expertLevel": 26,
     "masterLevel": 29,
     "masterNotes": 767,
-    "bannerCharacterId": 18
+    "bannerCharacterId": 18,
+    "masterPlus": true
   },
   {
     "id": "063",
@@ -957,7 +977,8 @@
     "masterLevel": 30,
     "appendLevel": 31,
     "masterNotes": 1190,
-    "bannerCharacterId": 2
+    "bannerCharacterId": 2,
+    "appendPlus": true
   },
   {
     "id": "066",
@@ -1008,7 +1029,8 @@
     "dancerCount": 3,
     "expertLevel": 22,
     "masterLevel": 26,
-    "masterNotes": 829
+    "masterNotes": 829,
+    "masterPlus": true
   },
   {
     "id": "068",
@@ -1034,7 +1056,8 @@
     "dancerCount": 3,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1057
+    "masterNotes": 1057,
+    "masterPlus": true
   },
   {
     "id": "069",
@@ -1061,7 +1084,8 @@
     "expertLevel": 24,
     "masterLevel": 28,
     "appendLevel": 28,
-    "masterNotes": 1040
+    "masterNotes": 1040,
+    "masterPlus": true
   },
   {
     "id": "070",
@@ -1137,7 +1161,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 873
+    "masterNotes": 873,
+    "masterPlus": true
   },
   {
     "id": "073",
@@ -1188,7 +1213,8 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 26,
-    "masterNotes": 589
+    "masterNotes": 589,
+    "masterPlus": true
   },
   {
     "id": "075",
@@ -1214,7 +1240,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 28,
-    "masterNotes": 833
+    "masterNotes": 833,
+    "masterPlus": true
   },
   {
     "id": "076",
@@ -1241,7 +1268,8 @@
     "expertLevel": 23,
     "masterLevel": 27,
     "appendLevel": 28,
-    "masterNotes": 858
+    "masterNotes": 858,
+    "masterPlus": true
   },
   {
     "id": "077",
@@ -1268,7 +1296,9 @@
     "expertLevel": 24,
     "masterLevel": 29,
     "appendLevel": 29,
-    "masterNotes": 960
+    "masterNotes": 960,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "078",
@@ -1319,7 +1349,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1311
+    "masterNotes": 1311,
+    "masterPlus": true
   },
   {
     "id": "082",
@@ -1371,7 +1402,8 @@
     "lyricsByOther": true,
     "expertLevel": 26,
     "masterLevel": 29,
-    "masterNotes": 907
+    "masterNotes": 907,
+    "masterPlus": true
   },
   {
     "id": "084",
@@ -1396,7 +1428,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1374
+    "masterNotes": 1374,
+    "masterPlus": true
   },
   {
     "id": "085",
@@ -1472,7 +1505,8 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 28,
-    "masterNotes": 1149
+    "masterNotes": 1149,
+    "masterPlus": true
   },
   {
     "id": "088",
@@ -1498,7 +1532,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1401
+    "masterNotes": 1401,
+    "masterPlus": true
   },
   {
     "id": "089",
@@ -1578,7 +1613,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 30,
-    "masterNotes": 862
+    "masterNotes": 862,
+    "masterPlus": true
   },
   {
     "id": "092",
@@ -1604,7 +1640,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1002
+    "masterNotes": 1002,
+    "masterPlus": true
   },
   {
     "id": "093",
@@ -1657,7 +1694,9 @@
     "expertLevel": 23,
     "masterLevel": 28,
     "appendLevel": 30,
-    "masterNotes": 915
+    "masterNotes": 915,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "095",
@@ -1685,7 +1724,9 @@
     "expertLevel": 24,
     "masterLevel": 28,
     "appendLevel": 29,
-    "masterNotes": 1166
+    "masterNotes": 1166,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "096",
@@ -1762,7 +1803,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 33,
-    "masterNotes": 1157
+    "masterNotes": 1157,
+    "masterPlus": true
   },
   {
     "id": "099",
@@ -1789,7 +1831,8 @@
     "masterLevel": 31,
     "appendLevel": 30,
     "masterNotes": 1257,
-    "bannerCharacterId": 7
+    "bannerCharacterId": 7,
+    "appendPlus": true
   },
   {
     "id": "100",
@@ -1816,7 +1859,8 @@
     "expertLevel": 23,
     "masterLevel": 26,
     "appendLevel": 29,
-    "masterNotes": 805
+    "masterNotes": 805,
+    "masterPlus": true
   },
   {
     "id": "101",
@@ -1844,7 +1888,8 @@
     "masterLevel": 30,
     "appendLevel": 32,
     "masterNotes": 1197,
-    "bannerCharacterId": 12
+    "bannerCharacterId": 12,
+    "masterPlus": true
   },
   {
     "id": "102",
@@ -1869,7 +1914,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1053
+    "masterNotes": 1053,
+    "masterPlus": true
   },
   {
     "id": "103",
@@ -1895,7 +1941,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "masterNotes": 1054,
-    "bannerCharacterId": 15
+    "bannerCharacterId": 15,
+    "masterPlus": true
   },
   {
     "id": "104",
@@ -1921,7 +1968,8 @@
     "lyricsByOther": true,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 913
+    "masterNotes": 913,
+    "masterPlus": true
   },
   {
     "id": "105",
@@ -1948,7 +1996,9 @@
     "masterLevel": 28,
     "appendLevel": 27,
     "masterNotes": 871,
-    "bannerCharacterId": 14
+    "bannerCharacterId": 14,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "106",
@@ -1974,7 +2024,8 @@
     "expertLevel": 24,
     "masterLevel": 29,
     "appendLevel": 30,
-    "masterNotes": 988
+    "masterNotes": 988,
+    "masterPlus": true
   },
   {
     "id": "107",
@@ -2000,7 +2051,9 @@
     "expertLevel": 26,
     "masterLevel": 30,
     "appendLevel": 31,
-    "masterNotes": 1226
+    "masterNotes": 1226,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "108",
@@ -2025,7 +2078,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 1075
+    "masterNotes": 1075,
+    "masterPlus": true
   },
   {
     "id": "109",
@@ -2051,7 +2105,8 @@
     "lyricsByOther": true,
     "expertLevel": 25,
     "masterLevel": 28,
-    "masterNotes": 1019
+    "masterNotes": 1019,
+    "masterPlus": true
   },
   {
     "id": "110",
@@ -2077,7 +2132,8 @@
     "expertLevel": 26,
     "masterLevel": 32,
     "appendLevel": 31,
-    "masterNotes": 1257
+    "masterNotes": 1257,
+    "masterPlus": true
   },
   {
     "id": "111",
@@ -2103,7 +2159,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 806
+    "masterNotes": 806,
+    "masterPlus": true
   },
   {
     "id": "112",
@@ -2155,7 +2212,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1396
+    "masterNotes": 1396,
+    "masterPlus": true
   },
   {
     "id": "114",
@@ -2180,7 +2238,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1151
+    "masterNotes": 1151,
+    "masterPlus": true
   },
   {
     "id": "115",
@@ -2205,7 +2264,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1292
+    "masterNotes": 1292,
+    "masterPlus": true
   },
   {
     "id": "116",
@@ -2233,7 +2293,8 @@
     "masterLevel": 28,
     "appendLevel": 25,
     "masterNotes": 1247,
-    "bannerCharacterId": 20
+    "bannerCharacterId": 20,
+    "appendPlus": true
   },
   {
     "id": "117",
@@ -2283,7 +2344,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1076
+    "masterNotes": 1076,
+    "masterPlus": true
   },
   {
     "id": "119",
@@ -2308,7 +2370,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1044
+    "masterNotes": 1044,
+    "masterPlus": true
   },
   {
     "id": "120",
@@ -2334,7 +2397,9 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 27,
-    "masterNotes": 1173
+    "masterNotes": 1173,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "121",
@@ -2360,7 +2425,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1035
+    "masterNotes": 1035,
+    "masterPlus": true
   },
   {
     "id": "122",
@@ -2386,7 +2452,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1154
+    "masterNotes": 1154,
+    "masterPlus": true
   },
   {
     "id": "123",
@@ -2464,7 +2531,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 1119
+    "masterNotes": 1119,
+    "masterPlus": true
   },
   {
     "id": "126",
@@ -2492,7 +2560,8 @@
     "masterLevel": 30,
     "appendLevel": 29,
     "masterNotes": 800,
-    "bannerCharacterId": 11
+    "bannerCharacterId": 11,
+    "appendPlus": true
   },
   {
     "id": "127",
@@ -2520,7 +2589,8 @@
     "masterLevel": 32,
     "appendLevel": 34,
     "masterNotes": 1224,
-    "bannerCharacterId": 13
+    "bannerCharacterId": 13,
+    "masterPlus": true
   },
   {
     "id": "128",
@@ -2546,7 +2616,8 @@
     "expertLevel": 29,
     "masterLevel": 32,
     "appendLevel": 35,
-    "masterNotes": 1316
+    "masterNotes": 1316,
+    "masterPlus": true
   },
   {
     "id": "129",
@@ -2600,7 +2671,8 @@
     "expertLevel": 24,
     "masterLevel": 28,
     "masterNotes": 814,
-    "bannerCharacterId": 2
+    "bannerCharacterId": 2,
+    "masterPlus": true
   },
   {
     "id": "131",
@@ -2653,7 +2725,8 @@
     "masterLevel": 27,
     "appendLevel": 28,
     "masterNotes": 814,
-    "bannerCharacterId": 4
+    "bannerCharacterId": 4,
+    "appendPlus": true
   },
   {
     "id": "133",
@@ -2707,7 +2780,9 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 31,
-    "masterNotes": 898
+    "masterNotes": 898,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "135",
@@ -2734,7 +2809,9 @@
     "expertLevel": 29,
     "masterLevel": 35,
     "appendLevel": 35,
-    "masterNotes": 1288
+    "masterNotes": 1288,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "136",
@@ -2760,7 +2837,9 @@
     "expertLevel": 27,
     "masterLevel": 32,
     "appendLevel": 34,
-    "masterNotes": 1502
+    "masterNotes": 1502,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "137",
@@ -2785,7 +2864,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 878
+    "masterNotes": 878,
+    "masterPlus": true
   },
   {
     "id": "138",
@@ -2836,7 +2916,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 1140
+    "masterNotes": 1140,
+    "masterPlus": true
   },
   {
     "id": "140",
@@ -2862,7 +2943,8 @@
     "expertLevel": 24,
     "masterLevel": 27,
     "masterNotes": 802,
-    "bannerCharacterId": 7
+    "bannerCharacterId": 7,
+    "masterPlus": true
   },
   {
     "id": "141",
@@ -2889,7 +2971,8 @@
     "expertLevel": 24,
     "masterLevel": 27,
     "appendLevel": 29,
-    "masterNotes": 833
+    "masterNotes": 833,
+    "masterPlus": true
   },
   {
     "id": "142",
@@ -2916,7 +2999,8 @@
     "expertLevel": 22,
     "masterLevel": 26,
     "masterNotes": 547,
-    "bannerCharacterId": 18
+    "bannerCharacterId": 18,
+    "masterPlus": true
   },
   {
     "id": "143",
@@ -2942,7 +3026,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1089
+    "masterNotes": 1089,
+    "masterPlus": true
   },
   {
     "id": "144",
@@ -2994,7 +3079,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 29,
-    "masterNotes": 1138
+    "masterNotes": 1138,
+    "masterPlus": true
   },
   {
     "id": "146",
@@ -3045,7 +3131,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 1005
+    "masterNotes": 1005,
+    "masterPlus": true
   },
   {
     "id": "148",
@@ -3071,7 +3158,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 26,
-    "masterNotes": 1092
+    "masterNotes": 1092,
+    "masterPlus": true
   },
   {
     "id": "149",
@@ -3098,7 +3186,8 @@
     "masterLevel": 27,
     "appendLevel": 24,
     "masterNotes": 703,
-    "bannerCharacterId": 17
+    "bannerCharacterId": 17,
+    "appendPlus": true
   },
   {
     "id": "150",
@@ -3123,7 +3212,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 29,
-    "masterNotes": 859
+    "masterNotes": 859,
+    "appendPlus": true
   },
   {
     "id": "151",
@@ -3149,7 +3239,8 @@
     "expertLevel": 25,
     "masterLevel": 30,
     "appendLevel": 30,
-    "masterNotes": 903
+    "masterNotes": 903,
+    "masterPlus": true
   },
   {
     "id": "152",
@@ -3173,7 +3264,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 1044
+    "masterNotes": 1044,
+    "masterPlus": true
   },
   {
     "id": "153",
@@ -3199,7 +3291,8 @@
     "lyricsByOther": true,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1106
+    "masterNotes": 1106,
+    "masterPlus": true
   },
   {
     "id": "154",
@@ -3225,7 +3318,8 @@
     "expertLevel": 25,
     "masterLevel": 31,
     "appendLevel": 33,
-    "masterNotes": 1164
+    "masterNotes": 1164,
+    "masterPlus": true
   },
   {
     "id": "155",
@@ -3250,7 +3344,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 843
+    "masterNotes": 843,
+    "masterPlus": true
   },
   {
     "id": "156",
@@ -3277,7 +3372,9 @@
     "masterLevel": 29,
     "appendLevel": 28,
     "masterNotes": 798,
-    "bannerCharacterId": 9
+    "bannerCharacterId": 9,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "157",
@@ -3302,7 +3399,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 29,
-    "masterNotes": 1303
+    "masterNotes": 1303,
+    "masterPlus": true
   },
   {
     "id": "158",
@@ -3408,7 +3506,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 988
+    "masterNotes": 988,
+    "masterPlus": true
   },
   {
     "id": "162",
@@ -3458,7 +3557,8 @@
     "lyricsByOther": true,
     "expertLevel": 31,
     "masterLevel": 36,
-    "masterNotes": 1593
+    "masterNotes": 1593,
+    "masterPlus": true
   },
   {
     "id": "164",
@@ -3534,7 +3634,8 @@
     "expertLevel": 25,
     "masterLevel": 30,
     "masterNotes": 875,
-    "bannerCharacterId": 15
+    "bannerCharacterId": 15,
+    "masterPlus": true
   },
   {
     "id": "167",
@@ -3559,7 +3660,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1557
+    "masterNotes": 1557,
+    "masterPlus": true
   },
   {
     "id": "168",
@@ -3611,7 +3713,8 @@
     "expertLevel": 24,
     "masterLevel": 27,
     "appendLevel": 27,
-    "masterNotes": 1400
+    "masterNotes": 1400,
+    "masterPlus": true
   },
   {
     "id": "170",
@@ -3637,7 +3740,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 1154
+    "masterNotes": 1154,
+    "masterPlus": true
   },
   {
     "id": "171",
@@ -3663,7 +3767,9 @@
     "expertLevel": 27,
     "masterLevel": 31,
     "appendLevel": 33,
-    "masterNotes": 1404
+    "masterNotes": 1404,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "172",
@@ -3871,7 +3977,8 @@
     "lyricsByOther": true,
     "expertLevel": 24,
     "masterLevel": 27,
-    "masterNotes": 1167
+    "masterNotes": 1167,
+    "masterPlus": true
   },
   {
     "id": "180",
@@ -3924,7 +4031,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 28,
-    "masterNotes": 1173
+    "masterNotes": 1173,
+    "masterPlus": true
   },
   {
     "id": "182",
@@ -3977,7 +4085,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1118
+    "masterNotes": 1118,
+    "masterPlus": true
   },
   {
     "id": "184",
@@ -4027,7 +4136,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1313
+    "masterNotes": 1313,
+    "masterPlus": true
   },
   {
     "id": "186",
@@ -4106,7 +4216,9 @@
     "expertLevel": 24,
     "masterLevel": 28,
     "appendLevel": 28,
-    "masterNotes": 1060
+    "masterNotes": 1060,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "189",
@@ -4134,7 +4246,8 @@
     "masterLevel": 26,
     "appendLevel": 25,
     "masterNotes": 592,
-    "bannerCharacterId": 19
+    "bannerCharacterId": 19,
+    "masterPlus": true
   },
   {
     "id": "190",
@@ -4236,7 +4349,9 @@
     "masterLevel": 28,
     "appendLevel": 29,
     "masterNotes": 785,
-    "bannerCharacterId": 5
+    "bannerCharacterId": 5,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "194",
@@ -4263,7 +4378,8 @@
     "expertLevel": 23,
     "masterLevel": 27,
     "appendLevel": 26,
-    "masterNotes": 966
+    "masterNotes": 966,
+    "appendPlus": true
   },
   {
     "id": "195",
@@ -4290,7 +4406,8 @@
     "lyricsByOther": true,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1244
+    "masterNotes": 1244,
+    "masterPlus": true
   },
   {
     "id": "196",
@@ -4343,7 +4460,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1190
+    "masterNotes": 1190,
+    "masterPlus": true
   },
   {
     "id": "198",
@@ -4394,7 +4512,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 33,
-    "masterNotes": 1473
+    "masterNotes": 1473,
+    "masterPlus": true
   },
   {
     "id": "200",
@@ -4419,7 +4538,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 943
+    "masterNotes": 943,
+    "masterPlus": true
   },
   {
     "id": "201",
@@ -4495,7 +4615,8 @@
     "expertLevel": 24,
     "masterLevel": 28,
     "masterNotes": 999,
-    "bannerCharacterId": 17
+    "bannerCharacterId": 17,
+    "masterPlus": true
   },
   {
     "id": "204",
@@ -4546,7 +4667,8 @@
     "lyricsByOther": true,
     "expertLevel": 26,
     "masterLevel": 29,
-    "masterNotes": 1083
+    "masterNotes": 1083,
+    "masterPlus": true
   },
   {
     "id": "206",
@@ -4623,7 +4745,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 28,
-    "masterNotes": 1035
+    "masterNotes": 1035,
+    "masterPlus": true
   },
   {
     "id": "209",
@@ -4650,7 +4773,8 @@
     "expertLevel": 23,
     "masterLevel": 26,
     "masterNotes": 685,
-    "bannerCharacterId": 8
+    "bannerCharacterId": 8,
+    "masterPlus": true
   },
   {
     "id": "210",
@@ -4783,7 +4907,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 28,
-    "masterNotes": 966
+    "masterNotes": 966,
+    "masterPlus": true
   },
   {
     "id": "215",
@@ -4808,7 +4933,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 28,
-    "masterNotes": 898
+    "masterNotes": 898,
+    "masterPlus": true
   },
   {
     "id": "216",
@@ -4886,7 +5012,8 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 26,
-    "masterNotes": 983
+    "masterNotes": 983,
+    "masterPlus": true
   },
   {
     "id": "219",
@@ -4936,7 +5063,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 33,
-    "masterNotes": 1328
+    "masterNotes": 1328,
+    "masterPlus": true
   },
   {
     "id": "221",
@@ -5011,7 +5139,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 906
+    "masterNotes": 906,
+    "masterPlus": true
   },
   {
     "id": "224",
@@ -5039,7 +5168,9 @@
     "masterLevel": 29,
     "appendLevel": 32,
     "masterNotes": 1188,
-    "bannerCharacterId": 13
+    "bannerCharacterId": 13,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "225",
@@ -5064,7 +5195,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 31,
-    "masterNotes": 1277
+    "masterNotes": 1277,
+    "masterPlus": true
   },
   {
     "id": "226",
@@ -5089,7 +5221,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 1271
+    "masterNotes": 1271,
+    "masterPlus": true
   },
   {
     "id": "227",
@@ -5165,7 +5298,8 @@
     "dancerCount": 1,
     "expertLevel": 28,
     "masterLevel": 32,
-    "masterNotes": 1500
+    "masterNotes": 1500,
+    "masterPlus": true
   },
   {
     "id": "230",
@@ -5191,7 +5325,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 1454
+    "masterNotes": 1454,
+    "masterPlus": true
   },
   {
     "id": "231",
@@ -5243,7 +5378,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 27,
-    "masterNotes": 1058
+    "masterNotes": 1058,
+    "masterPlus": true
   },
   {
     "id": "233",
@@ -5269,7 +5405,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 31,
-    "masterNotes": 1092
+    "masterNotes": 1092,
+    "masterPlus": true
   },
   {
     "id": "234",
@@ -5295,7 +5432,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 31,
-    "masterNotes": 1241
+    "masterNotes": 1241,
+    "masterPlus": true
   },
   {
     "id": "235",
@@ -5322,7 +5460,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 32,
-    "masterNotes": 1322
+    "masterNotes": 1322,
+    "masterPlus": true
   },
   {
     "id": "236",
@@ -5426,7 +5565,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "masterNotes": 1159,
-    "bannerCharacterId": 11
+    "bannerCharacterId": 11,
+    "masterPlus": true
   },
   {
     "id": "240",
@@ -5501,7 +5641,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 852
+    "masterNotes": 852,
+    "masterPlus": true
   },
   {
     "id": "243",
@@ -5579,7 +5720,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 29,
-    "masterNotes": 918
+    "masterNotes": 918,
+    "masterPlus": true
   },
   {
     "id": "246",
@@ -5730,7 +5872,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 31,
-    "masterNotes": 1456
+    "masterNotes": 1456,
+    "masterPlus": true
   },
   {
     "id": "252",
@@ -5860,7 +6003,8 @@
     "expertLevel": 23,
     "masterLevel": 27,
     "appendLevel": 28,
-    "masterNotes": 1115
+    "masterNotes": 1115,
+    "appendPlus": true
   },
   {
     "id": "257",
@@ -5912,7 +6056,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 994
+    "masterNotes": 994,
+    "masterPlus": true
   },
   {
     "id": "259",
@@ -5938,7 +6083,8 @@
     "expertLevel": 25,
     "masterLevel": 30,
     "masterNotes": 1019,
-    "bannerCharacterId": 1
+    "bannerCharacterId": 1,
+    "masterPlus": true
   },
   {
     "id": "260",
@@ -5988,7 +6134,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 1308
+    "masterNotes": 1308,
+    "masterPlus": true
   },
   {
     "id": "262",
@@ -6013,7 +6160,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1178
+    "masterNotes": 1178,
+    "masterPlus": true
   },
   {
     "id": "263",
@@ -6065,7 +6213,8 @@
     "expertLevel": 25,
     "masterLevel": 30,
     "masterNotes": 880,
-    "bannerCharacterId": 7
+    "bannerCharacterId": 7,
+    "masterPlus": true
   },
   {
     "id": "265",
@@ -6116,7 +6265,9 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 29,
-    "masterNotes": 1175
+    "masterNotes": 1175,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "267",
@@ -6144,7 +6295,8 @@
     "masterLevel": 28,
     "appendLevel": 28,
     "masterNotes": 1186,
-    "bannerCharacterId": 11
+    "bannerCharacterId": 11,
+    "appendPlus": true
   },
   {
     "id": "268",
@@ -6170,7 +6322,8 @@
     "expertLevel": 26,
     "masterLevel": 31,
     "appendLevel": 32,
-    "masterNotes": 1203
+    "masterNotes": 1203,
+    "appendPlus": true
   },
   {
     "id": "269",
@@ -6272,7 +6425,8 @@
     "expertLevel": 25,
     "masterLevel": 31,
     "appendLevel": 31,
-    "masterNotes": 1253
+    "masterNotes": 1253,
+    "appendPlus": true
   },
   {
     "id": "273",
@@ -6297,7 +6451,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 32,
-    "masterNotes": 1628
+    "masterNotes": 1628,
+    "masterPlus": true
   },
   {
     "id": "274",
@@ -6322,7 +6477,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1009
+    "masterNotes": 1009,
+    "masterPlus": true
   },
   {
     "id": "275",
@@ -6347,7 +6503,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1063
+    "masterNotes": 1063,
+    "masterPlus": true
   },
   {
     "id": "276",
@@ -6399,7 +6556,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1244
+    "masterNotes": 1244,
+    "masterPlus": true
   },
   {
     "id": "278",
@@ -6477,7 +6635,8 @@
     "masterLevel": 27,
     "appendLevel": 30,
     "masterNotes": 1112,
-    "bannerCharacterId": 12
+    "bannerCharacterId": 12,
+    "appendPlus": true
   },
   {
     "id": "281",
@@ -6503,7 +6662,8 @@
     "lyricsByOther": true,
     "expertLevel": 25,
     "masterLevel": 31,
-    "masterNotes": 1465
+    "masterNotes": 1465,
+    "masterPlus": true
   },
   {
     "id": "282",
@@ -6809,7 +6969,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 28,
-    "masterNotes": 943
+    "masterNotes": 943,
+    "masterPlus": true
   },
   {
     "id": "294",
@@ -6834,7 +6995,8 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 26,
-    "masterNotes": 814
+    "masterNotes": 814,
+    "masterPlus": true
   },
   {
     "id": "295",
@@ -6885,7 +7047,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1063
+    "masterNotes": 1063,
+    "masterPlus": true
   },
   {
     "id": "297",
@@ -6909,7 +7072,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 872
+    "masterNotes": 872,
+    "masterPlus": true
   },
   {
     "id": "298",
@@ -6934,7 +7098,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 31,
-    "masterNotes": 1463
+    "masterNotes": 1463,
+    "masterPlus": true
   },
   {
     "id": "299",
@@ -7039,7 +7204,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1328
+    "masterNotes": 1328,
+    "masterPlus": true
   },
   {
     "id": "303",
@@ -7092,7 +7258,8 @@
     "masterLevel": 31,
     "appendLevel": 34,
     "masterNotes": 1066,
-    "bannerCharacterId": 19
+    "bannerCharacterId": 19,
+    "masterPlus": true
   },
   {
     "id": "305",
@@ -7168,7 +7335,8 @@
     "lyricsByOther": true,
     "expertLevel": 27,
     "masterLevel": 31,
-    "masterNotes": 1394
+    "masterNotes": 1394,
+    "masterPlus": true
   },
   {
     "id": "308",
@@ -7195,7 +7363,8 @@
     "expertLevel": 26,
     "masterLevel": 31,
     "masterNotes": 1187,
-    "bannerCharacterId": 7
+    "bannerCharacterId": 7,
+    "masterPlus": true
   },
   {
     "id": "309",
@@ -7247,7 +7416,8 @@
     "masterLevel": 29,
     "appendLevel": 30,
     "masterNotes": 1088,
-    "bannerCharacterId": 3
+    "bannerCharacterId": 3,
+    "appendPlus": true
   },
   {
     "id": "311",
@@ -7349,7 +7519,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 28,
-    "masterNotes": 1105
+    "masterNotes": 1105,
+    "masterPlus": true
   },
   {
     "id": "315",
@@ -7501,7 +7672,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 860
+    "masterNotes": 860,
+    "masterPlus": true
   },
   {
     "id": "321",
@@ -7653,7 +7825,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1340
+    "masterNotes": 1340,
+    "masterPlus": true
   },
   {
     "id": "327",
@@ -7678,7 +7851,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 30,
-    "masterNotes": 1441
+    "masterNotes": 1441,
+    "masterPlus": true
   },
   {
     "id": "328",
@@ -7702,7 +7876,8 @@
     "dancerCount": 1,
     "expertLevel": 29,
     "masterLevel": 33,
-    "masterNotes": 1626
+    "masterNotes": 1626,
+    "masterPlus": true
   },
   {
     "id": "329",
@@ -7727,7 +7902,8 @@
     "dancerCount": 1,
     "expertLevel": 32,
     "masterLevel": 37,
-    "masterNotes": 2015
+    "masterNotes": 2015,
+    "masterPlus": true
   },
   {
     "id": "330",
@@ -8081,7 +8257,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1243
+    "masterNotes": 1243,
+    "masterPlus": true
   },
   {
     "id": "344",
@@ -8158,7 +8335,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1374
+    "masterNotes": 1374,
+    "masterPlus": true
   },
   {
     "id": "347",
@@ -8258,7 +8436,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 27,
-    "masterNotes": 1003
+    "masterNotes": 1003,
+    "masterPlus": true
   },
   {
     "id": "351",
@@ -8361,7 +8540,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 32,
-    "masterNotes": 1370
+    "masterNotes": 1370,
+    "masterPlus": true
   },
   {
     "id": "355",
@@ -8615,7 +8795,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 30,
-    "masterNotes": 1364
+    "masterNotes": 1364,
+    "masterPlus": true
   },
   {
     "id": "365",
@@ -8667,7 +8848,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 32,
-    "masterNotes": 988
+    "masterNotes": 988,
+    "appendPlus": true
   },
   {
     "id": "367",
@@ -8718,7 +8900,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 26,
-    "masterNotes": 1189
+    "masterNotes": 1189,
+    "appendPlus": true
   },
   {
     "id": "369",
@@ -8768,7 +8951,8 @@
     "dancerCount": 1,
     "expertLevel": 31,
     "masterLevel": 37,
-    "masterNotes": 2242
+    "masterNotes": 2242,
+    "masterPlus": true
   },
   {
     "id": "372",
@@ -8819,7 +9003,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "masterNotes": 1245,
-    "bannerCharacterId": 10
+    "bannerCharacterId": 10,
+    "masterPlus": true
   },
   {
     "id": "374",
@@ -8972,7 +9157,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 31,
-    "masterNotes": 1522
+    "masterNotes": 1522,
+    "masterPlus": true
   },
   {
     "id": "380",
@@ -8997,7 +9183,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1366
+    "masterNotes": 1366,
+    "masterPlus": true
   },
   {
     "id": "381",
@@ -9047,7 +9234,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 28,
-    "masterNotes": 696
+    "masterNotes": 696,
+    "masterPlus": true
   },
   {
     "id": "383",
@@ -9101,7 +9289,8 @@
     "expertLevel": 22,
     "masterLevel": 27,
     "appendLevel": 27,
-    "masterNotes": 619
+    "masterNotes": 619,
+    "appendPlus": true
   },
   {
     "id": "385",
@@ -9303,7 +9492,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1096
+    "masterNotes": 1096,
+    "masterPlus": true
   },
   {
     "id": "394",
@@ -9380,7 +9570,9 @@
     "expertLevel": 28,
     "masterLevel": 31,
     "appendLevel": 34,
-    "masterNotes": 1449
+    "masterNotes": 1449,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "397",
@@ -9460,7 +9652,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1115
+    "masterNotes": 1115,
+    "masterPlus": true
   },
   {
     "id": "400",
@@ -9589,7 +9782,8 @@
     "expertLevel": 23,
     "masterLevel": 27,
     "masterNotes": 781,
-    "bannerCharacterId": 12
+    "bannerCharacterId": 12,
+    "masterPlus": true
   },
   {
     "id": "405",
@@ -9691,7 +9885,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 32,
-    "masterNotes": 1239
+    "masterNotes": 1239,
+    "masterPlus": true
   },
   {
     "id": "409",
@@ -9718,7 +9913,8 @@
     "expertLevel": 22,
     "masterLevel": 25,
     "masterNotes": 725,
-    "bannerCharacterId": 17
+    "bannerCharacterId": 17,
+    "masterPlus": true
   },
   {
     "id": "410",
@@ -9772,7 +9968,8 @@
     "expertLevel": 27,
     "masterLevel": 31,
     "appendLevel": 30,
-    "masterNotes": 1072
+    "masterNotes": 1072,
+    "appendPlus": true
   },
   {
     "id": "412",
@@ -9848,7 +10045,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1278
+    "masterNotes": 1278,
+    "masterPlus": true
   },
   {
     "id": "415",
@@ -9898,7 +10096,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 958
+    "masterNotes": 958,
+    "masterPlus": true
   },
   {
     "id": "417",
@@ -10054,7 +10253,8 @@
     "masterLevel": 29,
     "appendLevel": 30,
     "masterNotes": 1014,
-    "bannerCharacterId": 3
+    "bannerCharacterId": 3,
+    "appendPlus": true
   },
   {
     "id": "424",
@@ -10436,7 +10636,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 27,
-    "masterNotes": 898
+    "masterNotes": 898,
+    "masterPlus": true
   },
   {
     "id": "439",
@@ -10514,7 +10715,8 @@
     "expertLevel": 24,
     "masterLevel": 28,
     "appendLevel": 29,
-    "masterNotes": 1048
+    "masterNotes": 1048,
+    "masterPlus": true
   },
   {
     "id": "442",
@@ -10592,7 +10794,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 31,
-    "masterNotes": 1383
+    "masterNotes": 1383,
+    "masterPlus": true
   },
   {
     "id": "445",
@@ -10668,7 +10871,8 @@
     "expertLevel": 30,
     "masterLevel": 32,
     "appendLevel": 35,
-    "masterNotes": 1486
+    "masterNotes": 1486,
+    "appendPlus": true
   },
   {
     "id": "448",
@@ -10720,7 +10924,9 @@
     "expertLevel": 30,
     "masterLevel": 33,
     "appendLevel": 37,
-    "masterNotes": 1460
+    "masterNotes": 1460,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "450",
@@ -10748,7 +10954,9 @@
     "masterLevel": 30,
     "appendLevel": 31,
     "masterNotes": 1198,
-    "bannerCharacterId": 14
+    "bannerCharacterId": 14,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "451",
@@ -10775,7 +10983,8 @@
     "dancerCount": 1,
     "expertLevel": 27,
     "masterLevel": 32,
-    "masterNotes": 1197
+    "masterNotes": 1197,
+    "masterPlus": true
   },
   {
     "id": "452",
@@ -10877,7 +11086,8 @@
     "expertLevel": 26,
     "masterLevel": 29,
     "appendLevel": 33,
-    "masterNotes": 998
+    "masterNotes": 998,
+    "masterPlus": true
   },
   {
     "id": "457",
@@ -10906,7 +11116,8 @@
     "masterLevel": 28,
     "appendLevel": 27,
     "masterNotes": 890,
-    "bannerCharacterId": 6
+    "bannerCharacterId": 6,
+    "masterPlus": true
   },
   {
     "id": "458",
@@ -11007,7 +11218,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 29,
-    "masterNotes": 1105
+    "masterNotes": 1105,
+    "masterPlus": true
   },
   {
     "id": "463",
@@ -11292,7 +11504,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1023
+    "masterNotes": 1023,
+    "masterPlus": true
   },
   {
     "id": "474",
@@ -11320,7 +11533,8 @@
     "masterLevel": 31,
     "appendLevel": 33,
     "masterNotes": 1013,
-    "bannerCharacterId": 7
+    "bannerCharacterId": 7,
+    "appendPlus": true
   },
   {
     "id": "475",
@@ -11371,7 +11585,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 26,
-    "masterNotes": 783
+    "masterNotes": 783,
+    "masterPlus": true
   },
   {
     "id": "477",
@@ -11397,7 +11612,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 876
+    "masterNotes": 876,
+    "masterPlus": true
   },
   {
     "id": "478",
@@ -11449,7 +11665,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1171
+    "masterNotes": 1171,
+    "masterPlus": true
   },
   {
     "id": "481",
@@ -11601,7 +11818,8 @@
     "expertLevel": 31,
     "masterLevel": 34,
     "appendLevel": 37,
-    "masterNotes": 1637
+    "masterNotes": 1637,
+    "masterPlus": true
   },
   {
     "id": "487",
@@ -11627,7 +11845,9 @@
     "expertLevel": 31,
     "masterLevel": 34,
     "appendLevel": 37,
-    "masterNotes": 1674
+    "masterNotes": 1674,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "488",
@@ -11731,7 +11951,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 1053
+    "masterNotes": 1053,
+    "masterPlus": true
   },
   {
     "id": "492",
@@ -11782,7 +12003,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 1033
+    "masterNotes": 1033,
+    "masterPlus": true
   },
   {
     "id": "494",
@@ -11858,7 +12080,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1178
+    "masterNotes": 1178,
+    "masterPlus": true
   },
   {
     "id": "497",
@@ -12277,7 +12500,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 1094
+    "masterNotes": 1094,
+    "masterPlus": true
   },
   {
     "id": "513",
@@ -12502,7 +12726,8 @@
     "expertLevel": 24,
     "masterLevel": 28,
     "appendLevel": 30,
-    "masterNotes": 837
+    "masterNotes": 837,
+    "masterPlus": true
   },
   {
     "id": "523",
@@ -12778,7 +13003,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 1155
+    "masterNotes": 1155,
+    "masterPlus": true
   },
   {
     "id": "536",
@@ -12961,7 +13187,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 1021
+    "masterNotes": 1021,
+    "masterPlus": true
   },
   {
     "id": "543",
@@ -13063,7 +13290,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "masterNotes": 958,
-    "bannerCharacterId": 2
+    "bannerCharacterId": 2,
+    "masterPlus": true
   },
   {
     "id": "547",
@@ -13115,7 +13343,8 @@
     "masterLevel": 28,
     "appendLevel": 27,
     "masterNotes": 876,
-    "bannerCharacterId": 15
+    "bannerCharacterId": 15,
+    "appendPlus": true
   },
   {
     "id": "549",
@@ -13141,7 +13370,8 @@
     "expertLevel": 27,
     "masterLevel": 31,
     "masterNotes": 1003,
-    "bannerCharacterId": 20
+    "bannerCharacterId": 20,
+    "masterPlus": true
   },
   {
     "id": "550",
@@ -13191,7 +13421,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 30,
-    "masterNotes": 926
+    "masterNotes": 926,
+    "masterPlus": true
   },
   {
     "id": "552",
@@ -13268,7 +13499,8 @@
     "expertLevel": 26,
     "masterLevel": 31,
     "appendLevel": 33,
-    "masterNotes": 1142
+    "masterNotes": 1142,
+    "masterPlus": true
   },
   {
     "id": "555",
@@ -13371,7 +13603,8 @@
     "expertLevel": 25,
     "masterLevel": 30,
     "appendLevel": 33,
-    "masterNotes": 927
+    "masterNotes": 927,
+    "appendPlus": true
   },
   {
     "id": "559",
@@ -13448,7 +13681,8 @@
     "expertLevel": 26,
     "masterLevel": 31,
     "appendLevel": 34,
-    "masterNotes": 1057
+    "masterNotes": 1057,
+    "masterPlus": true
   },
   {
     "id": "562",
@@ -13473,7 +13707,8 @@
     "expertLevel": 27,
     "masterLevel": 31,
     "appendLevel": 33,
-    "masterNotes": 1187
+    "masterNotes": 1187,
+    "appendPlus": true
   },
   {
     "id": "564",
@@ -13499,7 +13734,8 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 26,
-    "masterNotes": 408
+    "masterNotes": 408,
+    "masterPlus": true
   },
   {
     "id": "565",
@@ -13573,7 +13809,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 903
+    "masterNotes": 903,
+    "masterPlus": true
   },
   {
     "id": "569",
@@ -13729,7 +13966,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 784
+    "masterNotes": 784,
+    "masterPlus": true
   },
   {
     "id": "575",
@@ -13833,7 +14071,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 759
+    "masterNotes": 759,
+    "masterPlus": true
   },
   {
     "id": "579",
@@ -14016,7 +14255,8 @@
     "expertLevel": 25,
     "masterLevel": 30,
     "appendLevel": 30,
-    "masterNotes": 1103
+    "masterNotes": 1103,
+    "appendPlus": true
   },
   {
     "id": "586",
@@ -14292,7 +14532,8 @@
     "expertLevel": 26,
     "masterLevel": 31,
     "masterNotes": 1276,
-    "bannerCharacterId": 17
+    "bannerCharacterId": 17,
+    "masterPlus": true
   },
   {
     "id": "597",
@@ -14500,7 +14741,8 @@
     "dancerCount": 1,
     "expertLevel": 21,
     "masterLevel": 25,
-    "masterNotes": 607
+    "masterNotes": 607,
+    "masterPlus": true
   },
   {
     "id": "608",
@@ -14602,7 +14844,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 27,
-    "masterNotes": 902
+    "masterNotes": 902,
+    "masterPlus": true
   },
   {
     "id": "613",
@@ -14803,7 +15046,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1192
+    "masterNotes": 1192,
+    "masterPlus": true
   },
   {
     "id": "621",
@@ -14885,7 +15129,8 @@
     "expertLevel": 26,
     "masterLevel": 31,
     "appendLevel": 32,
-    "masterNotes": 1086
+    "masterNotes": 1086,
+    "appendPlus": true
   },
   {
     "id": "624",
@@ -14913,7 +15158,8 @@
     "expertLevel": 26,
     "masterLevel": 31,
     "appendLevel": 33,
-    "masterNotes": 1199
+    "masterNotes": 1199,
+    "appendPlus": true
   },
   {
     "id": "625",
@@ -14989,7 +15235,8 @@
     "expertLevel": 25,
     "masterLevel": 29,
     "appendLevel": 29,
-    "masterNotes": 814
+    "masterNotes": 814,
+    "appendPlus": true
   },
   {
     "id": "628",
@@ -15039,7 +15286,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 27,
-    "masterNotes": 832
+    "masterNotes": 832,
+    "masterPlus": true
   },
   {
     "id": "630",
@@ -15141,7 +15389,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1185
+    "masterNotes": 1185,
+    "masterPlus": true
   },
   {
     "id": "634",
@@ -15294,7 +15543,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 1030
+    "masterNotes": 1030,
+    "masterPlus": true
   },
   {
     "id": "641",
@@ -15475,7 +15725,9 @@
     "expertLevel": 28,
     "masterLevel": 32,
     "appendLevel": 36,
-    "masterNotes": 1821
+    "masterNotes": 1821,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "648",
@@ -15502,7 +15754,8 @@
     "lyricsByOther": true,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1118
+    "masterNotes": 1118,
+    "masterPlus": true
   },
   {
     "id": "649",
@@ -15832,7 +16085,8 @@
     "masterLevel": 27,
     "appendLevel": 27,
     "masterNotes": 588,
-    "bannerCharacterId": 20
+    "bannerCharacterId": 20,
+    "appendPlus": true
   },
   {
     "id": "663",
@@ -15983,7 +16237,8 @@
     "expertLevel": 31,
     "masterLevel": 34,
     "appendLevel": 37,
-    "masterNotes": 1913
+    "masterNotes": 1913,
+    "masterPlus": true
   },
   {
     "id": "669",
@@ -16084,7 +16339,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 935
+    "masterNotes": 935,
+    "masterPlus": true
   },
   {
     "id": "674",
@@ -16389,7 +16645,8 @@
     "dancerCount": 1,
     "expertLevel": 28,
     "masterLevel": 31,
-    "masterNotes": 1472
+    "masterNotes": 1472,
+    "masterPlus": true
   },
   {
     "id": "686",
@@ -16571,7 +16828,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 30,
-    "masterNotes": 870
+    "masterNotes": 870,
+    "masterPlus": true
   },
   {
     "id": "693",
@@ -16747,7 +17005,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 930
+    "masterNotes": 930,
+    "masterPlus": true
   },
   {
     "id": "702",
@@ -16772,7 +17031,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 28,
-    "masterNotes": 1018
+    "masterNotes": 1018,
+    "masterPlus": true
   },
   {
     "id": "703",
@@ -17001,7 +17261,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1577
+    "masterNotes": 1577,
+    "masterPlus": true
   },
   {
     "id": "712",
@@ -17302,7 +17563,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 30,
-    "masterNotes": 1281
+    "masterNotes": 1281,
+    "masterPlus": true
   },
   {
     "id": "724",
@@ -17456,7 +17718,8 @@
     "expertLevel": 25,
     "masterLevel": 28,
     "appendLevel": 30,
-    "masterNotes": 930
+    "masterNotes": 930,
+    "masterPlus": true
   },
   {
     "id": "731",
@@ -17481,7 +17744,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 29,
-    "masterNotes": 1136
+    "masterNotes": 1136,
+    "masterPlus": true
   },
   {
     "id": "732",
@@ -17556,7 +17820,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 1116
+    "masterNotes": 1116,
+    "masterPlus": true
   },
   {
     "id": "735",
@@ -17583,7 +17848,9 @@
     "masterLevel": 29,
     "appendLevel": 30,
     "masterNotes": 888,
-    "bannerCharacterId": 16
+    "bannerCharacterId": 16,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "737",
@@ -17760,7 +18027,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 772
+    "masterNotes": 772,
+    "masterPlus": true
   },
   {
     "id": "744",
@@ -17786,7 +18054,8 @@
     "expertLevel": 27,
     "masterLevel": 33,
     "appendLevel": 35,
-    "masterNotes": 1464
+    "masterNotes": 1464,
+    "masterPlus": true
   },
   {
     "id": "745",
@@ -17812,7 +18081,9 @@
     "expertLevel": 29,
     "masterLevel": 33,
     "appendLevel": 36,
-    "masterNotes": 1248
+    "masterNotes": 1248,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "746",
@@ -17838,7 +18109,8 @@
     "expertLevel": 25,
     "masterLevel": 30,
     "appendLevel": 31,
-    "masterNotes": 1015
+    "masterNotes": 1015,
+    "appendPlus": true
   },
   {
     "id": "747",
@@ -18066,7 +18338,9 @@
     "expertLevel": 31,
     "masterLevel": 34,
     "appendLevel": 37,
-    "masterNotes": 2025
+    "masterNotes": 2025,
+    "masterPlus": true,
+    "appendPlus": true
   },
   {
     "id": "756",
@@ -18093,7 +18367,8 @@
     "masterLevel": 28,
     "appendLevel": 29,
     "masterNotes": 834,
-    "bannerCharacterId": 5
+    "bannerCharacterId": 5,
+    "appendPlus": true
   },
   {
     "id": "757",
@@ -18168,7 +18443,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 28,
-    "masterNotes": 938
+    "masterNotes": 938,
+    "masterPlus": true
   },
   {
     "id": "760",
@@ -18345,7 +18621,8 @@
     "dancerCount": 1,
     "expertLevel": 25,
     "masterLevel": 28,
-    "masterNotes": 1079
+    "masterNotes": 1079,
+    "masterPlus": true
   },
   {
     "id": "769",
@@ -18371,7 +18648,8 @@
     "expertLevel": 24,
     "masterLevel": 29,
     "masterNotes": 822,
-    "bannerCharacterId": 12
+    "bannerCharacterId": 12,
+    "masterPlus": true
   },
   {
     "id": "773",
@@ -18445,7 +18723,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 935
+    "masterNotes": 935,
+    "masterPlus": true
   },
   {
     "id": "776",
@@ -18496,7 +18775,8 @@
     "expertLevel": 26,
     "masterLevel": 32,
     "appendLevel": 35,
-    "masterNotes": 1438
+    "masterNotes": 1438,
+    "appendPlus": true
   },
   {
     "id": "782",
@@ -18674,7 +18954,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 29,
-    "masterNotes": 943
+    "masterNotes": 943,
+    "masterPlus": true
   },
   {
     "id": "792",
@@ -18772,7 +19053,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 31,
-    "masterNotes": 1310
+    "masterNotes": 1310,
+    "masterPlus": true
   },
   {
     "id": "796",
@@ -18872,7 +19154,8 @@
     "dancerCount": 1,
     "expertLevel": 22,
     "masterLevel": 25,
-    "masterNotes": 539
+    "masterNotes": 539,
+    "masterPlus": true
   },
   {
     "id": "804",
@@ -19128,7 +19411,8 @@
     "dancerCount": 1,
     "expertLevel": 24,
     "masterLevel": 28,
-    "masterNotes": 928
+    "masterNotes": 928,
+    "masterPlus": true
   },
   {
     "id": "826",
@@ -19153,7 +19437,8 @@
     "dancerCount": 1,
     "expertLevel": 26,
     "masterLevel": 29,
-    "masterNotes": 1075
+    "masterNotes": 1075,
+    "masterPlus": true
   },
   {
     "id": "828",
@@ -19203,7 +19488,8 @@
     "dancerCount": 1,
     "expertLevel": 23,
     "masterLevel": 27,
-    "masterNotes": 806
+    "masterNotes": 806,
+    "masterPlus": true
   },
   {
     "id": "841",
