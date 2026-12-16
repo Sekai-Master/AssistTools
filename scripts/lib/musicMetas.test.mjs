@@ -41,6 +41,36 @@ describe("metaScoreFields（musicScoreData.json の欄）", () => {
     expect(Object.values(metaScoreFields(undefined)).every((v) => v === null)).toBe(true);
   });
 
+  // 欄ごとに違う値を置き、取り違え（skill_score_auto と skill_score_multi の入れ替えなど）を拾う。
+  // ★ ほかのテストは組み立てと戻しの両方で同じ対応を使うので、対応そのものの誤りはここでしか拾えない
+  it("欄の対応: metas の各欄が musicScoreData.json の決まった欄に入り、組み立てると元の欄に戻る", () => {
+    const row = {
+      music_id: 1,
+      difficulty: "master",
+      music_time: 101,
+      event_rate: 102,
+      base_score: 1.1,
+      skill_score_solo: [0.11, 0.11, 0.11, 0.11, 0.11, 0.11],
+      base_score_auto: 0.7,
+      skill_score_auto: [0.22, 0.22, 0.22, 0.22, 0.22, 0.22],
+      skill_score_multi: [0.33, 0.33, 0.33, 0.33, 0.33, 0.33],
+      fever_score: 0.44,
+    };
+    const fields = metaScoreFields(row);
+    expect(fields).toEqual({
+      baseScore: 1.1,
+      skillScoreSolo: row.skill_score_solo,
+      baseScoreAuto: 0.7,
+      skillScoreAuto: row.skill_score_auto,
+      skillScoreMulti: row.skill_score_multi,
+      feverScore: 0.44,
+    });
+    const back = metasFromSnapshot({ "001": { master: { playLevel: 26, noteCount: 900, ...fields } } }, [
+      { id: "001", music_time: 101, event_rate: 102 },
+    ]);
+    expect(back).toEqual([row]);
+  });
+
   // 書き出す欄の順は配信データの差分に出る（順が変わると全曲が変わったように見える）
   it("欄の順は baseScore・skillScoreSolo・baseScoreAuto・skillScoreAuto・skillScoreMulti・feverScore", () => {
     expect(Object.keys(metaScoreFields(undefined))).toEqual([
@@ -178,6 +208,15 @@ describe("resolveMetas（取れた metas を使うか、直前の配信データ
     }
   });
 
+  // musicScoreData.json だけが空（{}）でも、曲の値だけの行（難易度が null）は作られる。それで引き継ぐと全譜面のスコア欄が null になる
+  it("直前の配信データに譜面の値のある曲が 1 つも無いときも metas を null にする", () => {
+    const songOnly = metasFromSnapshot({}, [{ id: "001", music_time: 100, event_rate: 110 }]);
+    expect(songOnly).toHaveLength(1);
+    const r = resolveMetas(ids, null, songOnly);
+    expect(r.metas).toBeNull();
+    expect(r.previousCount).toBe(0);
+  });
+
   it("直前の配信データが無くても、取れた配列はそのまま使う（今までどおり）", () => {
     const fetched = rowsFor(3);
     expect(resolveMetas(ids, fetched, null)).toMatchObject({ metas: fetched, source: "fetched", problem: null });
@@ -205,5 +244,9 @@ describe("newSongsWithoutMetas（metas の無い新曲）", () => {
 
   it("曲の値だけの行（難易度が null）がある曲は、metas がある曲として扱う", () => {
     expect(newSongsWithoutMetas([song(837, 14)], [{ music_id: 837, difficulty: null, music_time: 100 }])).toEqual([]);
+  });
+
+  it("metas のある最新の曲と同じ時刻に公開された曲も数える", () => {
+    expect(newSongsWithoutMetas([song(1, 1), song(836, 14), song(837, 14)], [metaRow(1, "master"), metaRow(836, "master")])).toEqual([837]);
   });
 });

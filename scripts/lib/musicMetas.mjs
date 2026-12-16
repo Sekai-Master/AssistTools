@@ -106,7 +106,7 @@ function countSongs(rows, ids) {
 /**
  * 使う metas と、どこから取ったか。
  * 取れた配列を使う。取れない（null）・配列でない・公開済みの曲のうち行のある曲が直前より MAX_METAS_DROP 以上
- * 減った日は、直前の配信データから組み立てた配列（previous）を使う。直前の配信データも無ければ metas は null
+ * 減った日は、直前の配信データから組み立てた配列（previous）を使う。直前の配信データが無い（譜面の値のある曲が 0）なら metas は null
  * （呼ぶ側が止める。今までどおり失敗させる）。
  * ★ 数えるのは公開済みの曲だけ（ids）。取れた側に公開前の曲が入っていても数に混ぜない
  * @param {number[]} ids 公開済みの曲の id
@@ -126,7 +126,9 @@ export function resolveMetas(ids, fetched, previous) {
     problem = `譜面の値のある曲が直前の ${counts.previousCount}曲から ${counts.fetchedCount}曲に減った`;
   }
   if (!problem) return { metas: fetched, source: "fetched", problem: null, ...counts };
-  if (Array.isArray(previous) && previous.length > 0) return { metas: previous, source: "previous", problem, ...counts };
+  // ★ 行の数ではなく、公開済みの曲のうち譜面の値のある曲の数で見る。musicScoreData.json だけが空のときも、
+  //   曲の値だけの行（難易度が null）は作られるので、行の数で見ると全譜面のスコア欄を null で書いてしまう
+  if (counts.previousCount > 0) return { metas: previous, source: "previous", problem, ...counts };
   return { metas: null, source: null, problem: `${problem}。直前の配信データからも組み立てられない`, ...counts };
 }
 
@@ -143,7 +145,8 @@ export function newSongsWithoutMetas(musics, metas) {
   const published = (m) => (typeof m?.publishedAt === "number" ? m.publishedAt : -Infinity);
   const latest = Math.max(-Infinity, ...musics.filter((m) => withMeta.has(m?.id)).map(published));
   return musics
-    .filter((m) => m && !withMeta.has(m.id) && published(m) > latest)
+    // 同じ時刻に公開された曲（同時に 2 曲など）の片方だけ metas がある日も、もう片方を落とさないよう >= で比べる
+    .filter((m) => m && !withMeta.has(m.id) && published(m) >= latest)
     .map((m) => m.id)
     .sort((a, b) => a - b);
 }
