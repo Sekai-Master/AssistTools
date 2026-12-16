@@ -19492,6 +19492,32 @@
     "masterPlus": true
   },
   {
+    "id": "837",
+    "title": "ミューテーション",
+    "pronunciation": "みゅーてーしょん",
+    "creatorArtistId": 354,
+    "artistName": "もくろ",
+    "default": 1172001,
+    "Unit": "0_VS",
+    "categories": [
+      "image"
+    ],
+    "publishedAt": 1797228000000,
+    "published": true,
+    "isNewlyWrittenMusic": false,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_837.webp",
+    "music_time": null,
+    "event_rate": null,
+    "singers": [21],
+    "maxSingers": 1,
+    "dancerCount": 1,
+    "expertLevel": 23,
+    "masterLevel": 28,
+    "masterNotes": 693,
+    "masterPlus": true
+  },
+  {
     "id": "841",
     "title": "ダンサーインザバニー",
     "pronunciation": "だんさーいんざばにー",

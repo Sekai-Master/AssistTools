@@ -21,6 +21,7 @@ import {
 import { levelPlusField, levelPlusFields } from './lib/musicLevelPlus.mjs';
 import { newCreatorSuspects } from './lib/creatorMembers.mjs';
 import { bannerFields, indexBannerCharacters, previousBannersFrom, resolveBanners } from './lib/musicBanner.mjs';
+import { metaScoreFields, metasFromSnapshot, newSongsWithoutMetas, resolveMetas } from './lib/musicMetas.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -87,10 +88,15 @@ async function toThumbnail(input) {
 }
 
 (async () => {
-  const [musics, artists, metas, limitedTimeMusics, musicDifficulties, musicCategories, musicCollaborations, musicVocals, bannerTables] = await Promise.all([
+  const [musics, artists, fetchedMetas, limitedTimeMusics, musicDifficulties, musicCategories, musicCollaborations, musicVocals, bannerTables] = await Promise.all([
     fetchJson(musicsUrl),
     fetchJson(artistsUrl),
-    fetchJson(metasUrl),
+    // ★ 譜面の値（sekai.best）は、取れなくても公式マスタの新曲・レベルの変更を止めない。取れなければ null にし、
+    //   下で直前の配信データから組み立てた値を使う（scripts/lib/musicMetas.mjs）
+    fetchJson(metasUrl).catch((err) => {
+      console.warn(`music_metas.json が取れない（${err.message}）`);
+      return null;
+    }),
     fetchJson(limitedTimeMusicsUrl),
     fetchJson(musicDifficultiesUrl),
     // ★ カテゴリはビンゴでしか使わないので、取れなくても更新全体は止めない
@@ -199,19 +205,50 @@ async function toThumbnail(input) {
         'scripts/refresh-music-data.js の DIFFICULTIES と src/pages/ranking/useRankingMusics.ts の DIFFICULTY_ORDER に追加が必要です。'
     );
   }
+  // 直前の配信データは、取れない表があるときの引き継ぎ用（カテゴリ・歌唱・バナー曲・譜面の値）。上書きする前にここで読む。
+  let previousSnapshot = null;
+  try {
+    previousSnapshot = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'transformedMusics.json'), 'utf-8'));
+  } catch (err) {
+    console.warn('直前の transformedMusics.json を読めない（引き継ぎ無しで続ける）:', err.message);
+  }
+  let previousScoreData = null;
+  try {
+    previousScoreData = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'musicScoreData.json'), 'utf-8'));
+  } catch (err) {
+    console.warn('直前の musicScoreData.json を読めない（譜面の値の引き継ぎ無しで続ける）:', err.message);
+  }
+
+  // 譜面の値（music_metas.json）。取れない・配列でない・急に減った日は、直前の配信データから組み立てた値を使う。
+  // 直前の配信データも無ければ、今までどおり止める（scripts/lib/musicMetas.mjs）
+  const releasedIds = releasedMusics.map((m) => m.id);
+  const metaResult = resolveMetas(releasedIds, fetchedMetas, metasFromSnapshot(previousScoreData, previousSnapshot));
+  if (!metaResult.metas) {
+    console.error(`譜面の値を用意できない（${metaResult.problem}）。書き出さずに止める`);
+    process.exit(1);
+  }
+  const metas = metaResult.metas;
+  console.log(
+    `譜面の値: 取得 ${metaResult.fetchedCount}曲 / 直前の配信データ ${metaResult.previousCount}曲 → ` +
+      (metaResult.source === 'fetched' ? '取得したものを使う' : '直前の値を引き継ぐ')
+  );
+  if (metaResult.source === 'previous') {
+    // ★ id と件数だけ（曲名は書かない。ログは誰でも読める）
+    const missingMetas = newSongsWithoutMetas(releasedMusics, metas);
+    console.warn(
+      `::warning::譜面の値を直前の配信データから引き継いだ（${metaResult.problem}）。` +
+        `譜面の値の無い新曲 ${missingMetas.length}件` +
+        (missingMetas.length > 0 ? `: ${missingMetas.join(', ')}` : '') +
+        '（スコア欄・曲の長さ・基礎点が無いまま載る。取れるようになった最初の更新で埋まる）'
+    );
+  }
+
   const metaByMusic = new Map();
   for (const x of metas) {
     if (!x || x.music_id == null) continue;
     if (!metaByMusic.has(x.music_id)) metaByMusic.set(x.music_id, {});
     metaByMusic.get(x.music_id)[x.difficulty] = x;
   }
-
-  // スコア率は倍精度のまま書くと1値18文字になり、ブラウザに配る JSON が倍近く膨らむ。
-  // score = floor(rate × 総合力 × 4) なので、1e-6 の丸め誤差は総合力30万でも 1.2 点。
-  // 数百万点のスコアに対して無視できるので6桁で切る。
-  const RATE_DIGITS = 6;
-  const round = (v) => (typeof v === 'number' && Number.isFinite(v) ? Number(v.toFixed(RATE_DIGITS)) : null);
-  const roundAll = (a) => (Array.isArray(a) ? a.map(round) : null);
 
   /** 1曲ぶんの難易度別データ。存在する難易度だけを持つ。 */
   function buildDifficulties(musicId) {
@@ -225,15 +262,8 @@ async function toThumbnail(input) {
       out[key] = {
         playLevel: d ? d.playLevel : null,
         noteCount: d ? d.totalNoteCount : null,
-        baseScore: meta ? round(meta.base_score) : null,
-        skillScoreSolo: meta ? roundAll(meta.skill_score_solo) : null,
-        // オートは判定が全て auto(0.7) になるため専用の値が要る。
-        // ソロ値から比で近似すると順位が狂うので実データを持つ。
-        baseScoreAuto: meta ? round(meta.base_score_auto) : null,
-        skillScoreAuto: meta ? roundAll(meta.skill_score_auto) : null,
-        // 協力ライブ用。ソロと 1〜5枠から違う曲が7割あるので別に持つ。
-        skillScoreMulti: meta ? roundAll(meta.skill_score_multi) : null,
-        feverScore: meta ? round(meta.fever_score) : null,
+        // baseScore・skillScoreSolo・baseScoreAuto・skillScoreAuto・skillScoreMulti・feverScore（中身は scripts/lib/musicMetas.mjs）
+        ...metaScoreFields(meta),
         // レベルの「+」（v7.2.0 から）。+ の譜面だけ isPlus: true を最後に足す。playLevel は数のまま（scripts/lib/musicLevelPlus.mjs）
         ...levelPlusField(d),
       };
@@ -242,13 +272,6 @@ async function toThumbnail(input) {
   }
 
   // カテゴリ（取り先の順と理由は scripts/lib/musicCategories.mjs）。
-  // 直前の配信データは、別表が取れないときの引き継ぎ用。上書きする前にここで読む。
-  let previousSnapshot = null;
-  try {
-    previousSnapshot = JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'transformedMusics.json'), 'utf-8'));
-  } catch (err) {
-    console.warn('直前の transformedMusics.json を読めない（カテゴリの引き継ぎ無しで続ける）:', err.message);
-  }
   const categoryIndex = indexMusicCategories(musicCategories);
   const previousCategories = previousCategoriesFrom(previousSnapshot);
   // コラボの名前の表が取れなかった日は、直前の配信データの名前を使う（無いまま書くとビンゴのテストで更新が止まる）
