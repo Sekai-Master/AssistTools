@@ -22,18 +22,18 @@ import { levelPlusField, levelPlusFields } from './lib/musicLevelPlus.mjs';
 import { newCreatorSuspects } from './lib/creatorMembers.mjs';
 import { bannerFields, indexBannerCharacters, previousBannersFrom, resolveBanners } from './lib/musicBanner.mjs';
 import { metaScoreFields, metasFromSnapshot, newSongsWithoutMetas, resolveMetas } from './lib/musicMetas.mjs';
+import { MOESEKAI_ASSET_BASE, MOESEKAI_METAS_URL, fetchImage, fetchJsonLimited } from './lib/safeFetch.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_DIR = path.join(__dirname, '../public/MusicDatas');
 const JACKET_DIR = path.join(DATA_DIR, 'jacket');
 
-// 取得元URL（Sekai-World マスタDB／sekai.best）。
+// 取得元URL（Sekai-World マスタDB／Moesekai）。Moesekai の取り方と出典の条件は scripts/lib/safeFetch.mjs
 const MASTER_DB_BASE = 'https://raw.githubusercontent.com/Sekai-World/sekai-master-db-diff/main';
-const SEKAI_BEST_BASE = 'https://storage.sekai.best';
 const musicsUrl = `${MASTER_DB_BASE}/musics.json`;
 const artistsUrl = `${MASTER_DB_BASE}/musicArtists.json`;
-const metasUrl = `${SEKAI_BEST_BASE}/sekai-best-assets/music_metas.json`;
+const metasUrl = MOESEKAI_METAS_URL;
 // イベント限定開催でソロ常設プレイ不可のメドレー等を判定する。
 const limitedTimeMusicsUrl = `${MASTER_DB_BASE}/limitedTimeMusics.json`;
 // 譜面レベルとノーツ数（難易度別）。スコア計算のレベル係数に効く。
@@ -46,10 +46,10 @@ const musicCollaborationsUrl = `${MASTER_DB_BASE}/musicCollaborations.json`;
 const musicVocalsUrl = `${MASTER_DB_BASE}/musicVocals.json`;
 // バナー曲（そのキャラがバナーの回のイベント曲、ワールドリンクは外す）を引く 4 つの表。ビンゴの曲を選ぶ小窓に使う
 // （scripts/lib/musicBanner.mjs）。eventStories.json が約 820KB で、ほかは 10〜20KB。
-// 2026-11-10 の手元の計測で、ほかの表と並べて取ると 70〜120ms で終わり、いちばん遅い music_metas.json（0.6〜2.5 秒）の内側に収まる
+// 2026-11-10 の手元の計測で、ほかの表と並べて取ると 70〜120ms で終わり、いちばん遅い music_metas.json（当時の sekai.best で 0.6〜2.5 秒）の内側に収まる
 const BANNER_TABLES = ['eventMusics', 'eventStories', 'gameCharacterUnits', 'worldBlooms'];
 const jacketRemoteUrl = (id) =>
-  `${SEKAI_BEST_BASE}/sekai-jp-assets/music/jacket/jacket_s_${id}/jacket_s_${id}.webp`;
+  `${MOESEKAI_ASSET_BASE}/music/jacket/jacket_s_${id}/jacket_s_${id}.webp`;
 
 // ジャケットは UI で小さく表示するので256pxで十分（原寸は数百KB）。
 const JACKET_WIDTH = 256;
@@ -91,9 +91,9 @@ async function toThumbnail(input) {
   const [musics, artists, fetchedMetas, limitedTimeMusics, musicDifficulties, musicCategories, musicCollaborations, musicVocals, bannerTables] = await Promise.all([
     fetchJson(musicsUrl),
     fetchJson(artistsUrl),
-    // ★ 譜面の値（sekai.best）は、取れなくても公式マスタの新曲・レベルの変更を止めない。取れなければ null にし、
-    //   下で直前の配信データから組み立てた値を使う（scripts/lib/musicMetas.mjs）
-    fetchJson(metasUrl).catch((err) => {
+    // ★ 譜面の値（Moesekai）は、取れなくても公式マスタの新曲・レベルの変更を止めない。取れなければ null にし、
+    //   下で直前の配信データから組み立てた値を使う（scripts/lib/musicMetas.mjs）。https だけ・時間切れ・30MB まで（safeFetch.mjs）
+    fetchJsonLimited(metasUrl).catch((err) => {
       console.warn(`music_metas.json が取れない（${err.message}）`);
       return null;
     }),
@@ -229,9 +229,13 @@ async function toThumbnail(input) {
   }
   const metas = metaResult.metas;
   console.log(
-    `譜面の値: 取得 ${metaResult.fetchedCount}曲 / 直前の配信データ ${metaResult.previousCount}曲 → ` +
+    `譜面の値: 取得 ${metaResult.fetchedCount}曲 / 直前の配信データ ${metaResult.previousCount}曲 / ` +
+      `値の変わった譜面 ${metaResult.changedCharts}/${metaResult.comparedCharts} → ` +
       (metaResult.source === 'fetched' ? '取得したものを使う' : '直前の値を引き継ぐ')
   );
+  if (metaResult.droppedRows > 0) {
+    console.warn(`::warning::取得した譜面の値のうち、使えない行 ${metaResult.droppedRows}行を捨てた（上流の形が変わった可能性がある）`);
+  }
   if (metaResult.source === 'previous') {
     // ★ id と件数だけ（曲名は書かない。ログは誰でも読める）
     const missingMetas = newSongsWithoutMetas(releasedMusics, metas);
@@ -491,12 +495,8 @@ async function toThumbnail(input) {
         fs.writeFileSync(file, await toThumbnail(fs.readFileSync(file)));
         resized += 1;
       } else {
-        const res = await fetch(jacketRemoteUrl(m.id));
-        if (!res.ok) {
-          failures.push(`${m.id} (HTTP ${res.status})`);
-          continue;
-        }
-        fs.writeFileSync(file, await toThumbnail(Buffer.from(await res.arrayBuffer())));
+        // https だけ・10MB まで・PNG か WebP の中身だけを sharp に渡す（scripts/lib/safeFetch.mjs）。取れなければ catch で数える
+        fs.writeFileSync(file, await toThumbnail(await fetchImage(jacketRemoteUrl(m.id))));
         downloaded += 1;
       }
     } catch (err) {

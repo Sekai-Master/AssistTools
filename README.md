@@ -38,7 +38,7 @@ dev は http://localhost:3010 、preview は http://localhost:3011。ポート�
 ## データ更新
 
 楽曲データとジャケット画像は `public/MusicDatas/` にある。マスタDB（Sekai-World/sekai-master-db-diff）と
-sekai.best から再生成する:
+Moesekai (pjsk.moe) から再生成する（譜面の値とジャケット。2026-12 までは sekai.best。取り方は `scripts/lib/safeFetch.mjs`）:
 
 ```bash
 npm run data:refresh
@@ -52,6 +52,9 @@ npm run data:refresh
 npm run data:refresh-cards    # public/CardDatas/（カード・イベント・サムネイル・立ち絵・イベントバッジの除数）
 npm run data:refresh-mysekai  # public/MysekaiDatas/（家具とキャラの反応）
 ```
+
+カードのサムネイル・立ち絵・イベントロゴも Moesekai (pjsk.moe) から取る。マイセカイの家具の画像だけはまだ sekai.best から取る
+（画像の有無で公開済みかを判定しているため。`scripts/refresh-mysekai-data.mjs`）。
 
 いずれも GitHub Actions が定期実行して直接コミットするので、手元で叩く必要は普段ない。
 **マイセカイの家具マスタは日付欄を持たず未公開判定ができない**という制約があるため、
@@ -114,3 +117,5 @@ BINGO生成は匿名M氏の「チアフルビンゴ自動生成シート」を�
 ## ライセンス
 
 MIT License（コード）。ゲーム内の名称・データ・画像等は各権利者に帰属します（`NOTICE`）。
+
+画像と譜面の値の取得先: Moesekai (pjsk.moe)（<https://pjsk.moe>）。ゲームのマスタデータ: Sekai-World/sekai-master-db-diff。

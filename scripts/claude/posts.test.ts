@@ -70,7 +70,7 @@ describe('新曲の告知', () => {
   })
 
   // 画面が落とす条件（useRankingMusics.ts・useAnalyzerMusics.ts）と同じ
-  it('選べる = event_rate が 50〜300 の数で、baseScore が数・skillScoreSolo が 6 つの数の譜面がある', () => {
+  it('選べる = event_rate が 50〜300 の数で、MASTER の baseScore が数・skillScoreSolo が 6 つの数', () => {
     expect(selectable(song('1'), { '1': chart })).toBe(true)
     expect(selectable(song('1', { event_rate: null }), { '1': chart })).toBe(false)
     expect(selectable(song('1', { event_rate: 30 }), { '1': chart })).toBe(false)
@@ -79,6 +79,26 @@ describe('新曲の告知', () => {
     expect(selectable(song('1'), { '2': chart })).toBe(false)
     expect(selectable(song('1', { published: false }), { '1': chart })).toBe(false)
     expect(selectable(song('1'), null)).toBe(false)
+  })
+
+  // ★ 2026-12-17 の Moesekai には曲 837 の EASY の値だけがあった（797 も sekai.best のころから EASY だけ）。
+  //   EASY だけで「選べます」と告知しない。MASTER が入った回に 1 回だけ告知する
+  it('MASTER の値が無い曲は、ほかの難易度に値があっても選べない', () => {
+    const easyOnly = {
+      easy: { playLevel: 6, noteCount: 200, baseScore: 1.0, skillScoreSolo: [0.03, 0.04, 0.05, 0.03, 0.06, 0.05] },
+      master: { playLevel: 28, noteCount: 900, baseScore: null, skillScoreSolo: null },
+    }
+    expect(selectable(song('837'), { '837': easyOnly })).toBe(false)
+    expect(selectable(song('837'), { '837': { easy: easyOnly.easy } })).toBe(false)
+    expect(selectable(song('837'), { '837': { easy: easyOnly.easy, master: chart.master } })).toBe(true)
+
+    const day0 = { songs: [song('1'), song('797')], scores: { '1': chart, '797': easyOnly }, at: NOW - 5 * DAY }
+    const day1 = { songs: [...day0.songs, song('837')], scores: { ...day0.scores, '837': easyOnly }, at: NOW - 4 * DAY }
+    const day5 = { ...day1, scores: { ...day1.scores, '837': { ...easyOnly, master: chart.master } }, at: NOW }
+    // EASY だけの間は告知しない（797 も 837 も）
+    expect(ids(newSongs(day0, day1))).toEqual([])
+    // MASTER が入った回に告知する
+    expect(ids(newSongs(day1, day5))).toEqual(['837'])
   })
 
   it('1曲1本。曲名はデータのまま', () => {

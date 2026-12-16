@@ -40,29 +40,29 @@ const releasedAt = (s: Song, t: number) => s.published !== false && (s.published
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 const isRecord = (v: unknown): v is Record<string, unknown> => v != null && typeof v === 'object' && !Array.isArray(v)
 
-/** 難易度（src/pages/ranking/useRankingMusics.ts の DIFFICULTY_ORDER と同じ） */
-const DIFFICULTIES = ['easy', 'normal', 'hard', 'expert', 'master', 'append']
 /** スキル枠の数（src/pages/ranking/lib/efficiency.ts の SKILL_SLOTS と同じ） */
 const SKILL_SLOTS = 6
 
 /**
  * 告知の文面どおり「効率曲ランキングと周回プランで選べる」曲か。画面が曲を落とす条件に合わせる。
- * - 効率曲ランキング（useRankingMusics.ts）: baseScore が数で、skillScoreSolo が 6 つの数の譜面が 1 つ以上ある
+ * - 効率曲ランキング（useRankingMusics.ts）: MASTER の譜面の baseScore が数で、skillScoreSolo が 6 つの数
  * - 周回プラン（useAnalyzerMusics.ts）: event_rate が 50〜300 の数
- * ★ 譜面の値（sekai.best の music_metas.json）が取れない間に入った新曲は、どちらも欠けているので選べない
+ * ★ 譜面の値（music_metas.json）が取れない間に入った新曲は、どちらも欠けているので選べない
  *   （scripts/lib/musicMetas.mjs）。そのあいだは告知せず、値が入った回に告知する
+ * ★ MASTER の値が揃うまで選べないとみなす。配信元は公開後の曲に EASY の値だけを先に載せることがあり
+ *   （2026-12-17 時点で、sekai.best 由来の曲 797・Moesekai の曲 837）、どれか 1 つの譜面で見ると、
+ *   ランキングで EASY しか選べないまま「選べます」と告知する。
+ *   告知は曲ごとに 1 回きり（Worker が INSERT OR IGNORE）なので、MASTER が入った後の回に出す
  */
 export function selectable(song: Song, scores: unknown): boolean {
   if (song.published === false) return false
   if (!isNum(song.event_rate) || song.event_rate < 50 || song.event_rate > 300) return false
   const byDifficulty = isRecord(scores) ? scores[song.id] : undefined
   if (!isRecord(byDifficulty)) return false
-  return DIFFICULTIES.some((key) => {
-    const d = byDifficulty[key]
-    if (!isRecord(d) || !isNum(d.baseScore)) return false
-    const solo = d.skillScoreSolo
-    return Array.isArray(solo) && solo.length === SKILL_SLOTS && solo.every(isNum)
-  })
+  const master = byDifficulty.master
+  if (!isRecord(master) || !isNum(master.baseScore)) return false
+  const solo = master.skillScoreSolo
+  return Array.isArray(solo) && solo.length === SKILL_SLOTS && solo.every(isNum)
 }
 
 /**

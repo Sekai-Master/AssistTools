@@ -2,12 +2,19 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { MAX_METAS_DROP, metaScoreFields, metasFromSnapshot, newSongsWithoutMetas, resolveMetas } from "./musicMetas.mjs";
+import {
+  MAX_METAS_CHANGE,
+  MAX_METAS_DROP,
+  metaScoreFields,
+  metasFromSnapshot,
+  newSongsWithoutMetas,
+  resolveMetas,
+} from "./musicMetas.mjs";
 
 const DATA_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../public/MusicDatas");
 const readJson = (name) => JSON.parse(fs.readFileSync(path.join(DATA_DIR, name), "utf-8"));
 
-// 1 行の形と項目名は sekai.best の music_metas.json のまま（2026-12 時点の配信データの値から）
+// 1 行の形と項目名は music_metas.json のまま（sekai.best と Moesekai で同じ。2026-12 時点の配信データの値から）
 const metaRow = (music_id, difficulty, base_score = 1.1) => ({
   music_id,
   difficulty,
@@ -30,15 +37,33 @@ const nullEntry = (playLevel) => ({ playLevel, noteCount: 300, ...metaScoreField
 
 describe("metaScoreFields（musicScoreData.json の欄）", () => {
   it("6 桁に丸め、metas の行が無い譜面は全部 null", () => {
-    expect(metaScoreFields({ base_score: 1.0052491234, skill_score_solo: [0.1234567, "x"], fever_score: Infinity })).toEqual({
+    expect(
+      metaScoreFields({
+        base_score: 1.0052491234,
+        skill_score_solo: [0.1234567, 0.1, 0.1, 0.1, 0.1, 0.1],
+        skill_score_auto: [0.1234567, "x", 0.1, 0.1, 0.1, 0.1],
+        fever_score: Infinity,
+      })
+    ).toEqual({
       baseScore: 1.005249,
-      skillScoreSolo: [0.123457, null],
+      skillScoreSolo: [0.123457, 0.1, 0.1, 0.1, 0.1, 0.1],
       baseScoreAuto: null,
       skillScoreAuto: null,
       skillScoreMulti: null,
       feverScore: null,
     });
     expect(Object.values(metaScoreFields(undefined)).every((v) => v === null)).toBe(true);
+  });
+
+  // 要素だけ null の配列を書くと、読む側（効率曲ランキングなど）の計算が NaN になる
+  it("スキルの配列は、長さ 6 の有限の数の配列でなければ配列ごと null", () => {
+    const solo = (a) => metaScoreFields({ skill_score_solo: a }).skillScoreSolo;
+    expect(solo([0.1, 0.1, 0.1, 0.1, 0.1])).toBeNull();
+    expect(solo([0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1])).toBeNull();
+    expect(solo([0.1, 0.1, 0.1, 0.1, 0.1, NaN])).toBeNull();
+    expect(solo([0.1, 0.1, 0.1, 0.1, 0.1, null])).toBeNull();
+    expect(solo([0.1, 0.1, 0.1, 0.1, 0.1, "0.1"])).toBeNull();
+    expect(solo("0.1,0.1,0.1,0.1,0.1,0.1")).toBeNull();
   });
 
   // 欄ごとに違う値を置き、取り違え（skill_score_auto と skill_score_multi の入れ替えなど）を拾う。
@@ -166,8 +191,43 @@ describe("resolveMetas（取れた metas を使うか、直前の配信データ
   it("取れたら取れた配列を使う", () => {
     const fetched = rowsFor(10);
     const r = resolveMetas(ids, fetched, previous);
-    expect(r).toMatchObject({ source: "fetched", problem: null, fetchedCount: 10, previousCount: 10 });
-    expect(r.metas).toBe(fetched);
+    expect(r).toMatchObject({ source: "fetched", problem: null, fetchedCount: 10, previousCount: 10, changedCharts: 0, comparedCharts: 10 });
+    expect(r.metas).toEqual(fetched);
+  });
+
+  // Moesekai の行は使わない欄（tap_count・pt_per_hour_* など）も持つ。書き出すのは決まった欄だけ
+  it("取れた行は使う欄だけに作り直す", () => {
+    const r = resolveMetas(ids, rowsFor(10).map((row) => ({ ...row, tap_count: 999, extra: "x" })), previous);
+    expect(r.source).toBe("fetched");
+    expect(r.metas).toEqual(rowsFor(10));
+  });
+
+  it("壊れた行は捨てて、残りを使う（1 行の壊れで全体を止めない）", () => {
+    const fetched = [...rowsFor(10), null, 5, "x", [], { music_id: "6", difficulty: "master" }, { music_id: 3, difficulty: null }];
+    const r = resolveMetas(ids, fetched, previous);
+    expect(r).toMatchObject({ source: "fetched", problem: null, droppedRows: 6 });
+    expect(r.metas).toEqual(rowsFor(10));
+  });
+
+  // そのまま transformedMusics.json に入る値。数でない・範囲の外の値を書かない
+  it("曲の長さ・基礎点は、有限の数で範囲の中でなければ null", () => {
+    const bad = [
+      [Infinity, NaN],
+      ["120", "114"],
+      [-1, 0],
+      [100000, 100000],
+      [null, undefined],
+      [{}, [114]],
+    ];
+    for (const [music_time, event_rate] of bad) {
+      const r = resolveMetas([1], [{ ...metaRow(1, "master"), music_time, event_rate }], null);
+      expect(r.metas[0], `${music_time} ${event_rate}`).toMatchObject({ music_time: null, event_rate: null });
+    }
+    // 今の配信データの両端（74.8〜323.9 秒・100〜130）と、範囲の端は通す
+    for (const [music_time, event_rate] of [[74.8, 100], [323.9, 130], [1, 50], [3600, 300]]) {
+      const r = resolveMetas([1], [{ ...metaRow(1, "master"), music_time, event_rate }], null);
+      expect(r.metas[0]).toMatchObject({ music_time, event_rate });
+    }
   });
 
   it("取れない（null）日は直前の値を使う", () => {
@@ -220,6 +280,66 @@ describe("resolveMetas（取れた metas を使うか、直前の配信データ
   it("直前の配信データが無くても、取れた配列はそのまま使う（今までどおり）", () => {
     const fetched = rowsFor(3);
     expect(resolveMetas(ids, fetched, null)).toMatchObject({ metas: fetched, source: "fetched", problem: null });
+  });
+});
+
+// ★ 定期実行は人を通さず main へコミットする。取得先の取り違え・計算のやり直しで全体が動いた日は、取った値を使わない
+describe(`resolveMetas の値の変化の関門（${MAX_METAS_CHANGE * 100}% を超える譜面で変わったら直前の値）`, () => {
+  // 20 曲 × 1 譜面。直前の値は配信データと同じ形（6 桁に丸めた値）から組み立てる
+  const ids = Array.from({ length: 20 }, (_, i) => i + 1);
+  const snapshot = ids.map((id) => ({ id: String(id).padStart(3, "0"), music_time: 120.5, event_rate: 114 }));
+  const scoreData = Object.fromEntries(ids.map((id) => [String(id).padStart(3, "0"), { master: scoreEntry(26) }]));
+  const previous = metasFromSnapshot(scoreData, snapshot);
+  const fetchedWith = (changes) => ids.map((id) => ({ ...metaRow(id, "master"), ...(changes[id] ?? {}) }));
+
+  it("変わった譜面が 1 割以下なら取った値を使う（ゲーム側の難易度の調整）", () => {
+    const r = resolveMetas(ids, fetchedWith({ 1: { base_score: 1.2 }, 2: { event_rate: 115 } }), previous);
+    expect(r).toMatchObject({ source: "fetched", problem: null, comparedCharts: 20, changedCharts: 2 });
+  });
+
+  it("1 割を超えたら直前の値を引き継ぐ", () => {
+    const r = resolveMetas(ids, fetchedWith({ 1: { base_score: 1.2 }, 2: { base_score: 1.2 }, 3: { music_time: 99 } }), previous);
+    expect(r).toMatchObject({ source: "previous", comparedCharts: 20, changedCharts: 3 });
+    expect(r.problem).toBe("既にある譜面の値が 3/20 譜面で変わった（10% を超えた）");
+    expect(r.metas).toBe(previous);
+  });
+
+  // 直前の値は 6 桁に丸めてある。取った値（倍精度のまま）を丸めずに比べると、全譜面が「変わった」になる
+  it("丸めの違いは変化に数えない", () => {
+    const raw = ids.map((id) => ({ ...metaRow(id, "master"), base_score: 1.1000001234, fever_score: 0.17000000001 }));
+    expect(resolveMetas(ids, raw, previous)).toMatchObject({ source: "fetched", changedCharts: 0 });
+  });
+
+  it("値があった欄が null になる・譜面ごと無くなるのは変化に数える", () => {
+    // 曲の数の関門（1 割以上減った）には掛からない 1 曲だけを消す
+    const fetched = fetchedWith({ 1: { skill_score_solo: [0.1, 0.1] }, 3: { event_rate: "114" } }).filter((r) => r.music_id !== 2);
+    const r = resolveMetas(ids, fetched, previous);
+    expect(r).toMatchObject({ source: "previous", fetchedCount: 19, changedCharts: 3 });
+    expect(r.problem).toContain("3/20 譜面で変わった");
+  });
+
+  // 新曲の値が入る・直前に値の無かった譜面が埋まるのは変化ではない（分母にも入らない）
+  it("新しい譜面と、直前に値の無かった譜面は数えない", () => {
+    const moreIds = [...ids, 21, 22, 23];
+    const fetched = [
+      ...fetchedWith({}),
+      ...[21, 22, 23].map((id) => metaRow(id, "master")),
+      ...ids.slice(0, 5).map((id) => metaRow(id, "expert")),
+    ];
+    expect(resolveMetas(moreIds, fetched, previous)).toMatchObject({ source: "fetched", comparedCharts: 20, changedCharts: 0 });
+  });
+
+  it("直前に null だった曲の長さ・基礎点が埋まるのは変化ではない", () => {
+    const blank = metasFromSnapshot(
+      scoreData,
+      snapshot.map((s) => ({ ...s, music_time: null, event_rate: null }))
+    );
+    expect(resolveMetas(ids, fetchedWith({}), blank)).toMatchObject({ source: "fetched", changedCharts: 0 });
+  });
+
+  it("公開前の曲の行は比べない", () => {
+    const r = resolveMetas(ids.slice(0, 10), fetchedWith({ 15: { base_score: 2 }, 16: { base_score: 2 } }), previous);
+    expect(r).toMatchObject({ source: "fetched", comparedCharts: 10, changedCharts: 0 });
   });
 });
 

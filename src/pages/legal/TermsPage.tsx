@@ -81,8 +81,11 @@ export default function TermsPage() {
               本サイトが使うゲームデータは{" "}
               <DocLink href="https://github.com/Sekai-World/sekai-master-db-diff">
                 Sekai-World/sekai-master-db-diff
-              </DocLink>{" "}
-              および <DocLink href="https://sekai.best/">sekai.best</DocLink> の公開データに由来します。
+              </DocLink>
+              、<DocLink href="https://sekai.best/">sekai.best</DocLink>、
+              <DocLink href="https://pjsk.moe/">Moesekai (pjsk.moe)</DocLink> の公開データに由来します。
+              2026年12月から、楽曲のジャケット・カード・イベントのロゴの画像と、譜面ごとのスコアの値は Moesekai (pjsk.moe)
+              から取得しています。
               ボーダー予測の歴代ボーダーのうち一部の回の終値は{" "}
               <DocLink href="https://github.com/StarMoe-org/Moesekai">Moesekai</DocLink>{" "}
               の公開データに由来します。

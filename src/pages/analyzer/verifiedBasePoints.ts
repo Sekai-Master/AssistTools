@@ -3,7 +3,7 @@
  *
  * ## なぜこれが必要か
  *
- * 基礎点の主ソースである sekai.best の music_metas.json（＝本ツールが使う
+ * 基礎点の主ソースである music_metas.json（sekai.best 由来。2026-12-17 から取得先は Moesekai。＝本ツールが使う
  * transformedMusics.json の event_rate）は、`event_rate` に 130 の上限があり、
  * 長い曲が 130 に張り付く系統誤差を持つ。曲ごとに個別設定された定数なので
  * 楽曲長からは導出できず、実測値だけが確実な根拠になる。
