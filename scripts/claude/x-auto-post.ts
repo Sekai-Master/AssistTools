@@ -3,7 +3,8 @@
  *
  *   node scripts/claude/x-auto-post.ts [--dry-run]
  *
- * 72時間前の main と今の main を比べて、新しく公開された曲があれば1曲1本で告知（型で書く。曲名はデータのまま）
+ * 72時間前の main と今の main を比べて、新しく選べるようになった公開曲（効率曲ランキングと周回プランで選べる。
+ * 判定は xposts.ts の newSongs・selectable）があれば1曲1本で告知（型で書く。曲名はデータのまま）
  * を投稿キューに積む（X にだけ出す）。承認なしで出してよい（2026-09-30 Nori）。
  * id は曲ごとに決まっているので、窓が重なっても二重には出ない（Worker が INSERT OR IGNORE）。
  *
@@ -23,6 +24,7 @@ import { MAX_SONGS_PER_RUN, newSongs, songPayload, songPost, songPostId, type An
 const DRY = process.argv.includes('--dry-run')
 const WINDOW_HOURS = 72
 const SONGS_PATH = 'public/MusicDatas/transformedMusics.json'
+const SCORES_PATH = 'public/MusicDatas/musicScoreData.json'
 
 function git(args: string[]): string {
   return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
@@ -38,6 +40,15 @@ function baseCommit(): { sha: string; at: number } | null {
 function fileAt(sha: string, path: string): string | null {
   try {
     return git(['show', `${sha}:${path}`])
+  } catch {
+    return null
+  }
+}
+
+/** 読めない・壊れた JSON は null */
+const parseJson = (s: string | null): unknown => {
+  try {
+    return s ? JSON.parse(s) : null
   } catch {
     return null
   }
@@ -66,8 +77,15 @@ async function songs(base: { sha: string; at: number }, now: number) {
     console.log('楽曲データを読めない（比べる元か今のどちらかが空）ので、新曲の告知は飛ばす')
     return
   }
-  const scores = JSON.parse(fs.readFileSync('public/MusicDatas/musicScoreData.json', 'utf8')) as Record<string, unknown>
-  const added = newSongs(before, base.at, after, now, new Set(Object.keys(scores)))
+  const scores = JSON.parse(fs.readFileSync(SCORES_PATH, 'utf8')) as unknown
+  const added = newSongs(
+    { songs: before, scores: parseJson(fileAt(base.sha, SCORES_PATH)), at: base.at },
+    { songs: after, scores, at: now },
+  )
+  if (added === null) {
+    console.log('比べる元の musicScoreData.json を読めないので、新曲の告知は飛ばす')
+    return
+  }
   if (added.length > MAX_SONGS_PER_RUN) throw new Error(`新しい曲が ${added.length} 曲ある（上限 ${MAX_SONGS_PER_RUN}）。比べる元を疑って何も出さない`)
   for (const s of added) {
     const text = songPost(s)

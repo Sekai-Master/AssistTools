@@ -22,25 +22,64 @@ export interface Song {
   Unit?: unknown
   /** "jacket_s_775.webp"（public/MusicDatas/jacket/ の中のファイル名） */
   jacketLink?: unknown
+  /** 基礎点。周回プランで選べるかの判定に使う */
+  event_rate?: unknown
+}
+
+/** 楽曲データの 1 つの版（transformedMusics.json・musicScoreData.json の中身と、その版の時刻） */
+export interface MusicSnapshot {
+  songs: readonly Song[]
+  /** musicScoreData.json の中身（"001" → 難易度 → 欄）。読めなければ null */
+  scores: unknown
+  at: number
 }
 
 /** その時刻に公開済みの曲か（公開前の曲は書かない） */
 const releasedAt = (s: Song, t: number) => s.published !== false && (s.publishedAt == null || s.publishedAt <= t)
 
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+const isRecord = (v: unknown): v is Record<string, unknown> => v != null && typeof v === 'object' && !Array.isArray(v)
+
+/** 難易度（src/pages/ranking/useRankingMusics.ts の DIFFICULTY_ORDER と同じ） */
+const DIFFICULTIES = ['easy', 'normal', 'hard', 'expert', 'master', 'append']
+/** スキル枠の数（src/pages/ranking/lib/efficiency.ts の SKILL_SLOTS と同じ） */
+const SKILL_SLOTS = 6
+
 /**
- * 新しく公開された曲（効率曲ランキングに出せるもの）。
- * ★ 「比べる元の時点で公開済みだった曲」との差で見る。id の有無で見ると、公開前から楽曲データに
- *   入っていた曲が公開されたときに告知されない（レビュー M1）
+ * 告知の文面どおり「効率曲ランキングと周回プランで選べる」曲か。画面が曲を落とす条件に合わせる。
+ * - 効率曲ランキング（useRankingMusics.ts）: baseScore が数で、skillScoreSolo が 6 つの数の譜面が 1 つ以上ある
+ * - 周回プラン（useAnalyzerMusics.ts）: event_rate が 50〜300 の数
+ * ★ 譜面の値（sekai.best の music_metas.json）が取れない間に入った新曲は、どちらも欠けているので選べない
+ *   （scripts/lib/musicMetas.mjs）。そのあいだは告知せず、値が入った回に告知する
  */
-export function newSongs(
-  before: readonly Song[],
-  beforeAt: number,
-  after: readonly Song[],
-  now: number,
-  rankable: ReadonlySet<string>,
-): Song[] {
-  const known = new Set(before.filter((s) => releasedAt(s, beforeAt)).map((s) => s.id))
-  return after.filter((s) => !known.has(s.id) && releasedAt(s, now) && rankable.has(s.id))
+export function selectable(song: Song, scores: unknown): boolean {
+  if (song.published === false) return false
+  if (!isNum(song.event_rate) || song.event_rate < 50 || song.event_rate > 300) return false
+  const byDifficulty = isRecord(scores) ? scores[song.id] : undefined
+  if (!isRecord(byDifficulty)) return false
+  return DIFFICULTIES.some((key) => {
+    const d = byDifficulty[key]
+    if (!isRecord(d) || !isNum(d.baseScore)) return false
+    const solo = d.skillScoreSolo
+    return Array.isArray(solo) && solo.length === SKILL_SLOTS && solo.every(isNum)
+  })
+}
+
+/**
+ * 新しく選べるようになった公開曲（告知する曲）。
+ * ★ 「比べる元（72 時間前の main）の時点で公開済み**かつ**選べた曲」との差で見る。
+ *   - id の有無で見ると、公開前から楽曲データに入っていた曲が公開されたときに告知されない（レビュー M1）
+ *   - 公開済みだけで見ると、譜面の値が無いまま入った曲が、値の入る前に「選べます」と告知され、
+ *     値が入ったあとは既知の曲として告知されない（2026-12 の sekai.best の 403。曲 837）
+ *   同じ曲を 2 回出すことは無い（投稿の id は曲ごとに決まり、Worker が INSERT OR IGNORE）
+ * @returns 比べる元の譜面の値が読めないときは null（全部を新曲とみなさないよう、何も出さない）
+ */
+export function newSongs(before: MusicSnapshot, after: MusicSnapshot): Song[] | null {
+  if (!isRecord(before.scores)) return null
+  const known = new Set(
+    before.songs.filter((s) => releasedAt(s, before.at) && selectable(s, before.scores)).map((s) => s.id),
+  )
+  return after.songs.filter((s) => !known.has(s.id) && releasedAt(s, after.at) && selectable(s, after.scores))
 }
 
 /** 新曲の告知（1曲1本。型だけで書く。曲名はデータのまま） */

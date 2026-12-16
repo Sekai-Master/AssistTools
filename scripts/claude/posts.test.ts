@@ -8,6 +8,7 @@ import {
   X_BUDGET,
   newSongs,
   safeForX,
+  selectable,
   songPayload,
   songPost,
   songPostId,
@@ -16,23 +17,68 @@ import {
 describe('新曲の告知', () => {
   const NOW = Date.UTC(2026, 9, 8)
   const BASE = NOW - 72 * 3_600_000
+  const DAY = 86_400_000
+  // 選べる曲の譜面の値（musicScoreData.json の 1 曲ぶん。形は配信データのまま）
+  const chart = { master: { playLevel: 28, noteCount: 900, baseScore: 1.1, skillScoreSolo: [0.03, 0.04, 0.05, 0.03, 0.06, 0.05] } }
+  const noChart = { master: { playLevel: 28, noteCount: 693, baseScore: null, skillScoreSolo: null } }
+  const song = (id: string, extra: object = {}) => ({ id, title: `曲${id}`, published: true, event_rate: 114, ...extra })
+  const ids = (r: { id: string }[] | null) => (r ? r.map((s) => s.id) : r)
+
   const before = [
-    { id: '1', title: 'A' },
+    song('1'),
     // 比べる元の時点では公開前だった曲（そのあと公開された）
-    { id: '6', title: '先に入っていた曲', published: true, publishedAt: NOW - 3_600_000 },
+    song('6', { publishedAt: NOW - 3_600_000 }),
   ]
   const after = [
     ...before,
-    { id: '2', title: 'エメラルド', published: true, publishedAt: NOW - 1000 },
-    { id: '3', title: '未公開', published: false },
-    { id: '4', title: 'あした公開', published: true, publishedAt: NOW + 86_400_000 },
-    { id: '5', title: '譜面がまだ', published: true },
+    song('2', { publishedAt: NOW - 1000 }),
+    song('3', { published: false }),
+    song('4', { publishedAt: NOW + DAY }),
+    song('5'),
   ]
+  const scores = { '1': chart, '2': chart, '3': chart, '4': chart, '6': chart }
 
-  // ★ 公開前の曲は書かない。ランキングに出せない曲も「選べます」と言わない
+  // ★ 公開前の曲は書かない。選べない曲も「選べます」と言わない
   // ★ 公開前から楽曲データに入っていた曲も、公開されたら知らせる（レビュー M1）
-  it('比べる元の時点で公開済みだった曲との差で、公開済み・ランキングに出せる曲だけ', () => {
-    expect(newSongs(before, BASE, after, NOW, new Set(['1', '2', '3', '4', '6'])).map((s) => s.id)).toEqual(['6', '2'])
+  it('比べる元の時点で公開済みかつ選べた曲との差で、公開済み・選べる曲だけ', () => {
+    expect(ids(newSongs({ songs: before, scores, at: BASE }, { songs: after, scores, at: NOW }))).toEqual(['6', '2'])
+  })
+
+  // ★ 2026-12 に sekai.best の譜面の値が取れず、曲 837 が値の無いまま入った（scripts/lib/musicMetas.mjs）
+  it('値の無いまま公開された曲は告知しない。後の回で値が入ったら 1 回だけ告知する（72 時間を過ぎていても）', () => {
+    const day0 = { songs: [song('1')], scores: { '1': chart }, at: NOW - 5 * DAY }
+    const day1 = { songs: [song('1'), song('837', { event_rate: null })], scores: { '1': chart, '837': noChart }, at: NOW - 4 * DAY }
+    const day5 = { songs: [song('1'), song('837')], scores: { '1': chart, '837': chart }, at: NOW }
+    const day8 = { ...day5, at: NOW + 3 * DAY }
+    expect(ids(newSongs(day0, day1))).toEqual([])
+    // 比べる元は 72 時間前の main（値はまだ無い）。公開から 4 日たっていても告知する
+    expect(ids(newSongs(day1, day5))).toEqual(['837'])
+    // 比べる元が値の入った版になれば既知の曲（二度目は出ない）
+    expect(ids(newSongs(day5, day8))).toEqual([])
+  })
+
+  it('元々選べた曲は告知しない', () => {
+    const snap = { songs: [song('1'), song('2')], scores: { '1': chart, '2': chart }, at: BASE }
+    expect(ids(newSongs(snap, { ...snap, at: NOW }))).toEqual([])
+  })
+
+  // 全部を「新しい」とみなして流す事故を止める（レビュー H1 と同じ考え方）
+  it('比べる元の musicScoreData.json が読めないときは何も出さない（null）', () => {
+    for (const bad of [null, undefined, [], 'x']) {
+      expect(newSongs({ songs: before, scores: bad, at: BASE }, { songs: after, scores, at: NOW })).toBeNull()
+    }
+  })
+
+  // 画面が落とす条件（useRankingMusics.ts・useAnalyzerMusics.ts）と同じ
+  it('選べる = event_rate が 50〜300 の数で、baseScore が数・skillScoreSolo が 6 つの数の譜面がある', () => {
+    expect(selectable(song('1'), { '1': chart })).toBe(true)
+    expect(selectable(song('1', { event_rate: null }), { '1': chart })).toBe(false)
+    expect(selectable(song('1', { event_rate: 30 }), { '1': chart })).toBe(false)
+    expect(selectable(song('1'), { '1': noChart })).toBe(false)
+    expect(selectable(song('1'), { '1': { master: { ...chart.master, skillScoreSolo: [0.1, 0.2] } } })).toBe(false)
+    expect(selectable(song('1'), { '2': chart })).toBe(false)
+    expect(selectable(song('1', { published: false }), { '1': chart })).toBe(false)
+    expect(selectable(song('1'), null)).toBe(false)
   })
 
   it('1曲1本。曲名はデータのまま', () => {
