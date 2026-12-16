@@ -198,7 +198,6 @@ async function syncThumbnails(fixtures, vocab) {
   console.log(
     `サムネイル: 新規 ${got}枚 / 既存 ${wanted.length - todo.length}枚 / 失敗 ${failures.length}`
   );
-  if (failures.length) console.warn("  取得できなかったもの:", failures.slice(0, 20).join(", "));
 }
 
 async function main() {
@@ -220,17 +219,9 @@ async function main() {
   //   thumb/ に置き、そのファイルだけがコミットされて公開される（画像の関所が効かない）
   const holds = birthdayHolds(src, now);
   const { out: derived, dropped: held } = withoutFixtures(all, (f) => !holds.has(f.id));
+  // ★ 名前は書かない。この repo の Actions のログは誰でも読めるので、公開前の家具の名前が漏れる
   if (held.length) {
-    console.warn(
-      `誕生日パーティーの開始前の家具 ${held.length} 件は出さない（始まったら次の回で入る）:`,
-      held
-        .slice(0, 20)
-        .map((f) => {
-          const at = holds.get(f.id);
-          return `${f.name} (${Number.isNaN(at) ? "開始の日時が不明" : `${new Date(at).toISOString()} から`})`;
-        })
-        .join(" / ")
-    );
+    console.warn(`誕生日パーティーの開始前の家具 ${held.length} 件は出さない（始まったら次の回で入る）`);
   }
 
   // ★ 画像を先に揃え、まだ配信されていない家具（＝公開前とみなす）を外してから書き出す。
@@ -240,13 +231,7 @@ async function main() {
   // ★ 中身が前回と同じなら generatedAt も前回のまま（生成時刻だけの差分でコミット・デプロイを出さない）
   const out = keepGeneratedAtIfSame(released, prevText);
   if (dropped.length) {
-    console.warn(
-      `画像がまだ無い家具 ${dropped.length} 件は出さない（公開前とみなす。画像が配信されたら次の回で入る）:`,
-      dropped
-        .slice(0, 20)
-        .map((f) => `${f.name} (${f.im})`)
-        .join(" / ")
-    );
+    console.warn(`画像がまだ無い家具 ${dropped.length} 件は出さない（公開前とみなす。画像が配信されたら次の回で入る）`);
   }
   const after = summarize(out);
 
