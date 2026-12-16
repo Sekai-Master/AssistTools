@@ -1,6 +1,6 @@
 name: Refresh music data
 
-# 楽曲マスタ（Sekai-World/sekai-master-db-diff・sekai.best）を取り込み、
+# 楽曲マスタ（Sekai-World/sekai-master-db-diff・Moesekai (pjsk.moe)）を取り込み、
 # 差分があれば main へ直接コミットする。
 #
 # ★★ 以前は PR を立てていた（人が見てからマージしたかった）。だが **org 側の設定で

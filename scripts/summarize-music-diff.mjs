@@ -107,7 +107,7 @@ if (!added.length && !removed.length && !flipped.length && !rateChanged.length) 
 
 out.push('---');
 out.push('');
-out.push('取得元: [Sekai-World/sekai-master-db-diff](https://github.com/Sekai-World/sekai-master-db-diff) ／ [sekai.best](https://storage.sekai.best)');
+out.push('取得元: [Sekai-World/sekai-master-db-diff](https://github.com/Sekai-World/sekai-master-db-diff) ／ [Moesekai (pjsk.moe)](https://pjsk.moe)');
 out.push('');
 out.push('このPRは `.github/workflows/refresh-music-data.yml` が日次で作成しています。テストとビルドはPR作成前に実行済みです。');
 

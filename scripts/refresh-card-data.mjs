@@ -17,6 +17,7 @@ import sharp from "sharp";
 import { pickEventItemReduction } from "./lib/badgeConfig.mjs";
 import { settleGeneratedAt } from "./lib/cardDataOutput.mjs";
 import { auditLeaks, derive, publishedIds } from "./lib/deriveCardData.mjs";
+import { MOESEKAI_ASSET_BASE, fetchImage } from "./lib/safeFetch.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(__dirname, "../public/CardDatas");
@@ -33,6 +34,8 @@ const BADGE_CONFIG_FILE = path.join(OUT_DIR, "badgeConfig.json");
 /**
  * カードのサムネイル。**ジャケット画像（refresh-music-data.js）と同じ方針**で、
  * 取得元を毎回叩かせるのではなく落として縮めて自前で配信する。
+ * 取得元は有志の配信 Moesekai（2026-12-17 まで sekai.best。取り方と出典の条件は scripts/lib/safeFetch.mjs）。
+ * パスは sekai.best と同じ。
  *
  * ★★ 取りに行く対象は「派生データに残ったカード」だけ。★★
  *   未公開カードは derive() の時点で落ちているので、ここを起点にする限り
@@ -43,7 +46,7 @@ const BADGE_CONFIG_FILE = path.join(OUT_DIR, "badgeConfig.json");
  *   1★・2★・birthday には無い（実際に404が返る）ことを確認済み。
  */
 const THUMB_DIR = path.join(OUT_DIR, "thumb");
-const THUMB_BASE = "https://storage.sekai.best/sekai-jp-assets/thumbnail/chara";
+const THUMB_BASE = `${MOESEKAI_ASSET_BASE}/thumbnail/chara`;
 // 元画像が 128px なので、拡大はせずそのまま webp にするだけ（1枚 3〜4KB）。
 const THUMB_WIDTH = 128;
 const THUMB_QUALITY = 80;
@@ -52,11 +55,9 @@ const THUMB_CONCURRENCY = 8;
 /**
  * 紹介カードに使う立ち絵とイベントロゴ。
  *
- * ★★ **実行時に取りに行くことはできない。** ★★
- *   配信元（Cloudflare）は Referer 付きの要求を 403 で弾く設定になっている
- *   ＝他サイトからの直リンクを意図的に塞いでいる。ブラウザは画像取得で必ず
- *   Referer を送るので、実行時取得は設計上通らない（回避はしない）。
- *   ビルド時に落として自前配信する（サムネイル・ジャケットと同じ正規の経路）。
+ * ★★ **実行時に取りに行かない。** ★★
+ *   ビルド時に落として自前配信する（サムネイル・ジャケットと同じ経路。ページを開いたときの外への通信を増やさない）。
+ *   以前の取得元 sekai.best は Referer 付きの要求を 403 で弾いていた（他サイトからの直リンクを塞いでいた）。
  *
  * ★ 立ち絵は★4と birthday だけ（Nori 判断 2026-08-02・約12MB）。
  *   紹介カードで使うのはリーダーの1枚で、そこに置くのは実質★4系だけなので、
@@ -64,16 +65,22 @@ const THUMB_CONCURRENCY = 8;
  *   画面側がサムネイルの簡易版に落ちる。
  */
 const ART_DIR = path.join(OUT_DIR, "art");
-const ART_BASE = "https://storage.sekai.best/sekai-jp-assets/character/member";
+const ART_BASE = `${MOESEKAI_ASSET_BASE}/character/member`;
 const ART_WIDTH = 420;
 const ART_QUALITY = 72;
 /** 立ち絵を持つレアリティ。 */
 const ART_RARITIES = new Set(["4", "birthday"]);
 
 const LOGO_DIR = path.join(OUT_DIR, "logo");
-const LOGO_BASE = "https://storage.sekai.best/sekai-jp-assets/event";
+const LOGO_BASE = `${MOESEKAI_ASSET_BASE}/event`;
 const LOGO_WIDTH = 280;
 const LOGO_QUALITY = 78;
+/**
+ * ロゴは縮める前に透明な余白を切る。Moesekai のロゴは 600×300 の枠に余白つきで入っていて（左右の余白は最大 34px ほど）、
+ * そのまま縮めると全部 280×140 になり、絵が今までより小さくなる。今の保存画像（sekai.best 由来）は絵の周りを詰めた形で
+ * 280×80〜177。2026-12-17 の抜き取り 18 件で、切ると高さの差が 0〜6px（4 件は一致）、切らないと最大 60px ずれた。
+ */
+const LOGO_TRIM = true;
 
 /** 取ってくるマスタ。ここに足すときは、その表が日付欄を持つかを必ず確かめること。 */
 const SOURCES = {
@@ -109,16 +116,13 @@ async function fetchJson(file) {
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 
 /**
- * 画像を1枚落として webp に縮める。取得できなければ null（呼び出し側が数える）。
- * ★ Referer を付けない（付けると 403。ビルド時なので既定で付かないが、明示しておく）。
+ * 画像を1枚落として webp に縮める。取得できなければ例外（呼び出し側が数える）。
+ * https だけ・10MB まで・PNG か WebP の中身だけを sharp に渡す（scripts/lib/safeFetch.mjs）。
+ * trim: 縮める前に周りの透明な余白を切る（ロゴ。上の LOGO_TRIM）。
  */
-async function fetchImage(url, width, quality) {
-  const res = await fetch(url);
-  if (!res.ok) return null;
-  return sharp(Buffer.from(await res.arrayBuffer()))
-    .resize({ width, withoutEnlargement: true })
-    .webp({ quality })
-    .toBuffer();
+async function fetchResized(url, width, quality, { trim = false } = {}) {
+  const image = sharp(await fetchImage(url));
+  return (trim ? image.trim() : image).resize({ width, withoutEnlargement: true }).webp({ quality }).toBuffer();
 }
 
 /** 落とす対象を並列で処理する共通ループ。既にあるファイルは触らない。 */
@@ -136,9 +140,8 @@ async function syncImages(label, dir, items) {
       const item = todo[next++];
       if (!item) return;
       try {
-        const buf = await fetchImage(item.url, item.width, item.quality);
-        if (!buf) failures.push(item.name);
-        else fs.writeFileSync(path.join(dir, `${item.name}.webp`), buf);
+        const buf = await fetchResized(item.url, item.width, item.quality, { trim: item.trim });
+        fs.writeFileSync(path.join(dir, `${item.name}.webp`), buf);
       } catch (err) {
         failures.push(`${item.name} (${err.message})`);
       }
@@ -183,6 +186,7 @@ function logoItems(events) {
       url: `${LOGO_BASE}/${e.asset}/logo/logo.webp`,
       width: LOGO_WIDTH,
       quality: LOGO_QUALITY,
+      trim: LOGO_TRIM,
     }));
 }
 
@@ -216,15 +220,7 @@ async function syncThumbnails(cards) {
       if (!item) return;
       const name = `${item.asset}_${item.variant}`;
       try {
-        const res = await fetch(`${THUMB_BASE}/${name}.png`);
-        if (!res.ok) {
-          failures.push(`${name} (HTTP ${res.status})`);
-          continue;
-        }
-        const webp = await sharp(Buffer.from(await res.arrayBuffer()))
-          .resize({ width: THUMB_WIDTH, withoutEnlargement: true })
-          .webp({ quality: THUMB_QUALITY })
-          .toBuffer();
+        const webp = await fetchResized(`${THUMB_BASE}/${name}.png`, THUMB_WIDTH, THUMB_QUALITY);
         fs.writeFileSync(path.join(THUMB_DIR, `${name}.webp`), webp);
       } catch (err) {
         failures.push(`${name} (${err.message})`);

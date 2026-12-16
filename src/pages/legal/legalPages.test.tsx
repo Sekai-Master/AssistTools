@@ -71,6 +71,17 @@ describe("利用規約", () => {
     expect(link.closest("li")?.textContent).toContain("歴代ボーダー");
   });
 
+  /*
+   * ★ 画像と譜面の値の取得先 Moesekai は、出典「Moesekai (pjsk.moe)」の表記を利用の条件にしている
+   *   （scripts/lib/safeFetch.mjs の冒頭）。表記を消すと条件を外れる
+   */
+  it("第3条の出典に「Moesekai (pjsk.moe)」を書き、pjsk.moe へ行ける", () => {
+    at(<TermsPage />);
+    const link = screen.getByRole("link", { name: "Moesekai (pjsk.moe)" });
+    expect(link.getAttribute("href")).toBe("https://pjsk.moe/");
+    expect(sectionText("3. 権利の帰属")).toContain("譜面ごとのスコアの値は Moesekai (pjsk.moe) から取得しています");
+  });
+
   it("問い合わせのページへ行ける（第2条・第7条）", () => {
     at(<TermsPage />);
     const links = screen.getAllByRole("link", { name: "問い合わせのページ" });
