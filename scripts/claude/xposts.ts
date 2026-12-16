@@ -45,7 +45,8 @@ const SKILL_SLOTS = 6
 
 /**
  * 告知の文面どおり「効率曲ランキングと周回プランで選べる」曲か。画面が曲を落とす条件に合わせる。
- * - 効率曲ランキング（useRankingMusics.ts）: MASTER の譜面の baseScore が数で、skillScoreSolo が 6 つの数
+ * - 効率曲ランキング（useRankingMusics.ts）: baseScore が数で、skillScoreSolo が 6 つの数の譜面が 1 つ以上ある。
+ *   告知ではそれを MASTER の譜面に限る（下の ★）
  * - 周回プラン（useAnalyzerMusics.ts）: event_rate が 50〜300 の数
  * ★ 譜面の値（music_metas.json）が取れない間に入った新曲は、どちらも欠けているので選べない
  *   （scripts/lib/musicMetas.mjs）。そのあいだは告知せず、値が入った回に告知する
