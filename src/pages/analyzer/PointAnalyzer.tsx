@@ -18,12 +18,16 @@ import {
   type LastPlayMode,
   type LastPlayOutcome,
 } from "./lib/lastPlay";
+import { buildFinalRunAnyRequest, type FinalRunAnyRequest } from "./lib/finalRunAnySong";
+import { useFinalRunAnySong } from "./useFinalRunAnySong";
 import type { UniversalPlan } from "./plan/types";
 import { MySekaiStep } from "./steps/MySekaiStep";
 import { LiveAdjustStep } from "./steps/LiveAdjustStep";
 import { FinalRunStep } from "./steps/FinalRunStep";
+import { FinalRunAnySongStep } from "./steps/FinalRunAnySongStep";
 import { LastPlaySettings } from "./steps/LastPlaySettings";
 import { PlanExportPanel } from "./steps/PlanExportPanel";
+import { VerifyAlert } from "./steps/VerifyAlert";
 import type { Adopted, Step2Mode } from "./steps/liveAdjust/types";
 import { JACKET_BASE } from "./assetPaths";
 import { ProfileBar, SaveToProfile } from "../../components/ui/ProfileBar";
@@ -47,6 +51,8 @@ interface AppliedInputs {
   lastPlaySongId: string;
   lastPlayMode: LastPlayMode;
   finalText: string;
+  /** ラストプレイ「曲は問わない」の探索条件（earn かつ曲は問わないのときだけ。v1.37.0）。 */
+  finalAnyRequest: FinalRunAnyRequest | null;
   options: CalculationOptionsV6;
 }
 
@@ -67,6 +73,7 @@ export default function PointAnalyzer() {
   const [lastPlayMode, setLastPlayMode] = useState<LastPlayMode>("none");
   const [finalText, setFinalText] = useState("");
   const [lastPlaySongId, setLastPlaySongId] = useState(ENVY_ID);
+  const [lastPlayAnySong, setLastPlayAnySong] = useState(false);
   const [finalPlan, setFinalPlan] = useState<UniversalPlan | null>(null);
 
   // Step2（ライブ調整）。既定はモードA（任意の曲＋ボーナス選択）。
@@ -76,9 +83,11 @@ export default function PointAnalyzer() {
   const [adopted, setAdopted] = useState<Adopted>({ kind: "primary" });
   const [songByBase, setSongByBase] = useState<Record<number, string>>({});
 
-  const [state, setState] = useState<{ result: CalculationResultV6; lastPlay: LastPlayOutcome } | null>(
-    null
-  );
+  const [state, setState] = useState<{
+    result: CalculationResultV6;
+    lastPlay: LastPlayOutcome;
+    finalAny: FinalRunAnyRequest | null;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const scrollOnResult = useRef(false);
@@ -143,6 +152,9 @@ export default function PointAnalyzer() {
     [state]
   );
   const effectiveFinalPlan = finalPlan ?? finalRecommended[0] ?? null;
+  // 「曲は問わない」（v1.37.0）。null なら今までどおり（曲を選んだ経路）。探索・採択は hook 側。
+  const finalAny = useFinalRunAnySong(state?.finalAny ?? null, state?.result ?? null, musics);
+  const anyDone = finalAny?.status === "done" ? finalAny : null;
 
   const resolveBasePoint = (songId: string): number =>
     musicList.find((m) => m.id === songId)?.basePoint ?? DEFAULT_BASE_POINT;
@@ -167,14 +179,16 @@ export default function PointAnalyzer() {
         talent: snap.talent,
         bonus: snap.bonus,
         hasWorldPass: snap.hasWorldPass,
-        lastPlaySongId: snap.lastPlaySongId,
+        // 曲は問わないときは隠れた曲（前に選んだ曲）を計算に届かせず、既定のエビで固定する。
+        // ③ と判定は採択した基礎点で差し替える（resultForBase）。前段は曲に依存しない。
+        lastPlaySongId: snap.finalAnyRequest ? ENVY_ID : snap.lastPlaySongId,
         musicsList: musicList,
         options,
       },
       snap.lastPlayMode,
       snap.finalText
     );
-    setState({ result, lastPlay });
+    setState({ result, lastPlay, finalAny: snap.finalAnyRequest });
   };
 
   const handleCalc = () => {
@@ -204,6 +218,11 @@ export default function PointAnalyzer() {
     setFinalPlan(null);
     setModeAChoice(null);
     // 全入力をここで一括固定する（handleCalc がスナップショットの唯一の書き手）。
+    // 「曲は問わない」の探索条件もここで作る。Step② の再計算は同じものを引き継ぐので探し直さない。
+    const finalAnyRequest =
+      lastPlayMode === "earn" && lastPlayAnySong
+        ? buildFinalRunAnyRequest({ finalText, bonus: bon, maxScore: options.maxScore, musics: musicList })
+        : null;
     recalcFromSnapshot(
       {
         current: c,
@@ -214,6 +233,7 @@ export default function PointAnalyzer() {
         lastPlaySongId,
         lastPlayMode,
         finalText,
+        finalAnyRequest,
         options,
       },
       options
@@ -376,6 +396,8 @@ export default function PointAnalyzer() {
           onFinalTextChange={setFinalText}
           songId={lastPlaySongId}
           onSongChange={setLastPlaySongId}
+          anySong={lastPlayAnySong}
+          onAnySongChange={setLastPlayAnySong}
           musics={musics}
           aliases={aliases}
           jacketBase={JACKET_BASE}
@@ -395,19 +417,9 @@ export default function PointAnalyzer() {
       <div ref={resultRef} className="scroll-mt-20 space-y-6 empty:hidden">
         {state && (
           <>
-            {!state.result.isVerified && (
-              <div className="neu-panel p-4 text-sm text-rose-600" role="alert">
-                <p className="font-bold">この条件では目標ちょうどに着地できません</p>
-                <p className="mt-1 text-xs">
-                  {/* ★ Step② は組めたがラストプレイの 1 回で希望 Pt を取れないとき（外部の監査 D-C3）は、
-                      Step② を見ても直らないので、見直す場所を Step③ に向ける。 */}
-                  {state.result.liveAdjustment.status === "OK" &&
-                  state.result.finalRunPt > 0 &&
-                  state.result.finalRunPlans.length === 0
-                    ? "Step③のラストプレイで、この Pt をちょうど取れる組がありません。希望ポイントか楽曲を見直して再計算してください。"
-                    : "Step②の案内（もう一方のモードで組めるか）を確認するか、目標ポイントやボーナスを見直して再計算してください。"}
-                </p>
-              </div>
+            {/* 曲は問わないときは、探し終えて採択した基礎点の結果で判定する（探している間は出さない）。 */}
+            {finalAny?.status !== "searching" && (
+              <VerifyAlert result={anyDone?.view ?? state.result} anySong={finalAny !== null} />
             )}
             <MySekaiStep result={state.result} />
             <LiveAdjustStep
@@ -429,30 +441,42 @@ export default function PointAnalyzer() {
                 setSongByBase((prev) => ({ ...prev, [basePoint]: songId }))
               }
             />
-            {state.lastPlay.mode !== "none" && (
-              <FinalRunStep
+            {finalAny ? (
+              <FinalRunAnySongStep
+                state={finalAny}
                 result={state.result}
-                lastPlay={state.lastPlay}
-                bonus={appliedInputs.current?.bonus ?? 0}
+                musics={musics}
+                aliases={aliases}
                 jacketBase={JACKET_BASE}
-                selectedSong={finalSong}
-                selectedPlan={finalPlan}
-                onSelectPlan={setFinalPlan}
+              />
+            ) : (
+              state.lastPlay.mode !== "none" && (
+                <FinalRunStep
+                  result={state.result}
+                  lastPlay={state.lastPlay}
+                  bonus={appliedInputs.current?.bonus ?? 0}
+                  jacketBase={JACKET_BASE}
+                  selectedSong={finalSong}
+                  selectedPlan={finalPlan}
+                  onSelectPlan={setFinalPlan}
+                />
+              )
+            )}
+            {finalAny?.status !== "searching" && (
+              <PlanExportPanel
+                result={anyDone?.view ?? state.result}
+                lastPlay={state.lastPlay}
+                step2Mode={step2Mode}
+                musics={musics}
+                songByBase={songByBase}
+                adopted={adopted}
+                step2Song={step2Song}
+                modeAChoice={effectiveModeAChoice}
+                finalSong={anyDone ? anyDone.song : finalSong}
+                finalPlan={anyDone ? anyDone.plan : effectiveFinalPlan}
+                jacketBase={JACKET_BASE}
               />
             )}
-            <PlanExportPanel
-              result={state.result}
-              lastPlay={state.lastPlay}
-              step2Mode={step2Mode}
-              musics={musics}
-              songByBase={songByBase}
-              adopted={adopted}
-              step2Song={step2Song}
-              modeAChoice={effectiveModeAChoice}
-              finalSong={finalSong}
-              finalPlan={effectiveFinalPlan}
-              jacketBase={JACKET_BASE}
-            />
           </>
         )}
       </div>
