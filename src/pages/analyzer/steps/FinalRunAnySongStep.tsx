@@ -55,7 +55,7 @@ export function FinalRunAnySongStep({
         </p>
       ) : state.options.length === 0 || !state.option ? (
         <div className="rounded-xl bg-rose-50 p-6 text-center text-sm text-rose-600">
-          {`どの基礎点の曲でも ${pt.toLocaleString()} Pt をちょうど取れるプランは見つかりませんでした（基礎点 ${searchedBases} 種類・ボーナス 0〜${maxBonus}% で探索）。希望ポイントを見直してください。`}
+          {`どの基礎点の曲でも ${pt.toLocaleString()} Pt をちょうど取れるプランは見つかりませんでした（基礎点 ${searchedBases} 種類・ボーナス 0〜${maxBonus}% で探索）。希望ポイントを見直すか、ボーナスやスコア上限（詳細設定）を見直してください。`}
         </div>
       ) : (
         <FoundOptions
@@ -113,7 +113,7 @@ function FoundOptions({
     <>
       <p className="mb-4 text-sm text-slate-500">
         {/* 並べ方は lib/finalRunAnySong.ts の orderFinalRunOptions（推奨プランと同じ決め方）。 */}
-        {`${state.options.length} 種類の基礎点で見つかりました（${searchedBases} 種類を探索・ボーナス 0〜${maxBonus}%）。各基礎点のおすすめの組を、推奨プランと同じ決め方（25%刻みのボーナスを先に、その中で今のボーナスに近い順）で比べて並べています。`}
+        {`${state.options.length} 種類の基礎点で見つかりました（${searchedBases} 種類を探索・ボーナス 0〜${maxBonus}%）。各基礎点のおすすめの組を、25%刻みのボーナスで取れるものを先に、その中で今のボーナスに近い順に並べています。`}
       </p>
 
       <div className="mb-4 flex items-center gap-3">
