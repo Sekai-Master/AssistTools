@@ -15,9 +15,17 @@ const MODE_LABEL: Record<LastPlayMode, string> = {
 };
 
 /**
+ * 「希望Ptを稼ぐ」の曲の決め方（v1.37.0）。any は曲を選ばず、基礎点ごとに候補を並べる
+ * （利用者の要望「希望ポイントがあるだけで曲は何でもよいパターン」）。
+ */
+const EARN_SONG_LABEL = { pick: "曲を選ぶ", any: "曲は問わない" } as const;
+
+/**
  * Step3（ラストプレイ）入力UI。3択（指定しない/希望Ptを稼ぐ/スコア0でクリア）と
  * 出し分けは lib/lastPlay.ts の lastPlayFieldVisibility に従う（R5 §1）。
  * PointAnalyzer.tsx の800行対策として入力フォーム部分をここへ切り出した。
+ * 「曲は問わない」は earn だけの選択肢なので、lastPlayFieldVisibility は変えずにここで出し分ける
+ * （スコア0でクリアは締めの曲が要るので、切り替えても曲の欄を出す）。
  */
 export function LastPlaySettings({
   mode,
@@ -26,6 +34,8 @@ export function LastPlaySettings({
   onFinalTextChange,
   songId,
   onSongChange,
+  anySong,
+  onAnySongChange,
   musics,
   aliases,
   jacketBase,
@@ -36,6 +46,8 @@ export function LastPlaySettings({
   onFinalTextChange: (value: string) => void;
   songId: string;
   onSongChange: (id: string) => void;
+  anySong: boolean;
+  onAnySongChange: (anySong: boolean) => void;
   musics: ReadonlyArray<SuggestMusic>;
   aliases: AliasEntry[];
   jacketBase: string;
@@ -43,9 +55,18 @@ export function LastPlaySettings({
   const [modalOpen, setModalOpen] = useState(false);
   const visibility = lastPlayFieldVisibility(mode);
   const selectedSong = musics.find((m) => m.id === songId);
+  const earnAnySong = mode === "earn" && anySong;
 
   return (
-    <Field label="ラストプレイ" hint="最後の1本をどう終えるか。未選択曲はエビ（基礎点100）を自動割当します">
+    <Field
+      label="ラストプレイ"
+      // 曲は問わないときは曲を割り当てないので、エビの自動割当の案内を出さない（下の説明と食い違うため）。
+      hint={
+        earnAnySong
+          ? "最後の1本をどう終えるか"
+          : "最後の1本をどう終えるか。未選択曲はエビ（基礎点100）を自動割当します"
+      }
+    >
       <div className="flex flex-wrap gap-2">
         {(Object.keys(MODE_LABEL) as LastPlayMode[]).map((m) => (
           <NeuButton
@@ -59,7 +80,22 @@ export function LastPlaySettings({
         ))}
       </div>
 
-      {visibility.showSong && (
+      {mode === "earn" && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(["pick", "any"] as const).map((k) => (
+            <NeuButton
+              key={k}
+              active={anySong === (k === "any")}
+              className="flex-1 !text-xs sm:flex-none sm:!text-sm"
+              onClick={() => onAnySongChange(k === "any")}
+            >
+              {EARN_SONG_LABEL[k]}
+            </NeuButton>
+          ))}
+        </div>
+      )}
+
+      {visibility.showSong && !earnAnySong && (
         <div className="mt-3 flex items-center gap-3">
           {selectedSong ? (
             <img
@@ -92,6 +128,12 @@ export function LastPlaySettings({
             placeholder="例: 1005（無ければ0）"
           />
         </div>
+      )}
+
+      {earnAnySong && (
+        <p className="mt-2 text-xs text-slate-500">
+          {"曲を選ばずに計算します。結果には、この希望ポイントをちょうど取れるボーナス・ライブボーナス・スコア帯を、基礎点ごとに曲の例と並べます。"}
+        </p>
       )}
 
       {mode === "scoreZero" && (
