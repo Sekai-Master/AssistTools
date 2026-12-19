@@ -103,8 +103,11 @@ describe("「曲は問わない」を選ばないとき（既定）", () => {
   it("入力欄: 「希望Ptを稼ぐ」のときだけ切り替えが出て、曲を選ぶ欄は「曲を選ぶ」のときだけ出る", () => {
     fill("120", { anySong: false });
     expect(queryButton("曲を選択")).not.toBeNull();
+    expect(screen.queryByText(/未選択曲はエビ（基礎点100）を自動割当します/)).not.toBeNull();
     fireEvent.click(button("曲は問わない"));
     expect(queryButton("曲を選択")).toBeNull();
+    // 曲を割り当てないので、エビの自動割当の案内は出さない
+    expect(screen.queryByText(/未選択曲はエビ（基礎点100）を自動割当します/)).toBeNull();
     // スコア0でクリアは曲が要るので、切り替えを出さず曲の欄を出す
     fireEvent.click(button("スコア0でクリア"));
     expect(queryButton("曲は問わない")).toBeNull();

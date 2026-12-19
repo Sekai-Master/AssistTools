@@ -58,7 +58,15 @@ export function LastPlaySettings({
   const earnAnySong = mode === "earn" && anySong;
 
   return (
-    <Field label="ラストプレイ" hint="最後の1本をどう終えるか。未選択曲はエビ（基礎点100）を自動割当します">
+    <Field
+      label="ラストプレイ"
+      // 曲は問わないときは曲を割り当てないので、エビの自動割当の案内を出さない（下の説明と食い違うため）。
+      hint={
+        earnAnySong
+          ? "最後の1本をどう終えるか"
+          : "最後の1本をどう終えるか。未選択曲はエビ（基礎点100）を自動割当します"
+      }
+    >
       <div className="flex flex-wrap gap-2">
         {(Object.keys(MODE_LABEL) as LastPlayMode[]).map((m) => (
           <NeuButton
@@ -124,8 +132,7 @@ export function LastPlaySettings({
 
       {earnAnySong && (
         <p className="mt-2 text-xs text-slate-500">
-          曲を選ばずに計算します。結果には、この希望ポイントをちょうど取れるボーナス・ライブボーナス・スコア帯を、
-          基礎点ごとに曲の例と並べます。
+          {"曲を選ばずに計算します。結果には、この希望ポイントをちょうど取れるボーナス・ライブボーナス・スコア帯を、基礎点ごとに曲の例と並べます。"}
         </p>
       )}
 

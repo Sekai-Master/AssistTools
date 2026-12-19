@@ -102,7 +102,11 @@ export function useFinalRunAnySong(
       song: option ? songForBase(option.basePoint) : undefined,
       view: resultForBase(result, option),
       songForBase,
-      selectBase: (basePoint) => setPick({ request, basePoint, plan: null }),
+      // 採択中の基礎点をもう一度押しただけなら、選んだ組を消さない（画像の組が黙って推奨に戻らないように）。
+      selectBase: (basePoint) =>
+        setPick((prev) =>
+          prev && prev.request === request && prev.basePoint === basePoint ? prev : { request, basePoint, plan: null }
+        ),
       selectPlan: (plan) => option && setPick({ request, basePoint: option.basePoint, plan }),
       pickSong: (basePoint, songId) => setSongByBase((prev) => ({ ...prev, [basePoint]: songId })),
     };
