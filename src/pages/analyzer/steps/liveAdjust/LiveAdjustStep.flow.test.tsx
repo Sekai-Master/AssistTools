@@ -242,7 +242,11 @@ describe("問いの流れ", () => {
   describe("どちらでもよいの並べ方（速い順／LB の少ない順）", () => {
     const lbOf = () => Number(/使うLB (\d+)個/.exec(card()?.textContent ?? "")?.[1]);
     const minutesOf = () => Number(/約(\d+)分/.exec(card()?.textContent ?? "")?.[1]);
-    const radio = (name: string) => screen.queryByRole("radio", { name });
+    // 並べ方の切替は、まとまり「並べ方」の中の小さな文字のボタン 2 つ（選んでいる方は aria-pressed）
+    const orderButton = (name: string) => {
+      const g = within(step2()).queryByRole("group", { name: "並べ方" });
+      return g ? within(g).queryByRole("button", { name }) : null;
+    };
     const toEither = () => {
       fireEvent.click(button(/^使わない/));
       fireEvent.click(button(/^どちらでもよい/));
@@ -252,20 +256,20 @@ describe("問いの流れ", () => {
       // 速い順の 1 枚目は 1 回・LB 1 個、LB の少ない順は 3 回・LB 0 個になる入力
       calcWith({ bonus: "250", mysekai: false, target: "12,347,178" });
       toEither();
-      expect(radio("速い順")?.getAttribute("aria-checked")).toBe("true");
+      expect(orderButton("速い順")?.getAttribute("aria-pressed")).toBe("true");
       const fast = { scores: cardScores(), lb: lbOf(), min: minutesOf() };
       expect(fast.lb).toBeGreaterThan(0);
       expect(fast.scores).toEqual(await exportedScores());
 
-      fireEvent.click(radio("LB の少ない順")!);
-      expect(radio("LB の少ない順")?.getAttribute("aria-checked")).toBe("true");
+      fireEvent.click(orderButton("LB の少ない順")!);
+      expect(orderButton("LB の少ない順")?.getAttribute("aria-pressed")).toBe("true");
       expect(lbOf()).toBeLessThan(fast.lb);
       expect(minutesOf()).toBeGreaterThanOrEqual(fast.min);
       expect(cardScores()).not.toEqual(fast.scores);
       expect(cardScores()).toEqual(await exportedScores());
       expect(within(step2()).getByText("曲 どちらでもよい")).toBeTruthy();
 
-      fireEvent.click(radio("速い順")!);
+      fireEvent.click(orderButton("速い順")!);
       expect(cardScores()).toEqual(fast.scores);
     });
 
@@ -282,7 +286,7 @@ describe("問いの流れ", () => {
       expect(labels()[0]).toContain("組み替え");
       expect(labels()[1]).toContain("組み替え");
       expect(labels()[2]).toMatch(/^選ぶ: 今の編成のまま、.+に替える$/);
-      fireEvent.click(radio("LB の少ない順")!);
+      fireEvent.click(orderButton("LB の少ない順")!);
       // LB の少ない順: 1 枚は編成をそのままにした案。3 行の中に曲で合わせる案（曲名に替える）が入る
       expect(labels().some((l) => /に替える$/.test(l) && !l.includes("組み替え"))).toBe(true);
       fireEvent.click(head().find((b) => /に替える$/.test(b.getAttribute("aria-label") ?? ""))!);
@@ -292,12 +296,12 @@ describe("問いの流れ", () => {
     it("手で選んだ案は、並べ方を替えるとその並びの先頭に戻る", () => {
       calcWith({ bonus: "250", mysekai: false, target: "12,347,178" });
       toEither();
-      fireEvent.click(radio("LB の少ない順")!);
+      fireEvent.click(orderButton("LB の少ない順")!);
       const lbFirst = cardScores();
-      fireEvent.click(radio("速い順")!);
+      fireEvent.click(orderButton("速い順")!);
       const details = within(step2()).getByText("ほかのやり方").closest("details") as HTMLDetailsElement;
       fireEvent.click(within(details).getAllByRole("button", { name: /^選ぶ/ })[0]);
-      fireEvent.click(radio("LB の少ない順")!);
+      fireEvent.click(orderButton("LB の少ない順")!);
       expect(cardScores()).toEqual(lbFirst);
     });
 
@@ -306,15 +310,15 @@ describe("問いの流れ", () => {
       calcWith({ bonus: "250", mysekai: true });
       toEither();
       expect(card()).not.toBeNull();
-      expect(radio("速い順")).toBeNull();
+      expect(orderButton("速い順")).toBeNull();
       cleanup();
       calcWith({ bonus: "250", mysekai: false, target: "12,347,178" });
       fireEvent.click(button(/^使う/));
-      expect(radio("速い順")).toBeNull();
+      expect(orderButton("速い順")).toBeNull();
       fireEvent.click(button("やり直す"));
       fireEvent.click(button(/^使わない/));
       fireEvent.click(button(/^そのまま/));
-      expect(radio("速い順")).toBeNull();
+      expect(orderButton("速い順")).toBeNull();
     });
   });
 

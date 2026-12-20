@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { StepSection } from "./StepSection";
 import { NeuButton } from "../../../components/ui/NeuButton";
-import { SegmentedControl } from "../../../components/ui/SegmentedControl";
 import { SongSearchModal } from "../../../components/SongSearchModal";
 import type { AliasEntry } from "../../bingo/useBingoMusics";
 import type { CalculationResultV6 } from "../lib/calculator";
@@ -12,6 +11,7 @@ import { candidatesForBase, resolveSong } from "./liveAdjust/musicHelpers";
 import { AdjustmentNgPanels } from "./liveAdjust/NgPanels";
 import { eitherOfAnswers, isModeAOk, isModeBOk, modeOfAnswers } from "./liveAdjust/modeStatus";
 import { NextPlanCard } from "./liveAdjust/NextPlanCard";
+import { OrderSwitch } from "./liveAdjust/OrderSwitch";
 import { OtherWays, type OtherWay } from "./liveAdjust/OtherWays";
 import {
   sortPlansByDuration,
@@ -83,10 +83,6 @@ export interface EitherCandidates {
   order: EitherOrder | null;
 }
 
-const ORDER_OPTIONS: { value: EitherOrder; label: string }[] = [
-  { value: "fast", label: "速い順" },
-  { value: "lb", label: "LB の少ない順" },
-];
 
 /**
  * Step2: ライブで残りを合わせる。
@@ -247,16 +243,7 @@ export function LiveAdjustStep({
             {modeOk ? (
               shown && (
                 <>
-                  {isEither && either?.order && (
-                    <SegmentedControl
-                      ariaLabel="並べ方"
-                      className="mb-3"
-                      buttonClassName="min-h-11"
-                      options={ORDER_OPTIONS}
-                      value={either.order}
-                      onChange={onEitherOrderChange}
-                    />
-                  )}
+                  {isEither && either?.order && <OrderSwitch value={either.order} onChange={onEitherOrderChange} />}
                   <NextPlanCard
                     ref={cardRef}
                     view={shown.view}
