@@ -136,8 +136,7 @@ export function FinalRunStep({
         />
       ) : (
         <div className="rounded-xl bg-rose-50 p-6 text-center text-sm text-rose-600">
-          この楽曲で {result.finalRunPt.toLocaleString()} Pt を獲得するプランは見つかりませんでした
-          （ボーナス 0〜{bonus}% で探索）。入力フォームで別の楽曲を試してください。
+          この楽曲で {result.finalRunPt.toLocaleString()} Pt を獲得するプランは見つかりませんでした。入力フォームで別の楽曲を試してください。
         </div>
       )}
     </StepSection>

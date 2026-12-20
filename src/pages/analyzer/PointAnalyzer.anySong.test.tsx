@@ -176,3 +176,30 @@ describe("「曲は問わない」を選んだとき", () => {
     expect(queryButton("画像で保存")).toBeNull();
   });
 });
+
+describe("見出しと説明・ランダムに選曲", () => {
+  it("見出しは短く、見つかった文に探索範囲や並べ方の説明を付けない", async () => {
+    fill("156", { anySong: true });
+    calc();
+    const found = await searchDone();
+    expect(found.textContent).toBe("2 種類の基礎点で見つかりました。");
+    expect(screen.getByText("③ ラストプレイ（156・未指定）")).toBeTruthy();
+    expect(document.body.textContent).not.toContain("探索");
+  });
+
+  it("「ランダムに選曲」は同じ基礎点の別の曲に替える。何度でも押せ、曲が1つしかない基礎点では押せない", async () => {
+    fill("156", { anySong: true });
+    calc();
+    await searchDone();
+    // 基礎点130 はメルトだけなので押せない
+    expect((button("ランダムに選曲") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button(/基礎点 114/));
+    expect((await exportedLastRow()).label).toBe("曲C（基礎点114）");
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    fireEvent.click(button("ランダムに選曲"));
+    expect((await exportedLastRow()).label).toBe("曲B（基礎点114）");
+    fireEvent.click(button("ランダムに選曲"));
+    expect((await exportedLastRow()).label).toBe("曲C（基礎点114）");
+    random.mockRestore();
+  });
+});

@@ -1,9 +1,5 @@
 import type { CalculationResultV6 } from "../../lib/calculator";
-import {
-  EXHAUSTIVE_MAX_LIVES,
-  MAX_PT_VALUES_PER_PLAN,
-  type MultiLiveAdjustResult,
-} from "../../lib/multiLiveAdjust";
+import type { MultiLiveAdjustResult } from "../../lib/multiLiveAdjust";
 import { isModeAOk, isModeBOk } from "./modeStatus";
 import type { Step2Mode } from "./types";
 
@@ -80,12 +76,11 @@ export function AdjustmentNgPanels({
                 <span className="font-bold tabular-nums">
                   {multi.minPtPerLive.toLocaleString()} Pt
                 </span>
-                ・{EXHAUSTIVE_MAX_LIVES}回以内の全組合せを確認済み）。
+                ）。
               </>
             )
           ) : (
             <>
-              探索範囲（最大{multi.liveCountCap}回・Pt値{MAX_PT_VALUES_PER_PLAN}種類の組合せ）では
               厳密一致が見つかりませんでした。
             </>
           )}
