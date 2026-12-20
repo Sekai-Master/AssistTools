@@ -1,5 +1,6 @@
 import type { CalculationResultV6 } from "../../lib/calculator";
 import type { MultiLiveAdjustResult } from "../../lib/multiLiveAdjust";
+import type { Step2Answers, Step2Mode } from "./types";
 
 /**
  * Step2（ライブ調整）2モードの「単独で着地できるか」判定（R6 §6-4）。
@@ -28,4 +29,17 @@ export function isModeBOk(
 ): boolean {
   if (live.requiredPt === 0) return true;
   return multi?.status === "OK";
+}
+
+/**
+ * 答え → モード。答え切っていなければ null。
+ * 使う → 曲で合わせる。使わない＋そのまま → 編成で合わせる。
+ * 使わない＋変えてもよい → 曲で合わせる（試作のとおり。ボーナスも曲も動かす探索は無いので、
+ * 曲を替えて今の編成のままで済む案を出す）。
+ */
+export function modeOfAnswers(a: Step2Answers): Step2Mode | null {
+  if (a.bonus === "use") return "bonusFixed";
+  if (a.bonus === "change" && a.song === "keep") return "songFixed";
+  if (a.bonus === "change" && a.song === "change") return "bonusFixed";
+  return null;
 }
