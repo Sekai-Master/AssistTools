@@ -77,9 +77,9 @@ export function MySekaiStep({ result }: { result: CalculationResultV6 }) {
           未解決点の一覧は docs/mysekai-unit-pt-open-questions.md。 */}
       <p className="mt-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-700">
         <span className="font-bold">β：この配分は参考値です。</span>
-        通常スタミナ（水色）とブーストスタミナ（オレンジ）で獲得ポイントが変わるという情報があり、
-        現在の計算は両者を区別していません。水色で採ると想定より大幅に少なくなる可能性があります。
-        実測で確定するまで、この採取数は目安として扱ってください。
+        ブースト（オレンジのゲージ）と通常（青のゲージ）で、獲得ポイントは約5倍違います。
+        この採取数は、入力欄のブーストの設定のとおりに計算した目安です。実際の採り方と設定が違うと、
+        ポイントがずれます。マイセカイパスがない場合は、スタミナを回復してブーストにしてから採ってください。
       </p>
     </StepSection>
   );

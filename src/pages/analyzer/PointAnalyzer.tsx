@@ -63,7 +63,8 @@ export default function PointAnalyzer() {
   const [target, setTarget] = useState("");
   const [talent, setTalent] = useState("");
   const [bonus, setBonus] = useState("");
-  const [hasWorldPass, setHasWorldPass] = useState(false);
+  // 既定はブースト（オレンジのゲージ）。マイセカイパスの人は常時ブーストで、ほかの人もブーストにしてから採る前提で案内する。変数名 hasWorldPass は保存済みの値との互換のため据え置き。
+  const [hasWorldPass, setHasWorldPass] = useState(true);
   // R5: マイセカイ既定OFF（周回者の主用途に合わせる）。
   const [useMySekai, setUseMySekai] = useState(false);
   // スコア上限（詳細設定）。空欄・0以下・非数は undefined を渡し、lib 側の既定値に正規化させる。
@@ -365,7 +366,7 @@ export default function PointAnalyzer() {
             <Switch
               checked={hasWorldPass}
               onChange={setHasWorldPass}
-              label="スタミナのブースト中に採る（5倍）"
+              label="ブースト（オレンジのゲージ）で採る（約5倍）"
             />
           )}
           {useMySekai && (
@@ -380,9 +381,15 @@ export default function PointAnalyzer() {
                 </span>
               </p>
               <p className="mt-1 text-xs text-amber-700">
-                マイセカイの単価は未確定要素があります。通常スタミナ（水色）とブーストスタミナ（オレンジ）で
-                獲得ポイントが変わるという情報があり、現在の計算はこれを区別していません。
+                {hasWorldPass
+                  ? "ブースト（オレンジのゲージ）で採る前提で計算します。マイセカイパスの人は、ふだんからこの状態です。"
+                  : "通常（青のゲージ）で採る前提で計算します。ブーストにしてから採ると、獲得ポイントは約5倍になります。"}
               </p>
+              {hasWorldPass && (
+                <p className="mt-1 text-xs text-amber-700">
+                  マイセカイパスがない場合は、ライブボーナスなどでスタミナを回復してブーストにしてから採取してください。青のゲージのまま採ると、ここの計算より大幅に少なくなります。
+                </p>
+              )}
             </div>
           )}
         </div>
