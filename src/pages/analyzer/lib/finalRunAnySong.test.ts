@@ -4,6 +4,7 @@ import {
   type FinalRunBaseFound,
   buildFinalRunAnyRequest,
   orderFinalRunOptions,
+  pickRandomOtherSong,
   planFinalRunAnySong,
   resultForBase,
   searchFinalRunAnyInChunks,
@@ -242,5 +243,31 @@ describe("searchFinalRunAnyInChunks — UI を止めないための区切った�
     s.runAll();
     expect(done).toBe(false);
     expect(s.pending()).toBe(0);
+  });
+});
+
+describe("pickRandomOtherSong（ランダムに選曲）", () => {
+  const song = (id: string) => ({ id, title: id, basePoint: 114, basePointSource: "remote" as const, musicTime: 100, jacketLink: "" });
+  const three = [song("a"), song("b"), song("c")];
+
+  it("いま選んでいる曲は選ばない", () => {
+    for (const r of [0, 0.34, 0.5, 0.99]) {
+      expect(pickRandomOtherSong(three, "b", () => r)?.id).not.toBe("b");
+    }
+  });
+
+  it("残りの曲を等しい確率で選ぶ（乱数の両端でも範囲を外れない）", () => {
+    expect(pickRandomOtherSong(three, "a", () => 0)?.id).toBe("b");
+    expect(pickRandomOtherSong(three, "a", () => 0.999999)?.id).toBe("c");
+    expect(pickRandomOtherSong(three, "a", () => 1)?.id).toBe("c");
+  });
+
+  it("選べる曲が無ければ undefined（候補が現在の曲だけ・空）", () => {
+    expect(pickRandomOtherSong([song("a")], "a")).toBeUndefined();
+    expect(pickRandomOtherSong([], "a")).toBeUndefined();
+  });
+
+  it("現在の曲が無い（候補なし→最初の選曲）ときは全部が対象", () => {
+    expect(pickRandomOtherSong(three, undefined, () => 0)?.id).toBe("a");
   });
 });

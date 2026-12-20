@@ -4,6 +4,7 @@ import { type FinalRunPlan, planFinalRun } from "./finalRun";
 import { parseAmount } from "./inputParsing";
 import { distinctBasePoints } from "./multiLiveAdjust";
 import { byDistanceTo, recommendPlans } from "./recommendPlans";
+import type { SuggestMusic } from "../steps/liveAdjust/types";
 
 /**
  * ラストプレイ「曲は問わない」（v1.37.0）。
@@ -199,4 +200,19 @@ export function resultForBase(
       result.liveAdjustment.status === "OK" &&
       finalRunReachable,
   };
+}
+
+/**
+ * 同じ基礎点の曲の候補から、いま選んでいる曲以外を1つ、等しい確率で選ぶ（「ランダムに選曲」ボタン用）。
+ * 候補が現在の曲しか無い（または空）なら undefined。random は 0 以上 1 未満の値を返す関数（テストで差し替える）。
+ */
+export function pickRandomOtherSong(
+  candidates: ReadonlyArray<SuggestMusic>,
+  currentId: string | undefined,
+  random: () => number = Math.random
+): SuggestMusic | undefined {
+  const others = candidates.filter((m) => m && m.id !== currentId);
+  if (others.length === 0) return undefined;
+  const i = Math.min(others.length - 1, Math.floor(random() * others.length));
+  return others[i];
 }
