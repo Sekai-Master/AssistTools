@@ -161,7 +161,8 @@ describe("「曲は問わない」を選んだとき", () => {
     calc();
     await searchDone();
     fireEvent.click(button(/基礎点 114/));
-    fireEvent.click(button("曲で合わせる"));
+    // Step② のモードは問いで選ぶ（2026-12-20）。「使う」＝今の編成のまま曲で合わせる（旧「曲で合わせる」）
+    fireEvent.click(button(/^使う/));
     expect(screen.queryByRole("status")).toBeNull();
     expect(button(/基礎点 114/).getAttribute("aria-pressed")).toBe("true");
     expect((await exportedLastRow()).label).toBe("曲C（基礎点114）");

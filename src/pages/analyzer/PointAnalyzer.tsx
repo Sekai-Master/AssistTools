@@ -82,12 +82,15 @@ export default function PointAnalyzer() {
   const [step2SongId, setStep2SongId] = useState(ENVY_ID);
   const [modeAChoice, setModeAChoice] = useState<ModeAChoice | null>(null);
   const [adopted, setAdopted] = useState<Adopted>({ kind: "primary" });
-  const [songByBase, setSongByBase] = useState<Record<number, string>>({});
+  // 基礎点ごとの曲の選び直しは Step② の画面から外した（2026-12-20）。空のまま＝基礎点ごとに最短の曲。
+  const [songByBase] = useState<Record<number, string>>({});
 
   const [state, setState] = useState<{
     result: CalculationResultV6;
     lastPlay: LastPlayOutcome;
     finalAny: FinalRunAnyRequest | null;
+    /** 計算に使ったボーナス（%）。Step② で「今の編成のまま」を見分けるのに使う。 */
+    bonus: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -189,7 +192,7 @@ export default function PointAnalyzer() {
       snap.lastPlayMode,
       snap.finalText
     );
-    setState({ result, lastPlay, finalAny: snap.finalAnyRequest });
+    setState({ result, lastPlay, finalAny: snap.finalAnyRequest, bonus: snap.bonus });
   };
 
   const handleCalc = () => {
@@ -431,6 +434,7 @@ export default function PointAnalyzer() {
             <MySekaiStep result={state.result} />
             <LiveAdjustStep
               result={state.result}
+              bonus={state.bonus}
               musics={musics}
               aliases={aliases}
               jacketBase={JACKET_BASE}
@@ -444,9 +448,6 @@ export default function PointAnalyzer() {
               adopted={adopted}
               onAdopt={setAdopted}
               songByBase={songByBase}
-              onSongByBaseChange={(basePoint, songId) =>
-                setSongByBase((prev) => ({ ...prev, [basePoint]: songId }))
-              }
             />
             {finalAny ? (
               <FinalRunAnySongStep
