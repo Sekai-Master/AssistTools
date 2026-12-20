@@ -42,6 +42,8 @@ vi.mock("../../useAnalyzerMusics", () => ({
 import PointAnalyzer from "../../PointAnalyzer";
 import { drawPlanCanvas } from "../../../refresh/lib/planCanvas";
 import { resetProfilesForTest } from "../../../../lib/profiles";
+import { calcFromFirstInput } from "../../testing/analyzerSteps";
+import { ANALYZER_STORAGE_KEY } from "../../input/answerStorage";
 
 afterEach(cleanup);
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
@@ -57,7 +59,6 @@ beforeEach(() => {
 });
 afterEach(() => spies.forEach((s) => s.mockRestore()));
 
-const type = (el: HTMLElement, v: string) => fireEvent.change(el, { target: { value: v } });
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const queryButton = (name: string | RegExp) => screen.queryByRole("button", { name });
 const step2 = () => screen.getByRole("heading", { name: "② ライブ調整" }).closest("section") as HTMLElement;
@@ -65,17 +66,15 @@ const card = () => within(step2()).queryByRole("article", { name: "次にやる�
 
 /** 例 B 相当（入力は Step② の監査の資料と同じ）。マイセカイを使うと Step② の残りが数百 Pt になる。 */
 function calcWith({ bonus, mysekai, target = "23,600,000" }: { bonus: string; mysekai: boolean; target?: string }) {
+  // 計算すると答えがこの端末に残り、開き直すと 2 回目の画面（答えの一覧）になる。毎回初回の入力から始める（入力画面 V5）
+  localStorage.removeItem(ANALYZER_STORAGE_KEY);
   render(
     <MemoryRouter>
       <PointAnalyzer />
     </MemoryRouter>
   );
-  type(document.getElementById("pa-current")!, "12,345,678");
-  type(document.getElementById("pa-target")!, target);
-  type(document.getElementById("pa-talent")!, "300,000");
-  type(document.getElementById("pa-bonus")!, bonus);
-  if (mysekai) fireEvent.click(screen.getByLabelText("マイセカイを利用する"));
-  fireEvent.click(button("計算する"));
+  // 総合力はマイセカイの単価にだけ使うので、マイセカイを使うときだけ入れる（入力画面 V5。結果は同じ）
+  calcFromFirstInput({ current: "12,345,678", target, bonus, mysekai, talent: "300,000" });
 }
 
 /** 1 枚の目標スコア（上から順）。 */

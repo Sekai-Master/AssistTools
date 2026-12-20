@@ -11,6 +11,8 @@
  *   - Step② の曲・モードを替える再計算で、選んだ基礎点が消えない
  *   - どの基礎点でも取れないときは、専用の文で案内し、画像は出さない
  *   - 探している間は「着地できません」を出さない
+ * ★ 2026-12-20（入力画面 V5）: ラストプレイは「シミュレーション開始」のあとの質問で聞き、「決定」で計算する。
+ *   エビの自動割当の案内は見出しの i の中へ移った。手順だけ合わせた（確かめる中身は同じ）。
  * ★ 数字の根拠（ボーナス0・スコア上限 1,100,000）: 156 Pt は基礎点100 では最大 155 で届かず、
  *   基礎点130 はスコア 400,000〜（係数120）、基礎点114 はスコア 740,000〜（係数137）で取れる。
  *   推奨の物差し（ボーナスの距離は同じ0 → 必要スコアが低い順）で 130 が先頭になる。
@@ -41,6 +43,7 @@ vi.mock("./useAnalyzerMusics", () => ({
 import PointAnalyzer from "./PointAnalyzer";
 import { drawPlanCanvas } from "../refresh/lib/planCanvas";
 import { resetProfilesForTest } from "../../lib/profiles";
+import { chooseLastPlay, decideLastPlay, fillFirstInput, startSimulation } from "./testing/analyzerSteps";
 
 afterEach(cleanup);
 let spies: { mockRestore: () => void }[] = [];
@@ -58,7 +61,6 @@ beforeEach(() => {
 });
 afterEach(() => spies.forEach((s) => s.mockRestore()));
 
-const type = (el: HTMLElement, v: string) => fireEvent.change(el, { target: { value: v } });
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const queryButton = (name: string | RegExp) => screen.queryByRole("button", { name });
 
@@ -68,15 +70,19 @@ function fill(finalPt: string, { anySong }: { anySong: boolean }) {
       <PointAnalyzer />
     </MemoryRouter>
   );
-  type(document.getElementById("pa-current")!, "1,000,000");
-  type(document.getElementById("pa-target")!, String(1_030_000 + Number(finalPt)));
-  type(document.getElementById("pa-bonus")!, "0");
-  fireEvent.click(button("希望Ptを稼ぐ"));
-  type(screen.getByPlaceholderText("例: 1005（無ければ0）"), finalPt);
-  if (anySong) fireEvent.click(button("曲は問わない"));
+  fillFirstInput({ current: "1,000,000", target: String(1_030_000 + Number(finalPt)), bonus: "0" });
+  startSimulation();
+  chooseLastPlay({ mode: "earn", finalText: finalPt, anySong });
 }
 
-const calc = () => fireEvent.click(button("計算する"));
+/** ラストプレイの質問の「決定」で計算する（旧「計算する」）。 */
+const calc = decideLastPlay;
+
+/** ラストプレイの見出しの i（エビの自動割当の案内）を開いておく。 */
+function openLastPlayInfo() {
+  const b = button("ラストプレイの補足");
+  if (b.getAttribute("aria-expanded") !== "true") fireEvent.click(b);
+}
 
 /** 画像で保存を押し、描画に渡った最後の行（ラストプレイ）を返す。 */
 async function exportedLastRow() {
@@ -100,8 +106,9 @@ describe("「曲は問わない」を選ばないとき（既定）", () => {
     expect(row.scoreBand).toEqual({ min: 400_000, max: 419_999 }); // 係数120
   });
 
-  it("入力欄: 「希望Ptを稼ぐ」のときだけ切り替えが出て、曲を選ぶ欄は「曲を選ぶ」のときだけ出る", () => {
+  it("質問の画面: 「希望Ptを稼ぐ」のときだけ切り替えが出て、曲を選ぶ欄は「曲を選ぶ」のときだけ出る", () => {
     fill("120", { anySong: false });
+    openLastPlayInfo();
     expect(queryButton("曲を選択")).not.toBeNull();
     expect(screen.queryByText(/未選択曲はエビ（基礎点100）を自動割当します/)).not.toBeNull();
     fireEvent.click(button("曲は問わない"));

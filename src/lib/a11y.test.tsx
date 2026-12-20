@@ -6,7 +6,7 @@
  */
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { useModalA11y } from "./a11y";
 
 afterEach(() => {
@@ -41,6 +41,49 @@ describe("useModalA11y の背面スクロールの停止", () => {
     setScrollbar(0);
     render(<Modal />);
     expect(document.body.style.overflow).toBe("hidden");
+    expect(document.body.style.paddingRight).toBe("");
+  });
+});
+
+/** 外側の窓の中に、内側の確認が開く形（アナライザーの窓の「取り込む」）。 */
+function Nested({ inner, onOuter, onInner }: { inner: boolean; onOuter: () => void; onInner: () => void }) {
+  const outerRef = useRef<HTMLDivElement>(null);
+  const innerRef = useRef<HTMLDivElement>(null);
+  useModalA11y(true, onOuter, outerRef);
+  useModalA11y(inner, onInner, innerRef);
+  return (
+    <div ref={outerRef} role="dialog" tabIndex={-1}>
+      <button type="button">外</button>
+      {inner && (
+        <div ref={innerRef} role="dialog" tabIndex={-1}>
+          <button type="button">内</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+describe("useModalA11y の入れ子", () => {
+  it("内側で Escape を押すと内側だけが閉じ、内側を閉じても背面のスクロールは止めたまま", () => {
+    setScrollbar(0);
+    const onOuter = vi.fn();
+    const onInner = vi.fn();
+    const { rerender, getByText } = render(<Nested inner onOuter={onOuter} onInner={onInner} />);
+    fireEvent.keyDown(getByText("内"), { key: "Escape" });
+    expect(onInner).toHaveBeenCalledTimes(1);
+    expect(onOuter).not.toHaveBeenCalled();
+    rerender(<Nested inner={false} onOuter={onOuter} onInner={onInner} />);
+    expect(document.body.style.overflow).toBe("hidden");
+    fireEvent.keyDown(getByText("外"), { key: "Escape" });
+    expect(onOuter).toHaveBeenCalledTimes(1);
+  });
+
+  it("外側と内側が同時に消えても（ページの移動など）、背面のスクロールの止めは外れる", () => {
+    setScrollbar(15);
+    const { unmount } = render(<Nested inner onOuter={() => {}} onInner={() => {}} />);
+    expect(document.body.style.overflow).toBe("hidden");
+    unmount();
+    expect(document.body.style.overflow).toBe("");
     expect(document.body.style.paddingRight).toBe("");
   });
 });

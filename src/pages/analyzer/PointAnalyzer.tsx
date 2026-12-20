@@ -1,23 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ToolPage } from "../../components/ui/ToolPage";
-import { Panel } from "../../components/ui/Panel";
-import { Field } from "../../components/ui/Field";
-import { NeuInput } from "../../components/ui/NeuInput";
-import { ActionButton } from "../../components/ui/ActionButton";
-import { Switch } from "../../components/ui/Switch";
 import { useAnalyzerMusics } from "./useAnalyzerMusics";
 import { ENVY_ID, type CalculationOptionsV6, type CalculationResultV6 } from "./lib/calculator";
 import { DEFAULT_BASE_POINT } from "./lib/constants";
-import { calculateUnitBasePt } from "./lib/mySekai";
-import { parseAmount, completeTargetSuffix } from "./lib/inputParsing";
+import { parseAmount } from "./lib/inputParsing";
 import { byDistanceTo, recommendPlans } from "./lib/recommendPlans";
 import { buildModeAChoices, type ModeAChoice } from "./lib/modeAChoices";
-import {
-  earnFinalPtError,
-  planWithLastPlay,
-  type LastPlayMode,
-  type LastPlayOutcome,
-} from "./lib/lastPlay";
+import { planWithLastPlay, type LastPlayMode, type LastPlayOutcome } from "./lib/lastPlay";
 import { buildFinalRunAnyRequest, type FinalRunAnyRequest } from "./lib/finalRunAnySong";
 import { useFinalRunAnySong } from "./useFinalRunAnySong";
 import type { UniversalPlan } from "./plan/types";
@@ -25,7 +14,7 @@ import { MySekaiStep } from "./steps/MySekaiStep";
 import { LiveAdjustStep } from "./steps/LiveAdjustStep";
 import { FinalRunStep } from "./steps/FinalRunStep";
 import { FinalRunAnySongStep } from "./steps/FinalRunAnySongStep";
-import { LastPlaySettings } from "./steps/LastPlaySettings";
+import { LastPlayQuestion, type LastPlayAnswer } from "./steps/LastPlayQuestion";
 import { PlanExportPanel } from "./steps/PlanExportPanel";
 import { VerifyAlert } from "./steps/VerifyAlert";
 import type { Adopted, Step2Mode } from "./steps/liveAdjust/types";
@@ -34,8 +23,18 @@ import { candidatesForBase, resolveSong } from "./steps/liveAdjust/musicHelpers"
 import { byFewerLb, sameVisibleHead, sortBothSides, type EitherOrder } from "./steps/liveAdjust/planOrdering";
 import type { SongForBase } from "./steps/liveAdjust/planView";
 import { JACKET_BASE } from "./assetPaths";
-import { ProfileBar, SaveToProfile } from "../../components/ui/ProfileBar";
-import { numOrUndef } from "../../lib/num";
+import { getActiveProfile, type Profile } from "../../lib/profiles";
+import { AnalyzerForm } from "./input/AnalyzerForm";
+import { FOCUS_ID } from "./input/focusIds";
+import { answersError, sameAnswers } from "./input/answers";
+import {
+  clearSavedRun,
+  formatRunAt,
+  readSavedRun,
+  writeSavedRun,
+  type AnalyzerAnswers,
+  type SavedRun,
+} from "./input/answerStorage";
 
 /**
  * 計算実行時に固定した全入力のスナップショット（R6 §6-1）。
@@ -60,25 +59,67 @@ interface AppliedInputs {
   options: CalculationOptionsV6;
 }
 
+/** 初回の答え。 */
+const DEFAULT_ANSWERS: AnalyzerAnswers = {
+  current: "",
+  target: "",
+  bonus: "",
+  // R5: マイセカイ既定OFF（周回者の主用途に合わせる）。
+  useMySekai: false,
+  talent: "",
+  // 既定はブースト（オレンジのゲージ）。マイセカイパスの人は常時ブーストで、ほかの人もブーストにしてから採る前提で案内する。
+  boost: true,
+  // スコア上限（詳細設定）。空欄・0以下・非数は undefined を渡し、lib 側の既定値に正規化させる。
+  maxScore: "",
+  // Step3（ラストプレイ）。3択の既定は「指定しない」。
+  lastPlayMode: "none",
+  finalText: "",
+  lastPlaySongId: ENVY_ID,
+  lastPlayAnySong: false,
+};
+
+/**
+ * 画面を開いたときの答え。前回の答え（無ければ既定）に、編成の総合力・ボーナスを重ねる。
+ * ★ 編成を登録してあれば編成の値を優先する（2026-12-20 Nori「編成の値を優先」）。総合力はマイセカイの窓を
+ *   開いた時点で入っている。ボーナスの i の「編成を登録してあれば自動で入ります」もこれで本当になる。
+ *   開いたあとに編成を切り替えても勝手には入れ直さない（押したときだけ。ProfileBar の約束）。
+ */
+function openingAnswers(saved: SavedRun | null): AnalyzerAnswers {
+  const base = saved?.answers ?? DEFAULT_ANSWERS;
+  const p = getActiveProfile();
+  return {
+    ...base,
+    talent: p?.power != null ? String(p.power) : base.talent,
+    bonus: p?.bonus != null ? String(p.bonus) : base.bonus,
+  };
+}
+
+/** 保存の読み込み。形が合っても、いまの検証に通らないもの（古い・壊れた値）は黙って捨てて初回の扱いにする。 */
+function readValidSavedRun(): SavedRun | null {
+  const run = readSavedRun();
+  return run && answersError(run.answers) === null ? run : null;
+}
+
+/** 入力画面の段階。input = 初回の入力、question = ラストプレイの質問、list = 答えの一覧（計算のあと・2 回目以降）。 */
+type View = "input" | "question" | "list";
+
 export default function PointAnalyzer() {
   const { musics, aliases, loading, error: dataError } = useAnalyzerMusics();
 
-  const [current, setCurrent] = useState("");
-  const [target, setTarget] = useState("");
-  const [talent, setTalent] = useState("");
-  const [bonus, setBonus] = useState("");
-  // 既定はブースト（オレンジのゲージ）。マイセカイパスの人は常時ブーストで、ほかの人もブーストにしてから採る前提で案内する。変数名 hasWorldPass は保存済みの値との互換のため据え置き。
-  const [hasWorldPass, setHasWorldPass] = useState(true);
-  // R5: マイセカイ既定OFF（周回者の主用途に合わせる）。
-  const [useMySekai, setUseMySekai] = useState(false);
-  // スコア上限（詳細設定）。空欄・0以下・非数は undefined を渡し、lib 側の既定値に正規化させる。
-  const [maxScoreInput, setMaxScoreInput] = useState("");
+  // 前回の答え（2 回目以降）。読み込みは開いたときの 1 回だけ。
+  const [saved] = useState(readValidSavedRun);
+  const [form, setForm] = useState<AnalyzerAnswers>(() => openingAnswers(saved));
+  const patch = useCallback((p: Partial<AnalyzerAnswers>) => setForm((f) => ({ ...f, ...p })), []);
+  const [view, setView] = useState<View>(saved ? "list" : "input");
+  // 質問の画面をどこから開いたか（戻る・決定の行き先）
+  const [questionFrom, setQuestionFrom] = useState<"input" | "list">("input");
+  // 一覧の現在ポイントを薄い字にするか。前回の値のまま、まだ触っていない間だけ（保存しない）
+  const [currentStale, setCurrentStale] = useState(saved !== null);
+  // 出している結果をいつ・どの答えで計算したか。fresh はこの画面で計算したもの（保存から再現したものは false）
+  const [run, setRun] = useState<{ at: number; answers: AnalyzerAnswers; fresh: boolean } | null>(null);
+  // 前回の結果の再現は、楽曲データが届いたときに 1 回だけ（やり直すを押したら行わない）
+  const restoreDone = useRef(false);
 
-  // Step3（ラストプレイ）。3択の既定は「指定しない」。
-  const [lastPlayMode, setLastPlayMode] = useState<LastPlayMode>("none");
-  const [finalText, setFinalText] = useState("");
-  const [lastPlaySongId, setLastPlaySongId] = useState(ENVY_ID);
-  const [lastPlayAnySong, setLastPlayAnySong] = useState(false);
   const [finalPlan, setFinalPlan] = useState<UniversalPlan | null>(null);
 
   // Step2（ライブ調整）。既定はモードA（任意の曲＋ボーナス選択）。
@@ -101,14 +142,16 @@ export default function PointAnalyzer() {
     finalAny: FinalRunAnyRequest | null;
     /** 計算に使ったボーナス（%）。Step② で「今の編成のまま」を見分けるのに使う。 */
     bonus: number;
+    /** 計算に使ったラストプレイの曲。結果の後に答えを直しても、結果の曲の行は計算した曲のまま。 */
+    lastPlaySongId: string;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const scrollOnResult = useRef(false);
+  // 画面を切り替えたあと、どこへフォーカスを送るか（押したボタンは画面から消えるので、読み上げの位置を失わないように）
+  const pendingFocus = useRef<{ id: string; preventScroll?: boolean } | null>(null);
   // 計算実行時に固定した全入力のスナップショット（R6 §6-1）。null は「未計算」。
   const appliedInputs = useRef<AppliedInputs | null>(null);
-
-  const bonusNum = parseAmount(bonus, true);
 
   useEffect(() => {
     if (!state || !scrollOnResult.current) return;
@@ -116,6 +159,13 @@ export default function PointAnalyzer() {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     resultRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, [state]);
+
+  useEffect(() => {
+    const f = pendingFocus.current;
+    if (!f) return;
+    pendingFocus.current = null;
+    document.getElementById(f.id)?.focus({ preventScroll: f.preventScroll });
+  }, [view, state]);
 
   // 致命傷対策: 新しい計算結果が来るたびに Step2 の採択状態を初期化する。
   // 残額が変わった新しい結果に対して古い代替案の index が無言で横滑りするのを防ぐ。
@@ -125,18 +175,13 @@ export default function PointAnalyzer() {
     setEitherPick(null);
   }, [state]);
 
-  const unitHint = useMemo(
-    () => calculateUnitBasePt(parseAmount(talent), bonusNum, hasWorldPass),
-    [talent, bonusNum, hasWorldPass]
-  );
-
   const musicList = useMemo(
     () => musics.map((m) => ({ id: m.id, basePoint: m.basePoint })),
     [musics]
   );
 
   const step2Song = musics.find((m) => m.id === step2SongId);
-  const finalSong = musics.find((m) => m.id === lastPlaySongId);
+  const finalSong = musics.find((m) => m.id === state?.lastPlaySongId);
 
   // モードA選択肢提示型（R6 §1-4・§2）: 候補は state（liveAdjustment）と選択曲の基礎点から
   // 構築する純関数（buildModeAChoices）。既定選択（先頭＝編成そのまま）へのフォールバックは
@@ -229,30 +274,42 @@ export default function PointAnalyzer() {
       snap.lastPlayMode,
       snap.finalText
     );
-    setState({ result, lastPlay, finalAny: snap.finalAnyRequest, bonus: snap.bonus });
+    setState({
+      result,
+      lastPlay,
+      finalAny: snap.finalAnyRequest,
+      bonus: snap.bonus,
+      lastPlaySongId: snap.lastPlaySongId,
+    });
   };
 
-  const handleCalc = () => {
+  function reject(msg: string) {
+    setState(null);
+    setError(msg);
+  }
+
+  /**
+   * 答えから計算する。開始（2 回目以降）・質問の確定・前回の結果の再現の 3 つの入口が、すべてここを通る。
+   * 生の入力（form）は読まず、渡された答えだけを読む（「指定しない」を押した直後は form がまだ古いため）。
+   * @param restore 保存から前回の結果を再現するとき。スクロールしない・保存しない・時刻は保存のまま・検証で落ちたら黙って出さない。
+   */
+  const handleCalc = (a: AnalyzerAnswers, restore?: SavedRun) => {
     if (musics.length === 0)
       return reject("楽曲データを読み込み中です。少し待ってから再度お試しください。");
-    const c = parseAmount(current);
-    const tv = parseAmount(target);
-    const tal = parseAmount(talent);
-    const bon = parseAmount(bonus, true);
-    if (tv <= c) return reject("目標ポイントは現在ポイントより大きくしてください。");
-    if (!Number.isFinite(tal) || tal < 0) return reject("総合力は0以上で入力してください。");
-    if (!Number.isFinite(bon) || bon < 0 || bon > 1000)
-      return reject("イベントボーナスは0〜1000%で入力してください。");
-    // 希望Ptの入力バリデーションは「希望Ptを稼ぐ」モードのときだけ意味を持つ（弱点5）。
-    if (lastPlayMode === "earn") {
-      const err = earnFinalPtError(finalText, tv - c);
-      if (err) return reject(err);
+    const err = answersError(a);
+    if (err) {
+      if (!restore) reject(err);
+      return;
     }
+    const c = parseAmount(a.current);
+    const tv = parseAmount(a.target);
+    const tal = parseAmount(a.talent);
+    const bon = parseAmount(a.bonus, true);
     setError(null);
-    scrollOnResult.current = true;
-    const ms = parseAmount(maxScoreInput);
+    scrollOnResult.current = !restore;
+    const ms = parseAmount(a.maxScore);
     const options: CalculationOptionsV6 = {
-      useMySekai,
+      useMySekai: a.useMySekai,
       maxScore: ms > 0 ? ms : undefined,
       integrated: { step2ABase: computeStep2ABase(step2Mode, step2SongId) },
     };
@@ -261,8 +318,8 @@ export default function PointAnalyzer() {
     // 全入力をここで一括固定する（handleCalc がスナップショットの唯一の書き手）。
     // 「曲は問わない」の探索条件もここで作る。Step② の再計算は同じものを引き継ぐので探し直さない。
     const finalAnyRequest =
-      lastPlayMode === "earn" && lastPlayAnySong
-        ? buildFinalRunAnyRequest({ finalText, bonus: bon, maxScore: options.maxScore, musics: musicList })
+      a.lastPlayMode === "earn" && a.lastPlayAnySong
+        ? buildFinalRunAnyRequest({ finalText: a.finalText, bonus: bon, maxScore: options.maxScore, musics: musicList })
         : null;
     recalcFromSnapshot(
       {
@@ -270,16 +327,94 @@ export default function PointAnalyzer() {
         target: tv,
         talent: tal,
         bonus: bon,
-        hasWorldPass,
-        lastPlaySongId,
-        lastPlayMode,
-        finalText,
+        // 変数名 hasWorldPass は保存済みの値との互換のため据え置き（中身はブーストで採るか）。
+        hasWorldPass: a.boost,
+        lastPlaySongId: a.lastPlaySongId,
+        lastPlayMode: a.lastPlayMode,
+        finalText: a.finalText,
         finalAnyRequest,
         options,
       },
       options
     );
+    const at = restore ? restore.at : Date.now();
+    setRun({ at, answers: a, fresh: !restore });
+    if (restore) return;
+    writeSavedRun({ at, answers: a });
+    setCurrentStale(false);
+    // 質問の「決定」から計算したときは押したボタンが消えるので、結果の見出しへ（スクロールは上の effect が行う）
+    if (view === "question") pendingFocus.current = { id: FOCUS_ID.result, preventScroll: true };
+    setView("list");
   };
+
+  // 2 回目以降に開いたとき、前回の答えで同じ計算をもう一度回して「前回の結果」を出す（結果そのものは保存しない）。
+  // handleCalc は描画のたびに作り直されるので、最新のものを ref で渡す（楽曲データが届いた 1 回だけ呼ぶ）。
+  const handleCalcRef = useRef(handleCalc);
+  useEffect(() => {
+    handleCalcRef.current = handleCalc;
+  });
+  useEffect(() => {
+    if (restoreDone.current || musics.length === 0 || !saved) return;
+    restoreDone.current = true;
+    handleCalcRef.current(saved.answers, saved);
+  }, [musics, saved]);
+
+  /** シミュレーション開始。初回はラストプレイの質問へ、2 回目以降（一覧）は前回の答えのまま計算する。 */
+  const handleStart = () => {
+    if (view === "list") return handleCalc(form);
+    if (musics.length === 0)
+      return reject("楽曲データを読み込み中です。少し待ってから再度お試しください。");
+    // ラストプレイはまだ聞いていないので、希望Pt の検証は質問の「決定」で行う
+    const err = answersError(form, { lastPlay: false });
+    if (err) return reject(err);
+    setError(null);
+    setQuestionFrom("input");
+    setView("question");
+  };
+
+  const handleEditLastPlay = () => {
+    setError(null);
+    setQuestionFrom("list");
+    setView("question");
+  };
+
+  /** ラストプレイの答えを確定する。初回はそのまま計算し、一覧から直したときは一覧へ戻る（計算は開始で）。 */
+  const handleCommitLastPlay = (lp: LastPlayAnswer) => {
+    const next: AnalyzerAnswers = {
+      ...form,
+      lastPlayMode: lp.mode,
+      finalText: lp.finalText,
+      lastPlaySongId: lp.songId,
+      lastPlayAnySong: lp.anySong,
+    };
+    setForm(next);
+    if (questionFrom === "list") {
+      pendingFocus.current = { id: FOCUS_ID.lastPlayRow };
+      setView("list");
+      return;
+    }
+    handleCalc(next);
+  };
+
+  /** やり直す: 答えと前回の結果を消して、初回の入力に戻す。 */
+  const handleRedo = () => {
+    clearSavedRun();
+    restoreDone.current = true;
+    appliedInputs.current = null;
+    setForm(openingAnswers(null));
+    setState(null);
+    setRun(null);
+    setError(null);
+    setCurrentStale(false);
+    pendingFocus.current = { id: FOCUS_ID.current };
+    setView("input");
+  };
+
+  const applyProfile = (p: Profile) =>
+    patch({
+      ...(p.power != null ? { talent: String(p.power) } : {}),
+      ...(p.bonus != null ? { bonus: String(p.bonus) } : {}),
+    });
 
   // Step2モードAで曲を変えたときの再計算（検証済み前提・スクロールはしない）。
   // appliedInputs のみから読み、options.integrated.step2ABase だけ差し替える。
@@ -308,162 +443,59 @@ export default function PointAnalyzer() {
     recalcFromSnapshot(snap, options);
   };
 
-  function reject(msg: string) {
-    setState(null);
-    setError(msg);
-  }
-
-  const handleTargetBlur = () => {
-    const completed = completeTargetSuffix(current, target);
-    if (completed !== null) setTarget(completed);
-  };
-
   return (
     <ToolPage morphKey="tool:analyzer" title="ポイント調整アナライザー" icon="analytics">
-      {/* 総合力とボーナスは他のツールとも共通なので、編成から流し込めるようにする。
-          勝手に上書きはしない ── 押されたときだけ反映する。 */}
-      <ProfileBar
-        apply={(p) => {
-          if (p.power != null) setTalent(String(p.power));
-          if (p.bonus != null) setBonus(String(p.bonus));
-        }}
-      />
       {dataError && (
         <div className="neu-panel p-4 text-sm text-rose-600" role="alert">
           {dataError}
         </div>
       )}
-      <Panel title="ポイント設定">
-        <div className="space-y-4">
-          <Field label="現在ポイント" htmlFor="pa-current">
-            <NeuInput
-              id="pa-current"
-              inputMode="numeric"
-              value={current}
-              onChange={(e) => setCurrent(e.target.value)}
-              placeholder="例: 12,345,678"
-            />
-          </Field>
-          <Field
-            label="目標ポイント"
-            htmlFor="pa-target"
-            hint="下の桁だけ入力すると上の桁を自動補完（例: 311005 → 128,311,005）"
-          >
-            <NeuInput
-              id="pa-target"
-              inputMode="numeric"
-              value={target}
-              onChange={(e) => setTarget(e.target.value)}
-              onBlur={handleTargetBlur}
-              placeholder="例: 13,000,000"
-            />
-          </Field>
-        </div>
-      </Panel>
-
-      <Panel title="環境設定">
-        <div className="space-y-4">
-          <Field label="総合力" htmlFor="pa-talent">
-            <NeuInput
-              id="pa-talent"
-              inputMode="numeric"
-              value={talent}
-              onChange={(e) => setTalent(e.target.value)}
-              placeholder="例: 350,000"
-            />
-          </Field>
-          <Field label="イベントボーナス (%)" htmlFor="pa-bonus">
-            <NeuInput
-              id="pa-bonus"
-              inputMode="decimal"
-              value={bonus}
-              onChange={(e) => setBonus(e.target.value)}
-              placeholder="例: 250.5"
-            />
-          </Field>
-
-          {/* 保存は「その値を打っている場所」の隣に置く。上部のバーに混ぜると
-              何が保存されるのか読めない。 */}
-          <SaveToProfile
-            collect={() => ({ power: numOrUndef(talent), bonus: numOrUndef(bonus) })}
-          />
-          <Field
-            label="スコア上限（詳細設定）"
-            htmlFor="pa-max-score"
-            hint="調整・ラストプレイで狙えるスコアの上限。空欄で既定値（内部上限 3,000,000）"
-          >
-            <NeuInput
-              id="pa-max-score"
-              inputMode="numeric"
-              value={maxScoreInput}
-              onChange={(e) => setMaxScoreInput(e.target.value)}
-              placeholder="既定 1,100,000"
-            />
-          </Field>
-          <Switch checked={useMySekai} onChange={setUseMySekai} label="マイセカイを利用する" />
-          {/* R5: ブースト中の採取（5倍）はマイセカイ利用時のみ意味を持つので、ON時だけ表示する。変数名 hasWorldPass は保存済みの値との互換のため据え置き。 */}
-          {useMySekai && (
-            <Switch
-              checked={hasWorldPass}
-              onChange={setHasWorldPass}
-              label="ブースト（オレンジのゲージ）で採る（約5倍）"
-            />
-          )}
-          {useMySekai && (
-            <div className="text-sm text-slate-500">
-              <p>
-                マイセカイ単価（自動算出）:{" "}
-                <span className="font-bold" style={{ color: "var(--unit-text)" }}>
-                  {unitHint} Pt/個
-                </span>
-                <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-bold text-amber-700">
-                  β
-                </span>
-              </p>
-              <p className="mt-1 text-xs text-amber-700">
-                {hasWorldPass
-                  ? "ブースト（オレンジのゲージ）で採る前提で計算します。マイセカイパスの人は、ふだんからこの状態です。"
-                  : "通常（青のゲージ）で採る前提で計算します。ブーストにしてから採ると、獲得ポイントは約5倍になります。"}
-              </p>
-              {hasWorldPass && (
-                <p className="mt-1 text-xs text-amber-700">
-                  マイセカイパスがない場合は、ライブボーナスなどでスタミナを回復してブーストにしてから採取してください。青のゲージのまま採ると、ここの計算より大幅に少なくなります。
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      </Panel>
-
-      <Panel title="ラストプレイ">
-        <LastPlaySettings
-          mode={lastPlayMode}
-          onModeChange={setLastPlayMode}
-          finalText={finalText}
-          onFinalTextChange={setFinalText}
-          songId={lastPlaySongId}
-          onSongChange={setLastPlaySongId}
-          anySong={lastPlayAnySong}
-          onAnySongChange={setLastPlayAnySong}
+      {view === "question" ? (
+        <LastPlayQuestion
+          initial={{
+            mode: form.lastPlayMode,
+            finalText: form.finalText,
+            songId: form.lastPlaySongId,
+            anySong: form.lastPlayAnySong,
+          }}
+          gap={parseAmount(form.target) - parseAmount(form.current)}
           musics={musics}
           aliases={aliases}
           jacketBase={JACKET_BASE}
+          error={error}
+          onBack={() => {
+            setError(null);
+            pendingFocus.current = { id: questionFrom === "list" ? FOCUS_ID.lastPlayRow : FOCUS_ID.start };
+            setView(questionFrom);
+          }}
+          onCommit={handleCommitLastPlay}
         />
-      </Panel>
-
-      <ActionButton onClick={handleCalc} disabled={loading} className="w-full text-base">
-        {loading ? "楽曲データ読込中…" : "計算する"}
-      </ActionButton>
-
-      {error && (
-        <div className="neu-panel p-4 text-sm text-rose-600" role="alert">
-          {error}
-        </div>
+      ) : (
+        <AnalyzerForm
+          view={view}
+          answers={form}
+          patch={patch}
+          currentStale={currentStale}
+          onCurrentChecked={() => setCurrentStale(false)}
+          loading={loading}
+          error={error}
+          onStart={handleStart}
+          onRedo={handleRedo}
+          onEditLastPlay={handleEditLastPlay}
+          applyProfile={applyProfile}
+        />
       )}
 
-      <div ref={resultRef} className="scroll-mt-20 space-y-6 empty:hidden">
+      {/* 質問の画面の間は結果を隠すだけ（外さない。Step② の答えなど結果の中の状態を消さないため） */}
+      <div ref={resultRef} hidden={view === "question"} className="scroll-mt-20 space-y-6 empty:hidden">
         {state && (
           <>
+            {run && (
+              <h2 id={FOCUS_ID.result} tabIndex={-1} className="text-base font-bold text-slate-700 outline-none">
+                {/* 「今回」はこの画面で計算し、そのあと答えを変えていないときだけ。変えたら「前回」に戻る */}
+                {run.fresh && sameAnswers(run.answers, form) ? "今回の結果" : "前回の結果"}（{formatRunAt(run.at)}）
+              </h2>
+            )}
             {/* 曲は問わないときは、探し終えて採択した基礎点の結果で判定する（探している間は出さない）。 */}
             {finalAny?.status !== "searching" && (
               <VerifyAlert result={anyDone?.view ?? state.result} anySong={finalAny !== null} />
