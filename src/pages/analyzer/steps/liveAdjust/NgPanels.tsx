@@ -59,7 +59,8 @@ export function AdjustmentNgPanels({
 
   return (
     <div className="space-y-3">
-      <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-600">
+      {/* 文節で折る（「上限」を「上／限」で折らない） */}
+      <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-600 [word-break:auto-phrase]">
         {reasonOf(live, multi, mode)}
       </p>
       {otherOk && (

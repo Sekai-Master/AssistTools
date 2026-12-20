@@ -29,9 +29,10 @@ export function OtherWays({ ways }: { ways: OtherWay[] }) {
         {shown.map((w) => (
           <li key={w.key} className="flex items-center gap-3 border-b border-slate-300 py-3 last:border-b-0">
             <div className="min-w-0 flex-1">
-              <p className="flex flex-wrap text-sm font-bold text-slate-700">
+              {/* 断片は inline-block: 入る限り 1 つの断片を同じ行に保ち、1 行より長い曲名だけを中で折る */}
+              <p className="text-sm font-bold text-slate-700">
                 {w.view.title.map((t, i) => (
-                  <span key={i} className="whitespace-nowrap">
+                  <span key={i} className="inline-block max-w-full [overflow-wrap:anywhere] [word-break:auto-phrase]">
                     {t}
                   </span>
                 ))}
@@ -44,7 +45,7 @@ export function OtherWays({ ways }: { ways: OtherWay[] }) {
                 ))}
               </p>
             </div>
-            <NeuButton className="shrink-0" onClick={w.onPick}>
+            <NeuButton className="shrink-0" aria-label={`選ぶ: ${w.view.title.join("")}`} onClick={w.onPick}>
               選ぶ
             </NeuButton>
           </li>

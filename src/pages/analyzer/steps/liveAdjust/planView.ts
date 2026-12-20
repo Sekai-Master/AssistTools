@@ -135,7 +135,7 @@ function songTitles(view: PlanView): string[] {
 }
 
 export interface AltView {
-  /** 見出し。折り返してよい所で区切った断片（断片の中では折り返さない）。 */
+  /** 見出し。折り返してよい所で区切った断片（入る限り断片の中では折り返さない）。 */
   title: string[];
   /** 見出しの下の 1 行。今の 1 枚と違う所だけを出す（スコアは常に出す）。 */
   meta: string[];
@@ -154,12 +154,14 @@ export function buildAltView(alt: PlanView, current: PlanView, by: "bonus" | "so
     const targets = [...new Set(alt.plays.flatMap((p) => (p.bonus === undefined ? [] : [p.bonus])))];
     if (targets.length === 0) title = ["今の編成のまま"];
     else if (targets.length === 1 && key.bonus !== undefined && alt.liveCount > 1 && key.ord)
-      title = [`${key.ord}を`, `ボーナス ${targets[0]}%`, "に組み替え"];
-    else title = [`ボーナス ${targets.join("%・")}%`, "に組み替え"];
+      title = [`${key.ord}を`, `ボーナス ${targets[0]}% に組み替え`];
+    else title = [`ボーナス ${targets.join("%・")}% に組み替え`];
   } else {
     const names = songTitles(alt);
     const same = names.join("\n") === songTitles(current).join("\n");
-    title = same ? names : [...names.slice(0, -1), `${names[names.length - 1]}に替える`];
+    // 曲が複数なら「・」でつなぐ（断片の境目で折れても続きと分かるよう、記号は前の断片に付ける）
+    const chunks = names.map((n, i) => (i < names.length - 1 ? `${n}・` : n));
+    title = same ? chunks : [...chunks, "に替える"];
   }
   const meta = [`スコア ${key.minScore.toLocaleString()}〜${key.maxScore.toLocaleString()}`];
   if (key.liveBonus !== curKey.liveBonus) meta.push(`${key.liveBonus}炊き`);

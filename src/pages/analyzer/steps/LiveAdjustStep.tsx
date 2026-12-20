@@ -4,6 +4,7 @@ import { NeuButton } from "../../../components/ui/NeuButton";
 import { SongSearchModal } from "../../../components/SongSearchModal";
 import type { AliasEntry } from "../../bingo/useBingoMusics";
 import type { CalculationResultV6 } from "../lib/calculator";
+import { DEFAULT_BASE_POINT } from "../lib/constants";
 import type { ModeAChoice } from "../lib/modeAChoices";
 import type { MultiLiveAdjustResult } from "../lib/multiLiveAdjust";
 import { candidatesForBase, resolveSong } from "./liveAdjust/musicHelpers";
@@ -52,8 +53,8 @@ function useModeBResult(
       timeFor
     )
       .filter((o) => o.plan !== plan)
-      .map((o, i): OtherWay => ({
-        key: `b${i}`,
+      .map((o): OtherWay => ({
+        key: JSON.stringify(byPlan.get(o.plan)),
         view: buildAltView(buildPlanView(o.plan, songFor, bonus), view, "song"),
         onPick: () => {
           onAdopt(byPlan.get(o.plan) as Adopted);
@@ -140,7 +141,7 @@ export function LiveAdjustStep({
   // 編成で合わせる: 曲は 1 つに固定
   const modeA = useMemo(() => {
     if (!modeAChoice) return null;
-    const base = step2Song?.basePoint ?? 0;
+    const base = step2Song?.basePoint ?? DEFAULT_BASE_POINT;
     const songFor: SongForBase = () => step2Song;
     const view = buildPlanView(planOfChoice(modeAChoice, base), songFor, bonus);
     const ways = modeAChoices

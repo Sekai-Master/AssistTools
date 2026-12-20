@@ -63,14 +63,14 @@ const step2 = () => screen.getByRole("heading", { name: "② ライブ調整" })
 const card = () => within(step2()).queryByRole("article", { name: "次にやること" });
 
 /** 例 B 相当（入力は Step② の監査の資料と同じ）。マイセカイを使うと Step② の残りが数百 Pt になる。 */
-function calcWith({ bonus, mysekai }: { bonus: string; mysekai: boolean }) {
+function calcWith({ bonus, mysekai, target = "23,600,000" }: { bonus: string; mysekai: boolean; target?: string }) {
   render(
     <MemoryRouter>
       <PointAnalyzer />
     </MemoryRouter>
   );
   type(document.getElementById("pa-current")!, "12,345,678");
-  type(document.getElementById("pa-target")!, "23,600,000");
+  type(document.getElementById("pa-target")!, target);
   type(document.getElementById("pa-talent")!, "300,000");
   type(document.getElementById("pa-bonus")!, bonus);
   if (mysekai) fireEvent.click(screen.getByLabelText("マイセカイを利用する"));
@@ -93,7 +93,8 @@ async function exportedScores(): Promise<{ min: number; max: number }[]> {
   fireEvent.click(button("画像で保存"));
   await waitFor(() => expect(drawPlanCanvas).toHaveBeenCalledTimes(1));
   const rows = vi.mocked(drawPlanCanvas).mock.calls[0][1].rows as { time: string; scoreBand?: { min: number; max: number } }[];
-  return rows.filter((r) => r.time === "調整" && r.scoreBand).map((r) => r.scoreBand!);
+  // 「調整」「調整 3回」「調整（編成そのまま）」のどれも Step② の行
+  return rows.filter((r) => r.time.startsWith("調整") && r.scoreBand).map((r) => r.scoreBand!);
 }
 
 const JARGON = ["端数", "バルク", "従来形式", "採択中", "主役", "同一曲", "狙い撃ち", "放置", "編成変更なし", "▸"];
@@ -121,6 +122,7 @@ describe("問いの流れ", () => {
     fireEvent.click(button(/^使う/));
     expect(card()).not.toBeNull();
     expect(within(card()!).getAllByText("今の編成のまま").length).toBeGreaterThan(0);
+    expect(cardScores().length).toBeGreaterThan(0);
     expect(cardScores()).toEqual(await exportedScores());
     expect(within(step2()).getByText("ボーナス 使う")).toBeTruthy();
 
@@ -144,6 +146,7 @@ describe("問いの流れ", () => {
     calcWith({ bonus: "250", mysekai: true });
     fireEvent.click(button(/^使う/));
     const byUse = cardScores();
+    expect(byUse.length).toBeGreaterThan(0);
     fireEvent.click(button("やり直す"));
     fireEvent.click(button(/^使わない/));
     fireEvent.click(button(/^変えてもよい/));
@@ -151,13 +154,17 @@ describe("問いの流れ", () => {
     expect(cardScores()).toEqual(await exportedScores());
   });
 
-  it("ほかのやり方の「選ぶ」で 1 枚が替わり、画像の行も同じ物に替わる。元の案は一覧に残る", async () => {
-    calcWith({ bonus: "250", mysekai: true });
-    fireEvent.click(button(/^使わない/));
-    fireEvent.click(button(/^そのまま/));
+  it.each([
+    // 曲で合わせる候補が複数並ぶ入力（Step② の残り 1,500 Pt・マイセカイなし）
+    ["編成で合わせる", { bonus: "250", mysekai: true }, [/^使わない/, /^そのまま/]],
+    ["曲で合わせる", { bonus: "250", mysekai: false, target: "12,347,178" }, [/^使う/]],
+  ] as const)("%s: ほかのやり方の「選ぶ」で 1 枚が替わり、画像の行も同じ物に替わる。元の案は一覧に残る", async (_, input, answers) => {
+    calcWith(input);
+    for (const a of answers) fireEvent.click(button(a));
     const before = cardScores();
+    expect(before.length).toBeGreaterThan(0);
     const details = within(step2()).getByText("ほかのやり方").closest("details") as HTMLDetailsElement;
-    const picks = within(details).getAllByRole("button", { name: "選ぶ" });
+    const picks = within(details).getAllByRole("button", { name: /^選ぶ/ });
     expect(picks.length).toBeGreaterThan(0);
     expect(picks.length).toBeLessThanOrEqual(3);
     fireEvent.click(picks[0]);

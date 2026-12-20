@@ -8,7 +8,7 @@ function Choice({ label, sub, onClick }: { label: string; sub: string; onClick: 
       className="neu-raised neu-tactile flex w-full flex-col gap-1 rounded-xl px-4 py-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--unit-color)]"
     >
       <span className="text-base font-bold text-slate-700">{label}</span>
-      <span className="text-sm text-slate-500">{sub}</span>
+      <span className="text-sm text-slate-500 [word-break:auto-phrase]">{sub}</span>
     </button>
   );
 }

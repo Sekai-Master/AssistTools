@@ -80,7 +80,7 @@ describe("ほかのやり方の行", () => {
   it("編成で合わせる: 組み替える先を見出しにし、同じ所は書かない", () => {
     const alt = buildPlanView(plan([unit({ bonus: 247.5, minScore: 720_000, maxScore: 739_999 })]), songFor, 250);
     expect(buildAltView(alt, cur, "bonus")).toEqual({
-      title: ["ボーナス 247.5%", "に組み替え"],
+      title: ["ボーナス 247.5% に組み替え"],
       meta: ["スコア 720,000〜739,999"],
     });
   });
@@ -92,7 +92,7 @@ describe("ほかのやり方の行", () => {
       250
     );
     expect(buildAltView(alt, cur, "bonus")).toEqual({
-      title: ["2回目を", "ボーナス 2%", "に組み替え"],
+      title: ["2回目を", "ボーナス 2% に組み替え"],
       meta: ["スコア 0〜19,999", "叩かずクリア", "2回", "約5分"], // (74.8 + 47) × 2 秒 を切り上げ
     });
   });
@@ -100,9 +100,11 @@ describe("ほかのやり方の行", () => {
   it("曲で合わせる: 曲名を見出しにし、違う曲なら「に替える」", () => {
     const alt = buildPlanView(plan([unit({ basePoint: 103, liveBonus: 1 })]), songFor, 250);
     expect(buildAltView(alt, cur, "song")).toEqual({
-      title: ["曲Dに替える"],
+      title: ["曲D", "に替える"],
       meta: ["スコア 700,000〜719,999", "1炊き", "使うLB 1個"],
     });
+    const two = buildPlanView(plan([unit({}), unit({ basePoint: 103 })]), songFor, 250);
+    expect(buildAltView(two, cur, "song").title).toEqual(["独りんぼエンヴィー・", "曲D", "に替える"]);
     const same = buildPlanView(plan([unit({ minScore: 20_000, maxScore: 39_999 })]), songFor, 250);
     expect(buildAltView(same, cur, "song").title).toEqual(["独りんぼエンヴィー"]);
   });
