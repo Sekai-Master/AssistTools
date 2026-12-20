@@ -144,8 +144,11 @@ export function MySekaiFields({ answers, patch }: FieldsProps) {
             <Switch
               checked={answers.boost}
               onChange={(v) => patch({ boost: v })}
-              label="ブースト（オレンジのゲージ）で採る（約5倍）"
-              className="[word-break:auto-phrase]"
+              label={
+                <>
+                  ブースト（オレンジのゲージ）で<span className="whitespace-nowrap">採る（約5倍）</span>
+                </>
+              }
             />
             <InfoTip label="ブーストの補足">
               {/* #327 で画面に出していた説明。中身は変えずに i の中へ移した（2026-12-20） */}

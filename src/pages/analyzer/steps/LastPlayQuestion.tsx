@@ -108,7 +108,7 @@ export function LastPlayQuestion({
         <p className="truncate font-bold text-slate-700">{selectedSong ? selectedSong.title : "未選択（エビ）"}</p>
         <p className="text-xs text-slate-500">基礎点 {selectedSong ? selectedSong.basePoint : 100}</p>
       </div>
-      <NeuButton className="hit-44 shrink-0 !px-3 !py-1.5 !text-xs" onClick={() => setModalOpen(true)}>
+      <NeuButton className="hit-44 shrink-0 !px-3 !py-2 !text-xs" onClick={() => setModalOpen(true)}>
         曲を選択
       </NeuButton>
     </div>
@@ -158,7 +158,7 @@ export function LastPlayQuestion({
                   <NeuButton
                     key={k}
                     active={anySong === (k === "any")}
-                    className="flex-1 !text-xs sm:!text-sm"
+                    className="hit-44 flex-1 !text-xs sm:!text-sm"
                     onClick={() => setAnySong(k === "any")}
                   >
                     {EARN_SONG_LABEL[k]}

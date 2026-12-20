@@ -62,7 +62,7 @@ export function BottomSheet({
           </button>
         </div>
         {/* 吹き出し（InfoTip）が下へはみ出しても読めるよう、中身だけを縦に送る */}
-        <div className="-mx-4 mt-4 min-h-0 overflow-y-auto px-4 pb-2 sm:-mx-6 sm:px-6">{children}</div>
+        <div className="-mx-4 mt-2 min-h-0 overflow-y-auto px-4 pb-2 pt-2 sm:-mx-6 sm:px-6">{children}</div>
         <ActionButton
           className="mt-4 w-full shrink-0 text-base"
           onClick={() => {

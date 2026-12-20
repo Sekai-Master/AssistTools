@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, type ReactNode } from "react";
 import { cn } from "../../lib/utils";
 
 /**
@@ -13,7 +13,8 @@ export function Switch({
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  label?: string;
+  /** 折り返し位置を決めたいときは要素で渡せる（読み上げの名前は文字の連結） */
+  label?: ReactNode;
   className?: string;
 }) {
   const id = useId();

@@ -10,6 +10,7 @@ import { cn } from "../../lib/utils";
  *   （付けると吹き出しの基準がボタンの小さな箱になる）。
  * ★ ラベル（<label>）の中や、行のボタンの中に入れない。兄弟に置く（入れ子のボタンと、押す範囲の重なりを避ける）。
  * 押せる範囲は hit-44 で 44px 四方（見た目は 20px）。アイコンは SVG（絵文字は使わない）。
+ * 開いたら吹き出しが見える所までだけスクロールする（下からの窓の中で、窓の下端に隠れないように）。
  */
 export function InfoTip({
   label,
@@ -24,6 +25,11 @@ export function InfoTip({
   const [open, setOpen] = useState(false);
   const popId = useId();
   const wrapRef = useRef<HTMLSpanElement>(null);
+  const popRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (open) popRef.current?.scrollIntoView?.({ block: "nearest" });
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -64,6 +70,7 @@ export function InfoTip({
       </button>
       {open && (
         <span
+          ref={popRef}
           id={popId}
           role="note"
           className="absolute left-0 right-0 top-full z-20 mt-2 block rounded-lg border border-slate-300 bg-neu p-3 text-left text-sm font-normal text-slate-600 shadow-neu [word-break:auto-phrase]"
