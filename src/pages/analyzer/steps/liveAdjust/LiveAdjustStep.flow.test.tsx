@@ -43,6 +43,7 @@ import PointAnalyzer from "../../PointAnalyzer";
 import { drawPlanCanvas } from "../../../refresh/lib/planCanvas";
 import { resetProfilesForTest } from "../../../../lib/profiles";
 import { calcFromFirstInput } from "../../testing/analyzerSteps";
+import { ANALYZER_STORAGE_KEY } from "../../input/answerStorage";
 
 afterEach(cleanup);
 if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => {};
@@ -65,6 +66,8 @@ const card = () => within(step2()).queryByRole("article", { name: "次にやる�
 
 /** 例 B 相当（入力は Step② の監査の資料と同じ）。マイセカイを使うと Step② の残りが数百 Pt になる。 */
 function calcWith({ bonus, mysekai, target = "23,600,000" }: { bonus: string; mysekai: boolean; target?: string }) {
+  // 計算すると答えがこの端末に残り、開き直すと 2 回目の画面（答えの一覧）になる。毎回初回の入力から始める（入力画面 V5）
+  localStorage.removeItem(ANALYZER_STORAGE_KEY);
   render(
     <MemoryRouter>
       <PointAnalyzer />
