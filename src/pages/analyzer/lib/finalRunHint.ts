@@ -35,7 +35,8 @@ export const HINT_SEARCH_MAX_SCORE_N = maxScoreNOf(MAX_SCORE_CLIP);
 
 export type FinalRunHint =
   /** ボーナスを上げるか、スコア上限を上げれば組める。一方では組めないときはその側が null（両方 null にはならない）。 */
-  | { kind: "either"; bonus: number | null; maxScore: number | null }
+  | { kind: "either"; bonus: number; maxScore: number | null }
+  | { kind: "either"; bonus: null; maxScore: number }
   /** 一方だけでは組めず、両方を上げれば組める。 */
   | { kind: "both"; bonus: number; maxScore: number }
   /** ボーナス 1000%・スコア上限 3,000,000 にしても組めない。 */
@@ -81,9 +82,9 @@ export function finalRunHintFrom(
 
   const bonus = minOf(underCap.map((p) => p.bonus));
   const scoreN = minOf(underBonus.map(scoreNOf));
-  if (bonus !== null || scoreN !== null) {
-    return { kind: "either", bonus, maxScore: scoreN === null ? null : scoreN * SCORE_STEP };
-  }
+  const maxScore = scoreN === null ? null : scoreN * SCORE_STEP;
+  if (bonus !== null) return { kind: "either", bonus, maxScore };
+  if (maxScore !== null) return { kind: "either", bonus: null, maxScore };
   // 一方だけでは組めない。ボーナスを一番低くできる組を選び、その組で要るスコア上限を添える
   const bothBonus = minOf(plans.map((p) => p.bonus));
   if (bothBonus === null) return { kind: "none" };

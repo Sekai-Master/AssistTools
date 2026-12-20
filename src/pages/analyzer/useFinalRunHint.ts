@@ -33,7 +33,10 @@ export function useFinalRunHint(args: {
   earn: boolean;
   /** 計算に使ったボーナス（%）。 */
   bonus: number;
-  /** 曲は問わないときの基礎点（全曲ぶん）。曲を選んだときは null（その曲の基礎点 1 つで探す）。 */
+  /**
+   * 曲は問わないときの基礎点（全曲ぶん）。曲を選んだときは null（その曲の基礎点 1 つで探す）。
+   * 描画のたびに作り直した配列を渡さないこと（探索の条件が毎回替わり、探し直しが止まらない）。
+   */
   anyBasePoints: readonly number[] | null;
 }): FinalRunHintState | null {
   const { result, earn, bonus, anyBasePoints } = args;

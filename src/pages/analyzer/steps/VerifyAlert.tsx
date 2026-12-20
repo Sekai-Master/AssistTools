@@ -44,5 +44,9 @@ function detailOf(
   if (finalRunHint?.status === "done" && finalRunHint.hint) {
     return finalRunHintSentence(finalRunHint.hint, result.finalRunPt, anySong);
   }
-  return "Step③のラストプレイで、この Pt をちょうど取れる組がありません。希望ポイントか楽曲を見直して再計算してください。";
+  // 案内が無いとき（スコア0でクリア、または案内の探索と計算の条件がずれたとき）は前の文。
+  // 曲は問わないは全部の基礎点を探したので「楽曲を見直して」とは書かない。
+  return anySong
+    ? "Step③のラストプレイで、どの基礎点の曲でもこの Pt をちょうど取れる組がありません。希望ポイントを見直すか、ボーナスやスコア上限（詳細設定）を見直して再計算してください。"
+    : "Step③のラストプレイで、この Pt をちょうど取れる組がありません。希望ポイントか楽曲を見直して再計算してください。";
 }

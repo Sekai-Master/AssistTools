@@ -74,6 +74,15 @@ describe("useFinalRunHint", () => {
     expect(setup({ result: null, earn: true, bonus: 250, anyBasePoints: null }).result.current).toBeNull();
   });
 
+  it("条件が替わったら前の答えを使わず searching に戻り、新しい条件の答えを出す", async () => {
+    const h = setup({ result: resultFor(ENVY_ID), earn: true, bonus: 250, anyBasePoints: null });
+    await waitFor(() => expect(h.result.current?.status).toBe("done"));
+    h.rerender({ result: resultFor("melt"), earn: true, bonus: 250, anyBasePoints: null });
+    expect(h.result.current).toEqual({ status: "searching" });
+    await waitFor(() => expect(h.result.current?.status).toBe("done"));
+    expect(h.result.current).toEqual({ status: "done", hint: { kind: "either", bonus: 407.5, maxScore: 2_500_000 } });
+  });
+
   it("同じ条件で結果のオブジェクトだけが作り直されても、探し直さない（done のまま）", async () => {
     const h = setup({ result: resultFor(ENVY_ID), earn: true, bonus: 250, anyBasePoints: null });
     await waitFor(() => expect(h.result.current?.status).toBe("done"));
