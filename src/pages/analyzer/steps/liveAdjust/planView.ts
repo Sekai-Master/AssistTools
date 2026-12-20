@@ -1,6 +1,6 @@
 import type { ModeAChoice } from "../../lib/modeAChoices";
 import type { MultiLivePlan, MultiLiveUnit } from "../../lib/multiLiveAdjust";
-import { planDurationSec } from "../../lib/planDuration";
+import { planDurationSec, type TimeForBase } from "../../lib/planDuration";
 import { scoreBandBadge } from "../../lib/scoreBandBadge";
 import type { SuggestMusic } from "./types";
 
@@ -65,6 +65,14 @@ export function bonusLabel(bonus: number | undefined): string {
   return bonus === undefined ? "今の編成のまま" : `ボーナス ${bonus}% に組み替え`;
 }
 
+/** 基礎点 → 曲の秒数（不明・0 以下は undefined）。所要の計算に使う。 */
+export function timeForSongs(songFor: SongForBase): TimeForBase {
+  return (b) => {
+    const t = songFor(b)?.musicTime;
+    return t !== undefined && t > 0 ? t : undefined;
+  };
+}
+
 function songViewOf(music: SuggestMusic | undefined, basePoint: number): SongView {
   if (!music) return { title: `基礎点 ${basePoint} の曲` };
   return { title: music.title, sec: music.musicTime > 0 ? Math.round(music.musicTime) : undefined };
@@ -96,10 +104,7 @@ export function buildPlanView(plan: PlanLike, songFor: SongForBase, currentBonus
     song: oneSong ? songs[0] : undefined,
     plays,
     liveCount: plan.liveCount,
-    durationSec: planDurationSec(plan, (b) => {
-      const t = songFor(b)?.musicTime;
-      return t !== undefined && t > 0 ? t : undefined;
-    }),
+    durationSec: planDurationSec(plan, timeForSongs(songFor)),
     lbCost: plan.lbCost,
   };
 }
@@ -141,27 +146,56 @@ export interface AltView {
   meta: string[];
 }
 
+function bonusTargets(view: PlanView): number[] {
+  return [...new Set(view.plays.flatMap((p) => (p.bonus === undefined ? [] : [p.bonus])))];
+}
+
+/** 組み替えの見出し。組み替えが無ければ「今の編成のまま」。 */
+function bonusTitle(alt: PlanView): string[] {
+  const key = keyPlay(alt);
+  const targets = bonusTargets(alt);
+  if (targets.length === 0) return ["今の編成のまま"];
+  if (targets.length === 1 && key.bonus !== undefined && alt.liveCount > 1 && key.ord)
+    return [`${key.ord}を`, `ボーナス ${targets[0]}% に組み替え`];
+  return [`ボーナス ${targets.join("%・")}% に組み替え`];
+}
+
+/** 曲名の断片。曲が複数なら「・」でつなぐ（断片の境目で折れても続きと分かるよう、記号は前の断片に付ける）。 */
+function songChunks(names: string[], tail = ""): string[] {
+  return names.map((n, i) => (i < names.length - 1 ? `${n}・` : `${n}${tail}`));
+}
+
+/**
+ * 「どちらでもよい」の見出し。曲が替わるか・組み替えるかの両方を、今の 1 枚と比べて書く。
+ *  - 曲が同じ: 組み替えの見出し
+ *  - 曲が替わり、組み替える: 「曲名で」「ボーナス N% に組み替え」
+ *  - 曲が替わり、今の 1 枚は組み替えるがこの行は組み替えない: 「今の編成のまま、」「曲名」「に替える」
+ *  - 曲が替わるだけ: 「曲名」「に替える」
+ */
+function bothTitle(alt: PlanView, current: PlanView): string[] {
+  const names = songTitles(alt);
+  if (names.join("\n") === songTitles(current).join("\n")) return bonusTitle(alt);
+  if (bonusTargets(alt).length > 0) return [...songChunks(names, "で"), ...bonusTitle(alt)];
+  if (bonusTargets(current).length > 0) return ["今の編成のまま、", ...songChunks(names), "に替える"];
+  return [...songChunks(names), "に替える"];
+}
+
 /**
  * 「ほかのやり方」の 1 行。今の 1 枚（current）と比べて、違う所だけを書く。
- *  - 編成で合わせる（songFixed）: 組み替える先のボーナスを見出しにする
- *  - 曲で合わせる（bonusFixed）: 曲名を見出しにする
+ *  - 編成で合わせる（bonus）: 組み替える先のボーナスを見出しにする
+ *  - 曲で合わせる（song）: 曲名を見出しにする
+ *  - どちらでもよい（both）: 曲と組み替えの違う方を見出しにする
  */
-export function buildAltView(alt: PlanView, current: PlanView, by: "bonus" | "song"): AltView {
+export function buildAltView(alt: PlanView, current: PlanView, by: "bonus" | "song" | "both"): AltView {
   const key = keyPlay(alt);
   const curKey = keyPlay(current);
   let title: string[];
-  if (by === "bonus") {
-    const targets = [...new Set(alt.plays.flatMap((p) => (p.bonus === undefined ? [] : [p.bonus])))];
-    if (targets.length === 0) title = ["今の編成のまま"];
-    else if (targets.length === 1 && key.bonus !== undefined && alt.liveCount > 1 && key.ord)
-      title = [`${key.ord}を`, `ボーナス ${targets[0]}% に組み替え`];
-    else title = [`ボーナス ${targets.join("%・")}% に組み替え`];
-  } else {
+  if (by === "bonus") title = bonusTitle(alt);
+  else if (by === "both") title = bothTitle(alt, current);
+  else {
     const names = songTitles(alt);
     const same = names.join("\n") === songTitles(current).join("\n");
-    // 曲が複数なら「・」でつなぐ（断片の境目で折れても続きと分かるよう、記号は前の断片に付ける）
-    const chunks = names.map((n, i) => (i < names.length - 1 ? `${n}・` : n));
-    title = same ? chunks : [...chunks, "に替える"];
+    title = same ? songChunks(names) : [...songChunks(names), "に替える"];
   }
   const meta = [`スコア ${key.minScore.toLocaleString()}〜${key.maxScore.toLocaleString()}`];
   if (key.liveBonus !== curKey.liveBonus) meta.push(`${key.liveBonus}炊き`);

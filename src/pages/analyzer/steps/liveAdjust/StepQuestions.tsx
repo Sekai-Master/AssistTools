@@ -32,7 +32,7 @@ export function StepQuestions({
         <h3 className="mb-4 text-base font-bold text-slate-700">曲は今のままにしますか？</h3>
         <div className="space-y-3">
           <Choice label="そのまま" sub={`${songTitle}のまま合わせます`} onClick={() => onAnswer({ bonus: "change", song: "keep" })} />
-          <Choice label="変えてもよい" sub="短く済む曲にします" onClick={() => onAnswer({ bonus: "change", song: "change" })} />
+          <Choice label="どちらでもよい" sub="短く済む方で合わせます" onClick={() => onAnswer({ bonus: "change", song: "either" })} />
         </div>
         <button
           type="button"

@@ -9,12 +9,19 @@ import type { ModeAChoice } from "../lib/modeAChoices";
 import type { MultiLiveAdjustResult } from "../lib/multiLiveAdjust";
 import { candidatesForBase, resolveSong } from "./liveAdjust/musicHelpers";
 import { AdjustmentNgPanels } from "./liveAdjust/NgPanels";
-import { isModeAOk, isModeBOk, modeOfAnswers } from "./liveAdjust/modeStatus";
+import { eitherOfAnswers, isModeAOk, isModeBOk, modeOfAnswers } from "./liveAdjust/modeStatus";
 import { NextPlanCard } from "./liveAdjust/NextPlanCard";
 import { OtherWays, type OtherWay } from "./liveAdjust/OtherWays";
-import { sortPlansByDuration } from "./liveAdjust/planOrdering";
+import { sortPlansByDuration, type BothSideCandidate } from "./liveAdjust/planOrdering";
 import { getAdoptedPlan, modeBCandidates } from "./liveAdjust/planSelection";
-import { buildAltView, buildPlanView, planOfChoice, type PlanView, type SongForBase } from "./liveAdjust/planView";
+import {
+  buildAltView,
+  buildPlanView,
+  planOfChoice,
+  timeForSongs,
+  type PlanView,
+  type SongForBase,
+} from "./liveAdjust/planView";
 import { StepQuestions } from "./liveAdjust/StepQuestions";
 import type { Adopted, Step2Answers, Step2Mode, SuggestMusic } from "./liveAdjust/types";
 
@@ -23,7 +30,7 @@ const UNANSWERED: Step2Answers = { bonus: null, song: null };
 /** 答え（表示用）。問いの選択肢と同じ言葉で並べる。 */
 function answerLabels(a: Step2Answers): string[] {
   const out = [`ボーナス ${a.bonus === "use" ? "使う" : "使わない"}`];
-  if (a.bonus === "change") out.push(`曲 ${a.song === "change" ? "変えてもよい" : "そのまま"}`);
+  if (a.bonus === "change") out.push(`曲 ${a.song === "either" ? "どちらでもよい" : "そのまま"}`);
   return out;
 }
 
@@ -44,13 +51,9 @@ function useModeBResult(
     const view = buildPlanView(plan, songFor, bonus);
     const refs = modeBCandidates(multi);
     const byPlan = new Map(refs.map((r) => [r.plan, r.adopted] as const));
-    const timeFor = (b: number) => {
-      const t = songFor(b)?.musicTime;
-      return t !== undefined && t > 0 ? t : undefined;
-    };
     const ways = sortPlansByDuration(
       refs.map((r) => r.plan),
-      timeFor
+      timeForSongs(songFor)
     )
       .filter((o) => o.plan !== plan)
       .map((o): OtherWay => ({
@@ -65,6 +68,13 @@ function useModeBResult(
   }, [multi, adopted, onAdopt, songFor, bonus, onPicked]);
 }
 
+/** 2 問目で「どちらでもよい」と答えたときに親が渡す、両方のやり方を所要の短い順に並べた候補。 */
+export interface EitherCandidates {
+  ordered: BothSideCandidate[];
+  /** 今の 1 枚（選んだ候補、未選択なら先頭）。候補が無ければ null。 */
+  current: BothSideCandidate | null;
+}
+
 /**
  * Step2: ライブで残りを合わせる。
  *
@@ -73,6 +83,8 @@ function useModeBResult(
  * 結果の 1 枚「次にやること」と、畳んだ「ほかのやり方」が出る。
  * モードの中身・探索・既定の選び方は変えていない。モードは親（PointAnalyzer）が持ち、
  * 切り替えは必ず onStep2ModeChange（再計算つき）を通す。ここで持つのは問いの答えだけ。
+ * 2 問目の「どちらでもよい」は songFixed の計算で両方のやり方の候補をそろえ、親が所要の短い順に
+ * 並べたもの（either）を出す。画像も同じ候補を使う。
  */
 export function LiveAdjustStep({
   result,
@@ -90,6 +102,9 @@ export function LiveAdjustStep({
   adopted,
   onAdopt,
   songByBase,
+  either,
+  onEitherChange,
+  onEitherPick,
 }: {
   result: CalculationResultV6;
   /** 計算に使った今のボーナス（%）。「今の編成のまま」の見分けに使う。 */
@@ -107,6 +122,10 @@ export function LiveAdjustStep({
   adopted: Adopted;
   onAdopt: (a: Adopted) => void;
   songByBase: Record<number, string>;
+  /** 「どちらでもよい」の候補。親が songFixed の計算から組む。そう答えていないときは null。 */
+  either: EitherCandidates | null;
+  onEitherChange: (either: boolean) => void;
+  onEitherPick: (key: string) => void;
 }) {
   const [answers, setAnswers] = useState<Step2Answers>(UNANSWERED);
   const [songPicker, setSongPicker] = useState(false);
@@ -114,14 +133,21 @@ export function LiveAdjustStep({
 
   const live = result.liveAdjustment;
   const multi = live.multi;
+  const isEither = eitherOfAnswers(answers);
   // footer は選んでいるモード単独の判定（modeStatus.ts・NgPanels と共通）にそろえる（R6 §6-4）。
-  const modeOk = step2Mode === "songFixed" ? isModeAOk(live) : isModeBOk(live, multi);
+  // どちらでもよいときは、どちらかで合わせられれば OK。
+  const modeOk = isEither
+    ? isModeAOk(live) || isModeBOk(live, multi)
+    : step2Mode === "songFixed"
+      ? isModeAOk(live)
+      : isModeBOk(live, multi);
   const reached = result.currentPt + result.mySekaiAllocation.totalPt + (modeOk ? live.requiredPt : 0);
 
   const answered = modeOfAnswers(answers) !== null;
   const answer = (next: Step2Answers) => {
     setAnswers(next);
     const mode = modeOfAnswers(next);
+    if (mode) onEitherChange(eitherOfAnswers(next));
     // モードで計算の条件（step2ABase・確保額）が変わるので、変わるときだけ再計算を通す
     if (mode && mode !== step2Mode) onStep2ModeChange(mode);
   };
@@ -159,7 +185,29 @@ export function LiveAdjustStep({
     return { view, ways };
   }, [modeAChoice, modeAChoices, step2Song, bonus, onSelectModeAChoice, onPicked]);
 
-  const shown = step2Mode === "songFixed" ? modeA : modeB;
+  // どちらでもよい: 親が並べた候補の今の 1 枚と、残りの候補
+  const songForA = useMemo<SongForBase>(() => () => step2Song, [step2Song]);
+  const eitherResult = useMemo(() => {
+    const current = either?.current;
+    if (!either || !current) return null;
+    const songForSide = (c: BothSideCandidate) => (c.side === "bonusFixed" ? songForB : songForA);
+    const view = buildPlanView(current.plan, songForSide(current), bonus);
+    const ways = either.ordered
+      .filter((c) => c.key !== current.key)
+      .map(
+        (c): OtherWay => ({
+          key: c.key,
+          view: buildAltView(buildPlanView(c.plan, songForSide(c), bonus), view, "both"),
+          onPick: () => {
+            onEitherPick(c.key);
+            onPicked();
+          },
+        })
+      );
+    return { view, ways };
+  }, [either, songForA, songForB, bonus, onEitherPick, onPicked]);
+
+  const shown = isEither ? eitherResult : step2Mode === "songFixed" ? modeA : modeB;
 
   return (
     <StepSection unit="ln" title="② ライブ調整" footerLabel="このステップ完了時" footerValue={reached}>
@@ -182,7 +230,8 @@ export function LiveAdjustStep({
                     ref={cardRef}
                     view={shown.view}
                     songAction={
-                      step2Mode === "songFixed" && (
+                      step2Mode === "songFixed" &&
+                      !isEither && (
                         <NeuButton className="hit-44 shrink-0 !px-3 !py-1 !text-xs" onClick={() => setSongPicker(true)}>
                           曲を変える
                         </NeuButton>
@@ -193,7 +242,7 @@ export function LiveAdjustStep({
                 </>
               )
             ) : (
-              <AdjustmentNgPanels live={live} multi={multi} mode={step2Mode} onSwitchMode={switchTo} />
+              <AdjustmentNgPanels live={live} multi={multi} mode={step2Mode} either={isEither} onSwitchMode={switchTo} />
             )}
             <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-500">
               {answerLabels(answers).map((t) => (

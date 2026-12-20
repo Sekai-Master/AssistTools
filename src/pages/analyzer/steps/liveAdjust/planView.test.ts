@@ -108,4 +108,18 @@ describe("ほかのやり方の行", () => {
     const same = buildPlanView(plan([unit({ minScore: 20_000, maxScore: 39_999 })]), songFor, 250);
     expect(buildAltView(same, cur, "song").title).toEqual(["独りんぼエンヴィー"]);
   });
+
+  it("どちらでもよい: 曲が替わるか・組み替えるかの両方を、今の 1 枚と比べて書く", () => {
+    const rebuildEnvy = buildPlanView(plan([unit({ bonus: 120 })]), songFor, 250);
+    const keepD = buildPlanView(plan([unit({ basePoint: 103 })]), songFor, 250);
+    // 今の 1 枚が曲 D（組み替え無し）→ エンヴィーで組み替える行
+    expect(buildAltView(rebuildEnvy, keepD, "both").title).toEqual(["独りんぼエンヴィーで", "ボーナス 120% に組み替え"]);
+    // 今の 1 枚がエンヴィーで組み替え → 曲 D で組み替えない行
+    expect(buildAltView(keepD, rebuildEnvy, "both").title).toEqual(["今の編成のまま、", "曲D", "に替える"]);
+    // どちらも組み替えず、曲だけ替わる
+    expect(buildAltView(keepD, cur, "both").title).toEqual(["曲D", "に替える"]);
+    // 曲が同じなら組み替えの見出し
+    expect(buildAltView(rebuildEnvy, cur, "both").title).toEqual(["ボーナス 120% に組み替え"]);
+    expect(buildAltView(cur, rebuildEnvy, "both").title).toEqual(["今の編成のまま"]);
+  });
 });

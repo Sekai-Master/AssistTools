@@ -38,20 +38,35 @@ function reasonOf(
   return `${req} は合わせられません。`;
 }
 
-/** 答えた側（mode）が組めるなら何も出さない。 */
+/**
+ * 答えた側（mode）が組めるなら何も出さない。
+ * either（2 問目で「どちらでもよい」）のときは、どちらかで組めれば何も出さず、
+ * どちらも組めなければ両方の理由を並べる（移る先が無いのでボタンは出さない）。
+ */
 export function AdjustmentNgPanels({
   live,
   multi,
   mode,
+  either = false,
   onSwitchMode,
 }: {
   live: CalculationResultV6["liveAdjustment"];
   multi: MultiLiveAdjustResult | undefined;
   mode: Step2Mode;
+  either?: boolean;
   onSwitchMode: (mode: Step2Mode) => void;
 }) {
   const aOk = isModeAOk(live);
   const bOk = isModeBOk(live, multi);
+  if (either) {
+    if (aOk || bOk) return null;
+    return (
+      <div className="space-y-2 rounded-xl bg-rose-50 p-4 text-sm text-rose-600 [word-break:auto-phrase]">
+        <p>{reasonOf(live, multi, "songFixed")}</p>
+        <p>{reasonOf(live, multi, "bonusFixed")}</p>
+      </div>
+    );
+  }
   const currentOk = mode === "songFixed" ? aOk : bOk;
   if (currentOk) return null;
   const otherMode: Step2Mode = mode === "songFixed" ? "bonusFixed" : "songFixed";

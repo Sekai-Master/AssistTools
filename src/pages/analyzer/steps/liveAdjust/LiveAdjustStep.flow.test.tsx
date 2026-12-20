@@ -7,7 +7,8 @@
  *   - 計算の直後は 1 問目だけを出す。結果の 1 枚も「ほかのやり方」もまだ出さない
  *   - 「使わない」のときだけ 2 問目を出す。「戻る」で 1 問目へ
  *   - 答えると「次にやること」が出る。中身（目標スコア）は「画像で保存」に渡る行と同じプラン
- *     （使う → 曲で合わせる、使わない＋そのまま → 編成で合わせる）
+ *     （使う → 曲で合わせる、使わない＋そのまま → 編成で合わせる、
+ *       使わない＋どちらでもよい → 両方のやり方の候補のうち所要が最短の案）
  *   - 「ほかのやり方」の「選ぶ」で 1 枚が替わり、画像の行も同じ物に替わる
  *   - 「やり直す」で 1 問目に戻る
  *   - 調整できないときは理由の 1 文だけを出し、1 枚は出さない
@@ -142,22 +143,60 @@ describe("問いの流れ", () => {
     expect(within(step2()).getByText("曲 そのまま")).toBeTruthy();
   });
 
-  it("使わない＋変えてもよい → 使うと同じ、曲で合わせる案", async () => {
-    calcWith({ bonus: "250", mysekai: true });
-    fireEvent.click(button(/^使う/));
-    const byUse = cardScores();
-    expect(byUse.length).toBeGreaterThan(0);
-    fireEvent.click(button("やり直す"));
-    fireEvent.click(button(/^使わない/));
-    fireEvent.click(button(/^変えてもよい/));
-    expect(cardScores()).toEqual(byUse);
-    expect(cardScores()).toEqual(await exportedScores());
-  });
+  it.each([
+    // 曲で合わせる側（曲F 1 回）が最短になる入力
+    ["曲で合わせる側", { bonus: "250", mysekai: true }, "使う"],
+    // 編成で合わせる側（エンヴィー 1 回・組み替え）が最短になる入力
+    ["編成で合わせる側", { bonus: "250", mysekai: false, target: "12,347,178" }, "そのまま"],
+  ] as const)(
+    "使わない＋どちらでもよい: %sが最短の入力で、その案が 1 枚になる。画像の行も同じ。ほかのやり方に両側が並ぶ",
+    async (_, input, same) => {
+      calcWith(input);
+      const minutes = () => Number(/約(\d+)分/.exec(card()?.textContent ?? "")?.[1]);
+      fireEvent.click(button(/^使う/));
+      const use = { scores: cardScores(), min: minutes() };
+      fireEvent.click(button("やり直す"));
+      fireEvent.click(button(/^使わない/));
+      fireEvent.click(button(/^そのまま/));
+      const keep = { scores: cardScores(), min: minutes() };
+      fireEvent.click(button("やり直す"));
+      fireEvent.click(button(/^使わない/));
+      expect(button(/^どちらでもよい/)).toBeTruthy();
+      expect(queryButton(/^変えてもよい/)).toBeNull();
+      fireEvent.click(button(/^どちらでもよい/));
+
+      const either = cardScores();
+      expect(either.length).toBeGreaterThan(0);
+      expect(either).toEqual(await exportedScores());
+      expect(within(step2()).getByText("曲 どちらでもよい")).toBeTruthy();
+      // 「そのまま」と「使う」の 1 枚より長くならない
+      expect(minutes()).toBeLessThanOrEqual(Math.min(...[use.min, keep.min].filter((m) => m > 0)));
+      // 曲を変えるボタンは出さない（曲もこちらで選ぶ）
+      expect(queryButton("曲を変える")).toBeNull();
+      // ほかのやり方には、1 枚と違う側の候補も入る
+      const details = within(step2()).getByText("ほかのやり方").closest("details") as HTMLDetailsElement;
+      const rows = within(details).getAllByRole("button", { name: /^選ぶ/ }).map((b) => b.getAttribute("aria-label") ?? "");
+      expect(rows.length).toBeGreaterThan(0);
+      if (same === "使う") {
+        // 最短が曲で合わせる側なら、「使う」と同じ案になる（最短を選んだ結果）
+        expect(either).toEqual(use.scores);
+        expect(minutes()).toBe(use.min);
+        // 曲で合わせる 1 枚に対し、編成で合わせる候補（エンヴィーで組み替え）が並ぶ
+        expect(rows.some((r) => r.startsWith("選ぶ: 独りんぼエンヴィーで") && r.includes("に組み替え"))).toBe(true);
+      } else {
+        // 編成で合わせる側の 1 回の案（組み替えあり）。そのままの既定（3 回）より短い
+        expect(within(card()!).getByText(/^ボーナス [\d.]+% に組み替え$/)).toBeTruthy();
+        expect(minutes()).toBeLessThan(keep.min);
+        expect(minutes()).toBeLessThan(use.min);
+      }
+    }
+  );
 
   it.each([
     // 曲で合わせる候補が複数並ぶ入力（Step② の残り 1,500 Pt・マイセカイなし）
     ["編成で合わせる", { bonus: "250", mysekai: true }, [/^使わない/, /^そのまま/]],
     ["曲で合わせる", { bonus: "250", mysekai: false, target: "12,347,178" }, [/^使う/]],
+    ["どちらでもよい", { bonus: "250", mysekai: true }, [/^使わない/, /^どちらでもよい/]],
   ] as const)("%s: ほかのやり方の「選ぶ」で 1 枚が替わり、画像の行も同じ物に替わる。元の案は一覧に残る", async (_, input, answers) => {
     calcWith(input);
     for (const a of answers) fireEvent.click(button(a));
@@ -176,13 +215,38 @@ describe("問いの流れ", () => {
     expect(details.textContent).toContain(`${last.min.toLocaleString()}〜${last.max.toLocaleString()}`);
   });
 
+  it("どちらでもよい: 曲で合わせる側の、使うの 1 枚とは別の案を選んでも、画像の行は 1 枚と同じ", async () => {
+    // 曲で合わせる側（エンヴィー 1 回）が最短になり、ほかの曲の案も一覧に入る入力
+    calcWith({ bonus: "150", mysekai: false, target: "12,346,000" });
+    fireEvent.click(button(/^使う/));
+    const usePrimary = cardScores();
+    fireEvent.click(button("やり直す"));
+    fireEvent.click(button(/^使わない/));
+    fireEvent.click(button(/^どちらでもよい/));
+    expect(cardScores()).toEqual(usePrimary);
+    const details = within(step2()).getByText("ほかのやり方").closest("details") as HTMLDetailsElement;
+    const more = within(details).queryByRole("button", { name: /^すべて見る|^上位/ });
+    if (more) fireEvent.click(more);
+    // 組み替えを含まない「…に替える」の行が、曲で合わせる側のほかの案
+    const bRows = within(details)
+      .getAllByRole("button", { name: /^選ぶ/ })
+      .filter((b) => /に替える$/.test(b.getAttribute("aria-label") ?? "") && !(b.getAttribute("aria-label") ?? "").includes("組み替え"));
+    expect(bRows.length).toBeGreaterThan(0);
+    fireEvent.click(bRows[0]);
+    const picked = cardScores();
+    expect(picked.length).toBeGreaterThan(0);
+    expect(picked).not.toEqual(usePrimary);
+    expect(picked).toEqual(await exportedScores());
+  });
+
   it("画面に専門用語を出さない", () => {
     calcWith({ bonus: "250", mysekai: true });
-    for (const go of [() => fireEvent.click(button(/^使う/)), () => {
+    const again = (second: RegExp) => () => {
       fireEvent.click(button("やり直す"));
       fireEvent.click(button(/^使わない/));
-      fireEvent.click(button(/^そのまま/));
-    }]) {
+      fireEvent.click(button(second));
+    };
+    for (const go of [() => fireEvent.click(button(/^使う/)), again(/^そのまま/), again(/^どちらでもよい/)]) {
       go();
       const text = step2().textContent ?? "";
       for (const w of JARGON) expect(text).not.toContain(w);

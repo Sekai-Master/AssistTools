@@ -29,6 +29,10 @@ import { LastPlaySettings } from "./steps/LastPlaySettings";
 import { PlanExportPanel } from "./steps/PlanExportPanel";
 import { VerifyAlert } from "./steps/VerifyAlert";
 import type { Adopted, Step2Mode } from "./steps/liveAdjust/types";
+import { isModeAOk, isModeBOk } from "./steps/liveAdjust/modeStatus";
+import { candidatesForBase, resolveSong } from "./steps/liveAdjust/musicHelpers";
+import { sortBothSides } from "./steps/liveAdjust/planOrdering";
+import type { SongForBase } from "./steps/liveAdjust/planView";
 import { JACKET_BASE } from "./assetPaths";
 import { ProfileBar, SaveToProfile } from "../../components/ui/ProfileBar";
 import { numOrUndef } from "../../lib/num";
@@ -84,6 +88,10 @@ export default function PointAnalyzer() {
   const [adopted, setAdopted] = useState<Adopted>({ kind: "primary" });
   // 基礎点ごとの曲の選び直しは Step② の画面から外した（2026-12-20）。空のまま＝基礎点ごとに最短の曲。
   const [songByBase] = useState<Record<number, string>>({});
+  // 2 問目で「どちらでもよい」と答えたか（計算は songFixed で回し、両方のやり方の候補を並べる）と、
+  // その中で選んだ候補の key（null は先頭＝所要が最短）。
+  const [step2Either, setStep2Either] = useState(false);
+  const [eitherPick, setEitherPick] = useState<string | null>(null);
 
   const [state, setState] = useState<{
     result: CalculationResultV6;
@@ -112,6 +120,7 @@ export default function PointAnalyzer() {
   useEffect(() => {
     setAdopted({ kind: "primary" });
     setModeAChoice(null);
+    setEitherPick(null);
   }, [state]);
 
   const unitHint = useMemo(
@@ -147,6 +156,28 @@ export default function PointAnalyzer() {
     [state, step2Song, step2Mode]
   );
   const effectiveModeAChoice = modeAChoice ?? modeAChoices[0] ?? null;
+
+  // 「どちらでもよい」: songFixed の計算にそろっている両方のやり方の候補を、所要の短い順に 1 列にする。
+  // 曲で合わせる側の曲の解決は、画像（PlanExportPanel）と Step② の 1 枚と同じ resolveSong。
+  const songForBonusFixed = useMemo<SongForBase>(
+    () => (b) => resolveSong(candidatesForBase(musics, b), songByBase, b),
+    [musics, songByBase]
+  );
+  const eitherOrdered = useMemo(() => {
+    if (!state || !step2Either || step2Mode !== "songFixed") return null;
+    const live = state.result.liveAdjustment;
+    return sortBothSides({
+      multi: isModeBOk(live, live.multi) ? live.multi : undefined,
+      choices: isModeAOk(live) ? modeAChoices : [],
+      basePoint: step2Song?.basePoint ?? DEFAULT_BASE_POINT,
+      currentBonus: state.bonus,
+      songForSongFixed: () => step2Song,
+      songForBonusFixed,
+    });
+  }, [state, step2Either, step2Mode, modeAChoices, step2Song, songForBonusFixed]);
+  const eitherCurrent = eitherOrdered
+    ? (eitherOrdered.find((c) => c.key === eitherPick) ?? eitherOrdered[0] ?? null)
+    : null;
 
   const finalRecommended = useMemo(
     () =>
@@ -448,6 +479,12 @@ export default function PointAnalyzer() {
               adopted={adopted}
               onAdopt={setAdopted}
               songByBase={songByBase}
+              either={eitherOrdered ? { ordered: eitherOrdered, current: eitherCurrent } : null}
+              onEitherChange={(v) => {
+                setStep2Either(v);
+                setEitherPick(null);
+              }}
+              onEitherPick={setEitherPick}
             />
             {finalAny ? (
               <FinalRunAnySongStep
@@ -474,12 +511,12 @@ export default function PointAnalyzer() {
               <PlanExportPanel
                 result={anyDone?.view ?? state.result}
                 lastPlay={state.lastPlay}
-                step2Mode={step2Mode}
+                step2Mode={eitherCurrent ? eitherCurrent.side : step2Mode}
                 musics={musics}
                 songByBase={songByBase}
-                adopted={adopted}
+                adopted={eitherCurrent?.side === "bonusFixed" ? eitherCurrent.adopted : adopted}
                 step2Song={step2Song}
-                modeAChoice={effectiveModeAChoice}
+                modeAChoice={eitherCurrent?.side === "songFixed" ? eitherCurrent.choice : effectiveModeAChoice}
                 finalSong={anyDone ? anyDone.song : finalSong}
                 finalPlan={anyDone ? anyDone.plan : effectiveFinalPlan}
                 jacketBase={JACKET_BASE}

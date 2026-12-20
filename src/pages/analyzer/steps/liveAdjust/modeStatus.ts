@@ -32,14 +32,18 @@ export function isModeBOk(
 }
 
 /**
- * 答え → モード。答え切っていなければ null。
+ * 答え → 計算の条件にするモード。答え切っていなければ null。
  * 使う → 曲で合わせる。使わない＋そのまま → 編成で合わせる。
- * 使わない＋変えてもよい → 曲で合わせる（試作のとおり。ボーナスも曲も動かす探索は無いので、
- * 曲を替えて今の編成のままで済む案を出す）。
+ * 使わない＋どちらでもよい → 編成で合わせる（この条件の計算で、編成で合わせる候補と曲で合わせる候補の
+ * 両方がそろう。どちらの案を出すかは eitherOfAnswers を見て、両方を所要の短い順に並べて決める）。
  */
 export function modeOfAnswers(a: Step2Answers): Step2Mode | null {
   if (a.bonus === "use") return "bonusFixed";
-  if (a.bonus === "change" && a.song === "keep") return "songFixed";
-  if (a.bonus === "change" && a.song === "change") return "bonusFixed";
+  if (a.bonus === "change" && (a.song === "keep" || a.song === "either")) return "songFixed";
   return null;
+}
+
+/** 2 問目で「どちらでもよい」と答えたか。 */
+export function eitherOfAnswers(a: Step2Answers): boolean {
+  return a.bonus === "change" && a.song === "either";
 }

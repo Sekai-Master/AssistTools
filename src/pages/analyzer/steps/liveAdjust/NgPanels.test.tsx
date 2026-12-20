@@ -8,6 +8,7 @@
  *   - 理由（炊き数の範囲・必要な回数と上限・1 回の最小 Pt）を 1 文で出す
  *   - もう片方で組めるときだけ、問いの言葉のボタンを 1 つ出し、押すとそちらへ移る
  *   - 「モード」という呼び名を出さない
+ *   - どちらでもよい（either）: どちらかで組めれば何も出さない。どちらも組めなければ両方の理由を出し、ボタンは出さない
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -48,6 +49,16 @@ describe("合わせられないときの 1 文", () => {
     cleanup();
     render(<AdjustmentNgPanels live={ngA} multi={tooSmall} mode="bonusFixed" onSwitchMode={go} />);
     expect(screen.getByText("1,234 Pt は、1 回のライブで入る最小の 2,000 Pt より少ないため合わせられません。")).toBeTruthy();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("どちらでもよい: どちらかで組めれば何も出さず、どちらも組めなければ両方の理由を出す", () => {
+    const { container } = render(<AdjustmentNgPanels live={ngA} multi={okB} mode="songFixed" either onSwitchMode={() => {}} />);
+    expect(container.textContent).toBe("");
+    cleanup();
+    render(<AdjustmentNgPanels live={ngA} multi={overCap} mode="songFixed" either onSwitchMode={() => {}} />);
+    expect(screen.getByText("1,234 Pt は、0〜10炊きでは合わせられません。")).toBeTruthy();
+    expect(screen.getByText("合わせるには 457 回以上のライブが要り、上限の 50 回を超えます。")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
   });
 });
