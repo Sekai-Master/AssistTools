@@ -16,7 +16,7 @@ export interface OtherWay {
   onPick: () => void;
 }
 
-/** 「ほかのやり方」。同じ答え（同じモード）の候補だけを、選ぶボタン付きで並べる。 */
+/** 「ほかのやり方」。答えたやり方の候補（どちらでもよいなら両方のやり方の候補）を、選ぶボタン付きで並べる。 */
 export function OtherWays({ ways }: { ways: OtherWay[] }) {
   const [all, setAll] = useState(false);
   if (ways.length === 0) return null;

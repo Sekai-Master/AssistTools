@@ -187,12 +187,15 @@ export function LiveAdjustStep({
 
   // どちらでもよい: 親が並べた候補の今の 1 枚と、残りの候補
   const songForA = useMemo<SongForBase>(() => () => step2Song, [step2Song]);
+  // 親は either を毎回新しいオブジェクトで渡すので、中身（親で memo 済みの配列と、その要素）で比べる
+  const eitherOrdered = either?.ordered;
+  const eitherCurrent = either?.current;
   const eitherResult = useMemo(() => {
-    const current = either?.current;
-    if (!either || !current) return null;
+    if (!eitherOrdered || !eitherCurrent) return null;
+    const current = eitherCurrent;
     const songForSide = (c: BothSideCandidate) => (c.side === "bonusFixed" ? songForB : songForA);
     const view = buildPlanView(current.plan, songForSide(current), bonus);
-    const ways = either.ordered
+    const ways = eitherOrdered
       .filter((c) => c.key !== current.key)
       .map(
         (c): OtherWay => ({
@@ -205,7 +208,7 @@ export function LiveAdjustStep({
         })
       );
     return { view, ways };
-  }, [either, songForA, songForB, bonus, onEitherPick, onPicked]);
+  }, [eitherOrdered, eitherCurrent, songForA, songForB, bonus, onEitherPick, onPicked]);
 
   const shown = isEither ? eitherResult : step2Mode === "songFixed" ? modeA : modeB;
 
