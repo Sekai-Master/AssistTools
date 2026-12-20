@@ -20,6 +20,7 @@ import { ODAI_PINS_STORAGE_KEY, summarizeSavedPins } from "../../bingo/odaiPinSt
 import { SONG_PINS_STORAGE_KEY, summarizeSavedSongPins } from "../../bingo/songPinStorage";
 import { MULTI_STORAGE_KEY, summarizeSavedMulti } from "../../bingo/multiStorage";
 import { PLAYED_STORAGE_KEY, summarizeSavedPlayed } from "../../bingo/playedStorage";
+import { ANALYZER_STORAGE_KEY, summarizeSavedRun } from "../../analyzer/input/answerStorage";
 
 export interface StoredItem {
   key: string;
@@ -144,6 +145,12 @@ export const STORED_ITEMS: StoredItem[] = [
     label: "ついぼの入力履歴",
     note: "「ついぼジェネレーター」で保存した募集内容",
     summarize: countEntries("件"),
+  },
+  {
+    key: ANALYZER_STORAGE_KEY,
+    label: "ポイント調整アナライザーの前回の入力",
+    note: "「ポイント調整アナライザー」で最後に計算した現在・目標ポイント、イベントボーナス、やり方の設定（マイセカイ・ラストプレイ・スコア上限）と、その日時",
+    summarize: (raw) => summarizeSavedRun(raw, BROKEN),
   },
   {
     key: "sekai-master:ranking-inputs",
