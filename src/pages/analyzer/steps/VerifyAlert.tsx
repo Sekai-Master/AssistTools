@@ -22,7 +22,8 @@ export function VerifyAlert({
   return (
     <div className="neu-panel p-4 text-sm text-rose-600" role="alert">
       <p className="font-bold">この条件では目標ちょうどに着地できません</p>
-      {detail !== null && <p className="mt-1 text-xs">{detail}</p>}
+      {/* 文節で折る（390px で「スコア上／限」と語の途中で折れた。NgPanels と同じ） */}
+      {detail !== null && <p className="mt-1 text-xs [word-break:auto-phrase]">{detail}</p>}
     </div>
   );
 }
