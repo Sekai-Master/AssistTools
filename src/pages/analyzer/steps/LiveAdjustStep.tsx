@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { StepSection } from "./StepSection";
 import { NeuButton } from "../../../components/ui/NeuButton";
+import { SegmentedControl } from "../../../components/ui/SegmentedControl";
 import { SongSearchModal } from "../../../components/SongSearchModal";
 import type { AliasEntry } from "../../bingo/useBingoMusics";
 import type { CalculationResultV6 } from "../lib/calculator";
@@ -12,7 +13,12 @@ import { AdjustmentNgPanels } from "./liveAdjust/NgPanels";
 import { eitherOfAnswers, isModeAOk, isModeBOk, modeOfAnswers } from "./liveAdjust/modeStatus";
 import { NextPlanCard } from "./liveAdjust/NextPlanCard";
 import { OtherWays, type OtherWay } from "./liveAdjust/OtherWays";
-import { sortPlansByDuration, type BothSideCandidate } from "./liveAdjust/planOrdering";
+import {
+  sortPlansByDuration,
+  withOtherSideInHead,
+  type BothSideCandidate,
+  type EitherOrder,
+} from "./liveAdjust/planOrdering";
 import { getAdoptedPlan, modeBCandidates } from "./liveAdjust/planSelection";
 import {
   buildAltView,
@@ -73,7 +79,14 @@ export interface EitherCandidates {
   ordered: BothSideCandidate[];
   /** 今の 1 枚（選んだ候補、未選択なら先頭）。候補が無ければ null。 */
   current: BothSideCandidate | null;
+  /** 並べ方。切替が何も変えないときは null（切替を出さない）。 */
+  order: EitherOrder | null;
 }
+
+const ORDER_OPTIONS: { value: EitherOrder; label: string }[] = [
+  { value: "fast", label: "速い順" },
+  { value: "lb", label: "LB の少ない順" },
+];
 
 /**
  * Step2: ライブで残りを合わせる。
@@ -105,6 +118,7 @@ export function LiveAdjustStep({
   either,
   onEitherChange,
   onEitherPick,
+  onEitherOrderChange,
 }: {
   result: CalculationResultV6;
   /** 計算に使った今のボーナス（%）。「今の編成のまま」の見分けに使う。 */
@@ -126,6 +140,7 @@ export function LiveAdjustStep({
   either: EitherCandidates | null;
   onEitherChange: (either: boolean) => void;
   onEitherPick: (key: string) => void;
+  onEitherOrderChange: (order: EitherOrder) => void;
 }) {
   const [answers, setAnswers] = useState<Step2Answers>(UNANSWERED);
   const [songPicker, setSongPicker] = useState(false);
@@ -195,18 +210,21 @@ export function LiveAdjustStep({
     const current = eitherCurrent;
     const songForSide = (c: BothSideCandidate) => (c.side === "bonusFixed" ? songForB : songForA);
     const view = buildPlanView(current.plan, songForSide(current), bonus);
-    const ways = eitherOrdered
-      .filter((c) => c.key !== current.key)
-      .map(
-        (c): OtherWay => ({
-          key: c.key,
-          view: buildAltView(buildPlanView(c.plan, songForSide(c), bonus), view, "both"),
-          onPick: () => {
-            onEitherPick(c.key);
-            onPicked();
-          },
-        })
-      );
+    // 畳んだまま見える行に、1 枚と違うやり方の案を必ず 1 件入れる
+    const rows = withOtherSideInHead(
+      eitherOrdered.filter((c) => c.key !== current.key),
+      current.side
+    );
+    const ways = rows.map(
+      (c): OtherWay => ({
+        key: c.key,
+        view: buildAltView(buildPlanView(c.plan, songForSide(c), bonus), view, "both"),
+        onPick: () => {
+          onEitherPick(c.key);
+          onPicked();
+        },
+      })
+    );
     return { view, ways };
   }, [eitherOrdered, eitherCurrent, songForA, songForB, bonus, onEitherPick, onPicked]);
 
@@ -229,6 +247,16 @@ export function LiveAdjustStep({
             {modeOk ? (
               shown && (
                 <>
+                  {isEither && either?.order && (
+                    <SegmentedControl
+                      ariaLabel="並べ方"
+                      className="mb-3"
+                      buttonClassName="min-h-11"
+                      options={ORDER_OPTIONS}
+                      value={either.order}
+                      onChange={onEitherOrderChange}
+                    />
+                  )}
                   <NextPlanCard
                     ref={cardRef}
                     view={shown.view}

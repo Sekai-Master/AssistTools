@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { ModeAChoice } from "../../lib/modeAChoices";
 import type { MultiLiveAdjustResult, MultiLivePlan, MultiLiveUnit } from "../../lib/multiLiveAdjust";
-import { sortBothSides, sortPlansByDuration } from "./planOrdering";
+import {
+  byFewerLb,
+  sameVisibleHead,
+  sortBothSides,
+  sortPlansByDuration,
+  withOtherSideInHead,
+  type BothSideCandidate,
+} from "./planOrdering";
 import type { SuggestMusic } from "./types";
 
 function unit(basePoint: number, count = 1): MultiLiveUnit {
@@ -138,5 +145,59 @@ describe("sortBothSides（2 問目で「どちらでもよい」）", () => {
     expect(run(undefined, [choice("a1", p([u(100)]))]).map((c) => c.side)).toEqual(["songFixed"]);
     expect(run({ ...multi([p([u(130)])]), status: "NG" }, []).length).toBe(0);
     expect(run(multi([p([u(130)])]), []).map((c) => c.side)).toEqual(["bonusFixed"]);
+  });
+
+  it("LB の少ない順: 使う LB の少ない順、同じ個数なら速い順のまま（短い順・同じ秒は曲で合わせる側が先）", () => {
+    const fastLb2 = p([u(130, { liveBonus: 2 })]); // 77 秒・LB 2
+    const midLb0 = p([u(100, { bonus: 120 })]); // 122 秒・LB 0（編成で合わせる側）
+    const midLb0B = p([u(100, { liveBonus: 0, minScore: 20_000, maxScore: 39_999 })]); // 122 秒・LB 0（曲で合わせる側）
+    const slowLb0 = p([u(103), u(103)]); // 284 秒・LB 0
+    const fast = run(multi([fastLb2, slowLb0], [midLb0B]), [choice("a1", midLb0)]);
+    expect(fast.map((c) => c.durationSec)).toEqual([77, 122, 122, 284]);
+    const lb = byFewerLb(fast);
+    expect(lb.map((c) => [c.side, c.plan.lbCost, c.durationSec])).toEqual([
+      ["bonusFixed", 0, 122],
+      ["songFixed", 0, 122],
+      ["bonusFixed", 0, 284],
+      ["bonusFixed", 2, 77],
+    ]);
+    // 元の並びは変えない
+    expect(fast[0].plan).toBe(fastLb2);
+  });
+
+  it("1 枚目と畳んだまま見える 3 行が同じなら、2 つの並びは同じと見る（4 件目より後は見ない）", () => {
+    const c = (key: string) => ({ key }) as BothSideCandidate;
+    const base = ["a", "b", "c", "d", "e"].map(c);
+    expect(sameVisibleHead(base, ["a", "b", "c", "d", "x"].map(c))).toBe(true);
+    expect(sameVisibleHead(base, ["a", "b", "d", "c", "e"].map(c))).toBe(false);
+    expect(sameVisibleHead(base, ["b", "a", "c", "d", "e"].map(c))).toBe(false);
+    expect(sameVisibleHead([c("a")], [c("a")])).toBe(true);
+  });
+
+  describe("ほかのやり方の見える 3 行に、1 枚と違うやり方の案を必ず入れる", () => {
+    const c = (key: string, side: BothSideCandidate["side"]) => ({ key, side }) as BothSideCandidate;
+    const keys = (xs: BothSideCandidate[]) => xs.map((x) => x.key);
+
+    it("見える 3 行に無ければ、違うやり方の最初の案を 3 行目へ移す。ほかの順は変えない", () => {
+      const rows = [c("b1", "bonusFixed"), c("b2", "bonusFixed"), c("b3", "bonusFixed"), c("b4", "bonusFixed"), c("a1", "songFixed"), c("a2", "songFixed")];
+      expect(keys(withOtherSideInHead(rows, "bonusFixed"))).toEqual(["b1", "b2", "a1", "b3", "b4", "a2"]);
+      // 1 枚が編成で合わせる側なら、曲で合わせる側の最初を入れる
+      const rowsA = [c("a1", "songFixed"), c("a2", "songFixed"), c("a3", "songFixed"), c("b1", "bonusFixed")];
+      expect(keys(withOtherSideInHead(rowsA, "songFixed"))).toEqual(["a1", "a2", "b1", "a3"]);
+    });
+
+    it("すでに見える 3 行にあるとき・違うやり方の案が無いときは変えない", () => {
+      const rows = [c("b1", "bonusFixed"), c("a1", "songFixed"), c("b2", "bonusFixed"), c("b3", "bonusFixed"), c("a2", "songFixed")];
+      expect(keys(withOtherSideInHead(rows, "bonusFixed"))).toEqual(keys(rows));
+      const one = [c("b1", "bonusFixed"), c("b2", "bonusFixed"), c("b3", "bonusFixed"), c("b4", "bonusFixed")];
+      expect(keys(withOtherSideInHead(one, "bonusFixed"))).toEqual(keys(one));
+    });
+
+    it("切替を出すかの判定も、入れた後の見える行で比べる", () => {
+      // 先頭 4 件は同じでも、3 行目に入る違うやり方の案が違えば、見えるものは違う
+      const fast = [c("b0", "bonusFixed"), c("b1", "bonusFixed"), c("b2", "bonusFixed"), c("b3", "bonusFixed"), c("a1", "songFixed"), c("a2", "songFixed")];
+      const lb = [c("b0", "bonusFixed"), c("b1", "bonusFixed"), c("b2", "bonusFixed"), c("b3", "bonusFixed"), c("a2", "songFixed"), c("a1", "songFixed")];
+      expect(sameVisibleHead(fast, lb)).toBe(false);
+    });
   });
 });

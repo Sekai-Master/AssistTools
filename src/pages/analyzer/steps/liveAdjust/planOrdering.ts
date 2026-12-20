@@ -105,3 +105,48 @@ export function sortBothSides(input: {
     return true;
   });
 }
+
+/** 「ほかのやり方」を畳んだまま見せる件数。並べ方の切替を出すかの判定にも使う。 */
+export const OTHER_WAYS_HEAD = 3;
+
+/** どちらでもよいの並べ方。fast=速い順（sortBothSides のまま）、lb=LB の少ない順。 */
+export type EitherOrder = "fast" | "lb";
+
+/**
+ * 速い順（sortBothSides の結果）を、LB の少ない順に並べ直す。
+ * 使う LB の個数が少ない順 → 同じ個数なら速い順のまま（所要の短い順、同じ秒なら曲で合わせる側が先）。
+ */
+export function byFewerLb(fast: readonly BothSideCandidate[]): BothSideCandidate[] {
+  return [...fast].sort((x, y) => x.plan.lbCost - y.plan.lbCost);
+}
+
+/**
+ * どちらでもよいの「ほかのやり方」（今の 1 枚を除いた並び）で、畳んだまま見える行に、
+ * 1 枚と違うやり方の案を必ず 1 件入れる。見える行に無ければ、そのやり方で並びの最初の案を
+ * 見える行の最後へ移す。ほかの行の順は変えない（見える行の最後だった案から後ろへ 1 つずれる）。
+ */
+export function withOtherSideInHead(
+  rows: readonly BothSideCandidate[],
+  cardSide: BothSideCandidate["side"]
+): BothSideCandidate[] {
+  if (rows.slice(0, OTHER_WAYS_HEAD).some((c) => c.side !== cardSide)) return [...rows];
+  const k = rows.findIndex((c) => c.side !== cardSide);
+  if (k < 0) return [...rows];
+  const at = OTHER_WAYS_HEAD - 1;
+  const rest = rows.filter((_, i) => i !== k);
+  return [...rest.slice(0, at), rows[k], ...rest.slice(at)];
+}
+
+/** 何も選んでいないときに見えるもの: 1 枚目と、畳んだまま見える行（もう片方の案を入れた後）の key。 */
+function visibleKeys(list: readonly BothSideCandidate[]): string[] {
+  if (list.length === 0) return [];
+  const [first, ...rest] = list;
+  return [first, ...withOtherSideInHead(rest, first.side).slice(0, OTHER_WAYS_HEAD)].map((c) => c.key);
+}
+
+/** 2 つの並びで、何も選んでいないときに見えるもの（1 枚目と畳んだまま見える行）が同じか。 */
+export function sameVisibleHead(a: readonly BothSideCandidate[], b: readonly BothSideCandidate[]): boolean {
+  const ka = visibleKeys(a);
+  const kb = visibleKeys(b);
+  return ka.length === kb.length && ka.every((k, i) => k === kb[i]);
+}

@@ -31,7 +31,7 @@ import { VerifyAlert } from "./steps/VerifyAlert";
 import type { Adopted, Step2Mode } from "./steps/liveAdjust/types";
 import { isModeAOk, isModeBOk } from "./steps/liveAdjust/modeStatus";
 import { candidatesForBase, resolveSong } from "./steps/liveAdjust/musicHelpers";
-import { sortBothSides } from "./steps/liveAdjust/planOrdering";
+import { byFewerLb, sameVisibleHead, sortBothSides, type EitherOrder } from "./steps/liveAdjust/planOrdering";
 import type { SongForBase } from "./steps/liveAdjust/planView";
 import { JACKET_BASE } from "./assetPaths";
 import { ProfileBar, SaveToProfile } from "../../components/ui/ProfileBar";
@@ -92,6 +92,8 @@ export default function PointAnalyzer() {
   // その中で選んだ候補の key（null は先頭＝所要が最短）。
   const [step2Either, setStep2Either] = useState(false);
   const [eitherPick, setEitherPick] = useState<string | null>(null);
+  // どちらでもよいの並べ方（速い順／LB の少ない順）。このセッションの中だけ覚える。
+  const [eitherOrder, setEitherOrder] = useState<EitherOrder>("fast");
 
   const [state, setState] = useState<{
     result: CalculationResultV6;
@@ -163,7 +165,7 @@ export default function PointAnalyzer() {
     () => (b) => resolveSong(candidatesForBase(musics, b), songByBase, b),
     [musics, songByBase]
   );
-  const eitherOrdered = useMemo(() => {
+  const eitherFast = useMemo(() => {
     if (!state || !step2Either || step2Mode !== "songFixed") return null;
     const live = state.result.liveAdjustment;
     return sortBothSides({
@@ -175,6 +177,10 @@ export default function PointAnalyzer() {
       songForBonusFixed,
     });
   }, [state, step2Either, step2Mode, modeAChoices, step2Song, songForBonusFixed]);
+  const eitherByLb = useMemo(() => (eitherFast ? byFewerLb(eitherFast) : null), [eitherFast]);
+  // 切替が見える所（1 枚目と畳んだまま見える行）を何も変えないなら、切替は出さずに速い順を使う
+  const eitherOrderMatters = !!eitherFast && !!eitherByLb && !sameVisibleHead(eitherFast, eitherByLb);
+  const eitherOrdered = eitherOrderMatters && eitherOrder === "lb" ? eitherByLb : eitherFast;
   const eitherCurrent = eitherOrdered
     ? (eitherOrdered.find((c) => c.key === eitherPick) ?? eitherOrdered[0] ?? null)
     : null;
@@ -479,12 +485,25 @@ export default function PointAnalyzer() {
               adopted={adopted}
               onAdopt={setAdopted}
               songByBase={songByBase}
-              either={eitherOrdered ? { ordered: eitherOrdered, current: eitherCurrent } : null}
+              either={
+                eitherOrdered
+                  ? {
+                      ordered: eitherOrdered,
+                      current: eitherCurrent,
+                      order: eitherOrderMatters ? eitherOrder : null,
+                    }
+                  : null
+              }
               onEitherChange={(v) => {
                 setStep2Either(v);
                 setEitherPick(null);
               }}
               onEitherPick={setEitherPick}
+              onEitherOrderChange={(o) => {
+                // 並べ方を替えたら、手で選んだ案は外して新しい並びの先頭を 1 枚にする
+                setEitherOrder(o);
+                setEitherPick(null);
+              }}
             />
             {finalAny ? (
               <FinalRunAnySongStep

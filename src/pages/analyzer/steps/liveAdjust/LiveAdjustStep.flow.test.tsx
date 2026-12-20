@@ -239,6 +239,85 @@ describe("問いの流れ", () => {
     expect(picked).toEqual(await exportedScores());
   });
 
+  describe("どちらでもよいの並べ方（速い順／LB の少ない順）", () => {
+    const lbOf = () => Number(/使うLB (\d+)個/.exec(card()?.textContent ?? "")?.[1]);
+    const minutesOf = () => Number(/約(\d+)分/.exec(card()?.textContent ?? "")?.[1]);
+    const radio = (name: string) => screen.queryByRole("radio", { name });
+    const toEither = () => {
+      fireEvent.click(button(/^使わない/));
+      fireEvent.click(button(/^どちらでもよい/));
+    };
+
+    it("切替で 1 枚目が LB の少ない案に替わり、画像の行も替わる。速い順に戻すと元の案。控えはそのまま", async () => {
+      // 速い順の 1 枚目は 1 回・LB 1 個、LB の少ない順は 3 回・LB 0 個になる入力
+      calcWith({ bonus: "250", mysekai: false, target: "12,347,178" });
+      toEither();
+      expect(radio("速い順")?.getAttribute("aria-checked")).toBe("true");
+      const fast = { scores: cardScores(), lb: lbOf(), min: minutesOf() };
+      expect(fast.lb).toBeGreaterThan(0);
+      expect(fast.scores).toEqual(await exportedScores());
+
+      fireEvent.click(radio("LB の少ない順")!);
+      expect(radio("LB の少ない順")?.getAttribute("aria-checked")).toBe("true");
+      expect(lbOf()).toBeLessThan(fast.lb);
+      expect(minutesOf()).toBeGreaterThanOrEqual(fast.min);
+      expect(cardScores()).not.toEqual(fast.scores);
+      expect(cardScores()).toEqual(await exportedScores());
+      expect(within(step2()).getByText("曲 どちらでもよい")).toBeTruthy();
+
+      fireEvent.click(radio("速い順")!);
+      expect(cardScores()).toEqual(fast.scores);
+    });
+
+    it("どちらの並べ方でも、ほかのやり方の見える 3 行に、1 枚と違うやり方の案が入る。選ぶと画像の行も同じ", async () => {
+      // 1 枚は編成で合わせる側。曲で合わせる側の案は、そのままの並びなら 3 行目より後になる入力
+      calcWith({ bonus: "250", mysekai: false, target: "12,347,178" });
+      toEither();
+      const head = () => {
+        const d = within(step2()).getByText("ほかのやり方").closest("details") as HTMLElement;
+        return within(d).getAllByRole("button", { name: /^選ぶ/ }).slice(0, 3);
+      };
+      const labels = () => head().map((b) => b.getAttribute("aria-label") ?? "");
+      // 速い順: 上 2 行は短い順の編成で合わせる案のまま、3 行目に曲で合わせる案
+      expect(labels()[0]).toContain("組み替え");
+      expect(labels()[1]).toContain("組み替え");
+      expect(labels()[2]).toMatch(/^選ぶ: 今の編成のまま、.+に替える$/);
+      fireEvent.click(radio("LB の少ない順")!);
+      // LB の少ない順: 1 枚は編成をそのままにした案。3 行の中に曲で合わせる案（曲名に替える）が入る
+      expect(labels().some((l) => /に替える$/.test(l) && !l.includes("組み替え"))).toBe(true);
+      fireEvent.click(head().find((b) => /に替える$/.test(b.getAttribute("aria-label") ?? ""))!);
+      expect(cardScores()).toEqual(await exportedScores());
+    });
+
+    it("手で選んだ案は、並べ方を替えるとその並びの先頭に戻る", () => {
+      calcWith({ bonus: "250", mysekai: false, target: "12,347,178" });
+      toEither();
+      fireEvent.click(radio("LB の少ない順")!);
+      const lbFirst = cardScores();
+      fireEvent.click(radio("速い順")!);
+      const details = within(step2()).getByText("ほかのやり方").closest("details") as HTMLDetailsElement;
+      fireEvent.click(within(details).getAllByRole("button", { name: /^選ぶ/ })[0]);
+      fireEvent.click(radio("LB の少ない順")!);
+      expect(cardScores()).toEqual(lbFirst);
+    });
+
+    it("切替が 1 枚目も見える行も変えないときと、どちらでもよい以外の答えでは、切替を出さない", () => {
+      // 速い順の 1 枚目が LB 0 個で、上位の並びも同じになる入力
+      calcWith({ bonus: "250", mysekai: true });
+      toEither();
+      expect(card()).not.toBeNull();
+      expect(radio("速い順")).toBeNull();
+      cleanup();
+      calcWith({ bonus: "250", mysekai: false, target: "12,347,178" });
+      fireEvent.click(button(/^使う/));
+      expect(radio("速い順")).toBeNull();
+      fireEvent.click(button("やり直す"));
+      fireEvent.click(button(/^使わない/));
+      fireEvent.click(button(/^そのまま/));
+      expect(radio("速い順")).toBeNull();
+    });
+  });
+
   it("画面に専門用語を出さない", () => {
     calcWith({ bonus: "250", mysekai: true });
     const again = (second: RegExp) => () => {

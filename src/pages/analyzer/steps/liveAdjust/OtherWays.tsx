@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { NeuButton } from "../../../../components/ui/NeuButton";
+import { OTHER_WAYS_HEAD as HEAD } from "./planOrdering";
 import type { AltView } from "./planView";
 
-/** 畳んだ中で最初に見せる件数。 */
-const HEAD = 3;
 /**
  * 「すべて見る」で並べる上限。編成で合わせる候補は残りが大きいと数千件になり、
  * 全部を描くとスマホで固まる（旧モーダルの上限と同じ値。破壊者 HIGH-2）。
