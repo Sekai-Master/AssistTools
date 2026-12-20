@@ -29,6 +29,10 @@ import { LastPlaySettings } from "./steps/LastPlaySettings";
 import { PlanExportPanel } from "./steps/PlanExportPanel";
 import { VerifyAlert } from "./steps/VerifyAlert";
 import type { Adopted, Step2Mode } from "./steps/liveAdjust/types";
+import { isModeAOk, isModeBOk } from "./steps/liveAdjust/modeStatus";
+import { candidatesForBase, resolveSong } from "./steps/liveAdjust/musicHelpers";
+import { byFewerLb, sameVisibleHead, sortBothSides, type EitherOrder } from "./steps/liveAdjust/planOrdering";
+import type { SongForBase } from "./steps/liveAdjust/planView";
 import { JACKET_BASE } from "./assetPaths";
 import { ProfileBar, SaveToProfile } from "../../components/ui/ProfileBar";
 import { numOrUndef } from "../../lib/num";
@@ -82,12 +86,21 @@ export default function PointAnalyzer() {
   const [step2SongId, setStep2SongId] = useState(ENVY_ID);
   const [modeAChoice, setModeAChoice] = useState<ModeAChoice | null>(null);
   const [adopted, setAdopted] = useState<Adopted>({ kind: "primary" });
-  const [songByBase, setSongByBase] = useState<Record<number, string>>({});
+  // 基礎点ごとの曲の選び直しは Step② の画面から外した（2026-12-20）。空のまま＝基礎点ごとに最短の曲。
+  const [songByBase] = useState<Record<number, string>>({});
+  // 2 問目で「どちらでもよい」と答えたか（計算は songFixed で回し、両方のやり方の候補を並べる）と、
+  // その中で選んだ候補の key（null は先頭＝所要が最短）。
+  const [step2Either, setStep2Either] = useState(false);
+  const [eitherPick, setEitherPick] = useState<string | null>(null);
+  // どちらでもよいの並べ方（速い順／LB の少ない順）。このセッションの中だけ覚える。
+  const [eitherOrder, setEitherOrder] = useState<EitherOrder>("fast");
 
   const [state, setState] = useState<{
     result: CalculationResultV6;
     lastPlay: LastPlayOutcome;
     finalAny: FinalRunAnyRequest | null;
+    /** 計算に使ったボーナス（%）。Step② で「今の編成のまま」を見分けるのに使う。 */
+    bonus: number;
   } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
@@ -109,6 +122,7 @@ export default function PointAnalyzer() {
   useEffect(() => {
     setAdopted({ kind: "primary" });
     setModeAChoice(null);
+    setEitherPick(null);
   }, [state]);
 
   const unitHint = useMemo(
@@ -144,6 +158,32 @@ export default function PointAnalyzer() {
     [state, step2Song, step2Mode]
   );
   const effectiveModeAChoice = modeAChoice ?? modeAChoices[0] ?? null;
+
+  // 「どちらでもよい」: songFixed の計算にそろっている両方のやり方の候補を、所要の短い順に 1 列にする。
+  // 曲で合わせる側の曲の解決は、画像（PlanExportPanel）と Step② の 1 枚と同じ resolveSong。
+  const songForBonusFixed = useMemo<SongForBase>(
+    () => (b) => resolveSong(candidatesForBase(musics, b), songByBase, b),
+    [musics, songByBase]
+  );
+  const eitherFast = useMemo(() => {
+    if (!state || !step2Either || step2Mode !== "songFixed") return null;
+    const live = state.result.liveAdjustment;
+    return sortBothSides({
+      multi: isModeBOk(live, live.multi) ? live.multi : undefined,
+      choices: isModeAOk(live) ? modeAChoices : [],
+      basePoint: step2Song?.basePoint ?? DEFAULT_BASE_POINT,
+      currentBonus: state.bonus,
+      songForSongFixed: () => step2Song,
+      songForBonusFixed,
+    });
+  }, [state, step2Either, step2Mode, modeAChoices, step2Song, songForBonusFixed]);
+  const eitherByLb = useMemo(() => (eitherFast ? byFewerLb(eitherFast) : null), [eitherFast]);
+  // 切替が見える所（1 枚目と畳んだまま見える行）を何も変えないなら、切替は出さずに速い順を使う
+  const eitherOrderMatters = !!eitherFast && !!eitherByLb && !sameVisibleHead(eitherFast, eitherByLb);
+  const eitherOrdered = eitherOrderMatters && eitherOrder === "lb" ? eitherByLb : eitherFast;
+  const eitherCurrent = eitherOrdered
+    ? (eitherOrdered.find((c) => c.key === eitherPick) ?? eitherOrdered[0] ?? null)
+    : null;
 
   const finalRecommended = useMemo(
     () =>
@@ -189,7 +229,7 @@ export default function PointAnalyzer() {
       snap.lastPlayMode,
       snap.finalText
     );
-    setState({ result, lastPlay, finalAny: snap.finalAnyRequest });
+    setState({ result, lastPlay, finalAny: snap.finalAnyRequest, bonus: snap.bonus });
   };
 
   const handleCalc = () => {
@@ -431,6 +471,7 @@ export default function PointAnalyzer() {
             <MySekaiStep result={state.result} />
             <LiveAdjustStep
               result={state.result}
+              bonus={state.bonus}
               musics={musics}
               aliases={aliases}
               jacketBase={JACKET_BASE}
@@ -444,9 +485,25 @@ export default function PointAnalyzer() {
               adopted={adopted}
               onAdopt={setAdopted}
               songByBase={songByBase}
-              onSongByBaseChange={(basePoint, songId) =>
-                setSongByBase((prev) => ({ ...prev, [basePoint]: songId }))
+              either={
+                eitherOrdered
+                  ? {
+                      ordered: eitherOrdered,
+                      current: eitherCurrent,
+                      order: eitherOrderMatters ? eitherOrder : null,
+                    }
+                  : null
               }
+              onEitherChange={(v) => {
+                setStep2Either(v);
+                setEitherPick(null);
+              }}
+              onEitherPick={setEitherPick}
+              onEitherOrderChange={(o) => {
+                // 並べ方を替えたら、手で選んだ案は外して新しい並びの先頭を 1 枚にする
+                setEitherOrder(o);
+                setEitherPick(null);
+              }}
             />
             {finalAny ? (
               <FinalRunAnySongStep
@@ -473,12 +530,12 @@ export default function PointAnalyzer() {
               <PlanExportPanel
                 result={anyDone?.view ?? state.result}
                 lastPlay={state.lastPlay}
-                step2Mode={step2Mode}
+                step2Mode={eitherCurrent ? eitherCurrent.side : step2Mode}
                 musics={musics}
                 songByBase={songByBase}
-                adopted={adopted}
+                adopted={eitherCurrent?.side === "bonusFixed" ? eitherCurrent.adopted : adopted}
                 step2Song={step2Song}
-                modeAChoice={effectiveModeAChoice}
+                modeAChoice={eitherCurrent?.side === "songFixed" ? eitherCurrent.choice : effectiveModeAChoice}
                 finalSong={anyDone ? anyDone.song : finalSong}
                 finalPlan={anyDone ? anyDone.plan : effectiveFinalPlan}
                 jacketBase={JACKET_BASE}

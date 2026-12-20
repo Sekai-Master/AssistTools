@@ -1,107 +1,87 @@
+import { NeuButton } from "../../../../components/ui/NeuButton";
 import type { CalculationResultV6 } from "../../lib/calculator";
 import type { MultiLiveAdjustResult } from "../../lib/multiLiveAdjust";
 import { isModeAOk, isModeBOk } from "./modeStatus";
 import type { Step2Mode } from "./types";
 
 /**
- * Step2（ライブ調整）のNG案内。2モード対応（R5・docs §3）。
- *
- * A（songFixed・曲固定/ボーナス掃引）とB（bonusFixed・曲可変/複数回）は対等な2モードで、
- * calculator.ts の合成 status は A∨B。片方が組めない状態でも、もう一方で組めるなら
- * その旨を案内してワンタップで切り替えられるようにする（「第2候補」降格の是正）。
- *
- * isModeAOk / isModeBOk は modeStatus.ts に一本化（R6 §6-4）。LiveAdjustStep.tsx の
- * footer 表示もここを import するので、二重実装で判定が食い違うことはない。
+ * Step②（ライブ調整）で、答えた側のやり方では合わせられないときの 1 文。
+ * 理由（炊き数の範囲・回数の上限・1 回の最小 Pt）だけを残し、もう片方で合わせられるなら
+ * 問いの言葉のボタンを 1 つ出す。判定は modeStatus.ts（footer と共通）に一本化している。
  */
 
-const MODE_LABEL: Record<Step2Mode, string> = {
-  songFixed: "任意の曲＋ボーナス選択",
-  bonusFixed: "入力編成＋曲選択",
+/** もう片方のやり方へ移るボタンの言葉（問いの選択肢と同じ言い方）。 */
+const SWITCH_LABEL: Record<Step2Mode, string> = {
+  songFixed: "ボーナスを組み替えて合わせる",
+  bonusFixed: "今の編成のまま、曲で合わせる",
 };
 
+function reasonOf(
+  live: CalculationResultV6["liveAdjustment"],
+  multi: MultiLiveAdjustResult | undefined,
+  mode: Step2Mode
+): string {
+  const req = `${live.requiredPt.toLocaleString()} Pt`;
+  if (mode === "songFixed") return `${req} は、0〜${live.maxLiveBonus}炊きでは合わせられません。`;
+  if (multi?.reason === "OVER_CAP") {
+    return `合わせるには ${(multi.requiredLiveCount ?? 0).toLocaleString()} 回以上のライブが要り、上限の ${multi.liveCountCap} 回を超えます。`;
+  }
+  if (multi?.reason === "NO_EXACT") {
+    const min = `${multi.minPtPerLive.toLocaleString()} Pt`;
+    if (multi.landability === "UNREACHABLE") {
+      return live.requiredPt > 0 && multi.minPtPerLive > 0 && live.requiredPt < multi.minPtPerLive
+        ? `${req} は、1 回のライブで入る最小の ${min} より少ないため合わせられません。`
+        : `${req} は、どの組み合わせでも合わせられません（1 回で入る最小は ${min}）。`;
+    }
+    return `${req} ちょうどになる組み合わせが見つかりませんでした。`;
+  }
+  return `${req} は合わせられません。`;
+}
+
+/**
+ * 答えた側（mode）が組めるなら何も出さない。
+ * either（2 問目で「どちらでもよい」）のときは、どちらかで組めれば何も出さず、
+ * どちらも組めなければ両方の理由を並べる（移る先が無いのでボタンは出さない）。
+ */
 export function AdjustmentNgPanels({
   live,
   multi,
   mode,
+  either = false,
   onSwitchMode,
 }: {
   live: CalculationResultV6["liveAdjustment"];
   multi: MultiLiveAdjustResult | undefined;
   mode: Step2Mode;
+  either?: boolean;
   onSwitchMode: (mode: Step2Mode) => void;
 }) {
   const aOk = isModeAOk(live);
   const bOk = isModeBOk(live, multi);
+  if (either) {
+    if (aOk || bOk) return null;
+    return (
+      <div className="space-y-2 rounded-xl bg-rose-50 p-4 text-sm text-rose-600 [word-break:auto-phrase]">
+        <p>{reasonOf(live, multi, "songFixed")}</p>
+        <p>{reasonOf(live, multi, "bonusFixed")}</p>
+      </div>
+    );
+  }
   const currentOk = mode === "songFixed" ? aOk : bOk;
-  const otherOk = mode === "songFixed" ? bOk : aOk;
-  const otherMode: Step2Mode = mode === "songFixed" ? "bonusFixed" : "songFixed";
-
   if (currentOk) return null;
+  const otherMode: Step2Mode = mode === "songFixed" ? "bonusFixed" : "songFixed";
+  const otherOk = mode === "songFixed" ? bOk : aOk;
 
   return (
-    <div className="mb-6 space-y-3">
-      {mode === "songFixed" && (
-        <div className="rounded-xl bg-rose-50 p-6 text-center text-sm text-rose-600">
-          このポイント（<span className="font-bold">{live.requiredPt.toLocaleString()} Pt</span>
-          ）は0〜{live.maxLiveBonus}炊きでは調整できません。
-        </div>
-      )}
-
-      {mode === "bonusFixed" && multi?.reason === "OVER_CAP" && (
-        <div className="rounded-xl bg-rose-50 p-6 text-center text-sm text-rose-600">
-          調整には最低{" "}
-          <span className="font-bold tabular-nums">
-            {(multi.requiredLiveCount ?? 0).toLocaleString()}
-          </span>{" "}
-          回のライブが必要で、上限 {multi.liveCountCap} 回を超えます。
-        </div>
-      )}
-
-      {mode === "bonusFixed" && multi?.reason === "NO_EXACT" && (
-        <div className="rounded-xl bg-rose-50 p-6 text-center text-sm text-rose-600">
-          {multi.landability === "UNREACHABLE" ? (
-            live.requiredPt > 0 && multi.minPtPerLive > 0 && live.requiredPt < multi.minPtPerLive ? (
-              <>
-                必要調整量{" "}
-                <span className="font-bold tabular-nums">{live.requiredPt.toLocaleString()} Pt</span>{" "}
-                は1回のライブの最小獲得{" "}
-                <span className="font-bold tabular-nums">
-                  {multi.minPtPerLive.toLocaleString()} Pt
-                </span>{" "}
-                を下回るため着地できません。
-              </>
-            ) : (
-              <>
-                この残額はどの組合せでも着地できません（1回の最小獲得{" "}
-                <span className="font-bold tabular-nums">
-                  {multi.minPtPerLive.toLocaleString()} Pt
-                </span>
-                ）。
-              </>
-            )
-          ) : (
-            <>
-              厳密一致が見つかりませんでした。
-            </>
-          )}
-        </div>
-      )}
-
+    <div className="space-y-3">
+      {/* 文節で折る（「上限」を「上／限」で折らない） */}
+      <p className="rounded-xl bg-rose-50 p-4 text-sm text-rose-600 [word-break:auto-phrase]">
+        {reasonOf(live, multi, mode)}
+      </p>
       {otherOk && (
-        <div className="rounded-xl bg-neu p-4 text-center text-sm shadow-neu-inset">
-          <span className="font-bold" style={{ color: "var(--unit-text)" }}>
-            {MODE_LABEL[otherMode]}
-          </span>{" "}
-          のモードなら組めます。
-          <button
-            type="button"
-            className="mt-2 block w-full font-bold underline"
-            style={{ color: "var(--unit-text)" }}
-            onClick={() => onSwitchMode(otherMode)}
-          >
-            このモードに切り替える
-          </button>
-        </div>
+        <NeuButton className="w-full" onClick={() => onSwitchMode(otherMode)}>
+          {SWITCH_LABEL[otherMode]}
+        </NeuButton>
       )}
     </div>
   );

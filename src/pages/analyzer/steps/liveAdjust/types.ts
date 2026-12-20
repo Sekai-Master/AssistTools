@@ -26,3 +26,14 @@ export type Adopted =
  *   bonusFixed = B: 入力ボーナス固定で該当基礎点の曲から選ぶ（multi・複数プラン）。
  */
 export type Step2Mode = "songFixed" | "bonusFixed";
+
+/**
+ * Step② の問いへの答え（2026-12-20、モードの切替を問いに言い換えた）。
+ *   bonus: 「今のボーナス値を使いますか？」 use=使う / change=使わない
+ *   song : 「曲は今のままにしますか？」（change のときだけ聞く） keep=そのまま / either=どちらでもよい
+ */
+export interface Step2Answers {
+  bonus: "use" | "change" | null;
+  song: "keep" | "either" | null;
+}
+
