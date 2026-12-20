@@ -9,6 +9,7 @@ import { buildModeAChoices, type ModeAChoice } from "./lib/modeAChoices";
 import { planWithLastPlay, type LastPlayMode, type LastPlayOutcome } from "./lib/lastPlay";
 import { buildFinalRunAnyRequest, type FinalRunAnyRequest } from "./lib/finalRunAnySong";
 import { useFinalRunAnySong } from "./useFinalRunAnySong";
+import { useFinalRunHint } from "./useFinalRunHint";
 import type { UniversalPlan } from "./plan/types";
 import { MySekaiStep } from "./steps/MySekaiStep";
 import { LiveAdjustStep } from "./steps/LiveAdjustStep";
@@ -241,6 +242,13 @@ export default function PointAnalyzer() {
   // 「曲は問わない」（v1.37.0）。null なら今までどおり（曲を選んだ経路）。探索・採択は hook 側。
   const finalAny = useFinalRunAnySong(state?.finalAny ?? null, state?.result ?? null, musics);
   const anyDone = finalAny?.status === "done" ? finalAny : null;
+  // 希望Pt が組めないときの案内（何を変えれば組めるか）。警告と同じ結果を見て、組めないときだけ探す。
+  const finalRunHint = useFinalRunHint({
+    result: state && finalAny?.status !== "searching" ? (anyDone?.view ?? state.result) : null,
+    earn: state?.lastPlay.mode === "earn",
+    bonus: state?.bonus ?? 0,
+    anyBasePoints: state?.finalAny?.basePoints ?? null,
+  });
 
   const resolveBasePoint = (songId: string): number =>
     musicList.find((m) => m.id === songId)?.basePoint ?? DEFAULT_BASE_POINT;
@@ -498,7 +506,11 @@ export default function PointAnalyzer() {
             )}
             {/* 曲は問わないときは、探し終えて採択した基礎点の結果で判定する（探している間は出さない）。 */}
             {finalAny?.status !== "searching" && (
-              <VerifyAlert result={anyDone?.view ?? state.result} anySong={finalAny !== null} />
+              <VerifyAlert
+                result={anyDone?.view ?? state.result}
+                anySong={finalAny !== null}
+                finalRunHint={finalRunHint}
+              />
             )}
             <MySekaiStep result={state.result} />
             <LiveAdjustStep

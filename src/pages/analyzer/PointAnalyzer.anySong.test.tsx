@@ -179,7 +179,8 @@ describe("「曲は問わない」を選んだとき", () => {
     fill("53", { anySong: true });
     calc();
     await screen.findByText(/どの基礎点の曲でも 53 Pt/);
-    expect(screen.getByRole("alert").textContent).toContain("どの基礎点の曲でも");
+    // 警告の 2 行目（何を変えれば組めるかの案内）は、案内を探し終えてから出る（2026-12-20）
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("どの基礎点の曲でも"));
     expect(screen.getByText("目標に届いていないため画像は出力できません。")).toBeTruthy();
     expect(queryButton("画像で保存")).toBeNull();
   });
