@@ -77,6 +77,15 @@ describe("useModalA11y の入れ子", () => {
     fireEvent.keyDown(getByText("外"), { key: "Escape" });
     expect(onOuter).toHaveBeenCalledTimes(1);
   });
+
+  it("外側と内側が同時に消えても（ページの移動など）、背面のスクロールの止めは外れる", () => {
+    setScrollbar(15);
+    const { unmount } = render(<Nested inner onOuter={() => {}} onInner={() => {}} />);
+    expect(document.body.style.overflow).toBe("hidden");
+    unmount();
+    expect(document.body.style.overflow).toBe("");
+    expect(document.body.style.paddingRight).toBe("");
+  });
 });
 
 describe("useModalA11y のフォーカスの戻し", () => {

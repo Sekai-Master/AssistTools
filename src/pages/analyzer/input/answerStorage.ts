@@ -44,7 +44,11 @@ export interface SavedRun {
   answers: AnalyzerAnswers;
 }
 
-const MODES: readonly string[] = ["none", "earn", "scoreZero"] satisfies LastPlayMode[];
+/** ラストプレイの選択肢（LastPlayMode が増えたら、ここで型の誤りになる）。 */
+const MODES: Record<LastPlayMode, true> = { none: true, earn: true, scoreZero: true };
+const isLastPlayMode = (v: unknown): v is LastPlayMode => typeof v === "string" && Object.hasOwn(MODES, v);
+/** Date で扱える時刻の上限（これより大きいと日付が NaN になる）。 */
+const MAX_TIME = 8.64e15;
 /** 楽曲データの id（"074" など）。 */
 const SONG_ID = /^\d{1,4}$/;
 /** 入力欄の文字列の上限。数字の欄なので、これより長いものは壊れた値とみなす。 */
@@ -62,7 +66,8 @@ function parseAnswers(v: unknown): AnalyzerAnswers | null {
   if (typeof a.useMySekai !== "boolean" || typeof a.boost !== "boolean" || typeof a.lastPlayAnySong !== "boolean") {
     return null;
   }
-  if (typeof a.lastPlayMode !== "string" || !MODES.includes(a.lastPlayMode)) return null;
+  const lastPlayMode = a.lastPlayMode;
+  if (!isLastPlayMode(lastPlayMode)) return null;
   if (typeof a.lastPlaySongId !== "string" || !SONG_ID.test(a.lastPlaySongId)) return null;
   return {
     current,
@@ -72,7 +77,7 @@ function parseAnswers(v: unknown): AnalyzerAnswers | null {
     talent,
     boost: a.boost,
     maxScore,
-    lastPlayMode: a.lastPlayMode as LastPlayMode,
+    lastPlayMode,
     finalText,
     lastPlaySongId: a.lastPlaySongId,
     lastPlayAnySong: a.lastPlayAnySong,
@@ -86,7 +91,7 @@ export function parseSavedRun(raw: string | null): SavedRun | null {
     const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     const r = parsed as Record<string, unknown>;
-    if (r.v !== 1 || typeof r.at !== "number" || !Number.isFinite(r.at) || r.at <= 0) return null;
+    if (r.v !== 1 || typeof r.at !== "number" || !Number.isFinite(r.at) || r.at <= 0 || r.at > MAX_TIME) return null;
     const answers = parseAnswers(r.answers);
     return answers ? { at: r.at, answers } : null;
   } catch {
@@ -111,8 +116,14 @@ export function readSavedRun(): SavedRun | null {
 }
 
 export function writeSavedRun(run: SavedRun): void {
+  const raw = JSON.stringify({ v: 1, at: run.at, answers: run.answers });
+  // 読むときに捨てる形（長すぎる欄など）は書かない。古い答えも残さない（いま計算した答えと食い違うため）
+  if (!parseSavedRun(raw)) {
+    clearSavedRun();
+    return;
+  }
   try {
-    storage()?.setItem(ANALYZER_STORAGE_KEY, JSON.stringify({ v: 1, at: run.at, answers: run.answers }));
+    storage()?.setItem(ANALYZER_STORAGE_KEY, raw);
   } catch {
     // 容量超過・プライベートモードは無視（保存は best-effort）。
   }

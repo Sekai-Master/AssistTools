@@ -192,6 +192,9 @@ describe("ラストプレイの 3 択", () => {
     type(document.getElementById("pa-final")!, "5000");
     decideLastPlay();
     expect(screen.getByRole("alert").textContent).toBe("最終獲得希望ポイントが差分を超えています。");
+    // 直し始めたら、前の誤りの文は消す（次の決定でまた確かめる）
+    type(document.getElementById("pa-final")!, "50");
+    expect(screen.queryByRole("alert")).toBeNull();
 
     type(document.getElementById("pa-final")!, "120");
     decideLastPlay();
@@ -253,6 +256,21 @@ describe("2 回目以降: 答えの一覧と前回の結果", () => {
     expect(resultHeading()!.textContent).toBe("今回の結果（12/20 18:30）");
     expect(stored().at).toBe(later);
     expect(within(row("ポイント")).getByText("1,000,000").className).not.toContain("text-slate-500");
+  });
+
+  it("前回の結果は、同じ答えで初回から計算したときと同じ画像の行になる（保存した答えで計算し直している）", async () => {
+    const answers = { useMySekai: true, talent: "250000", bonus: "150", lastPlayMode: "earn" as const, finalText: "120" };
+    seed(answers);
+    renderPage();
+    const restored = await exportedRows();
+    cleanup();
+    localStorage.clear();
+    renderPage();
+    fillFirstInput({ ...SMALL, mysekai: true, talent: "250000" });
+    startSimulation();
+    chooseLastPlay({ mode: "earn", finalText: "120" });
+    decideLastPlay();
+    expect(await exportedRows()).toEqual(restored);
   });
 
   it("行を押すとその項目だけ直せ、決定で一覧に戻る。開始で直した答えの結果に置き換わる", () => {
@@ -331,6 +349,7 @@ describe("保存と復元", () => {
     ["欄が長すぎる", JSON.stringify({ v: 1, at: SAVED_AT, answers: { ...ANSWERS, bonus: "1".repeat(40) } })],
     ["今の検証に通らない（目標≦現在）", JSON.stringify({ v: 1, at: SAVED_AT, answers: { ...ANSWERS, target: "1" } })],
     ["時刻が無い", JSON.stringify({ v: 1, answers: ANSWERS })],
+    ["時刻が日付で扱えないほど大きい", JSON.stringify({ v: 1, at: 1e20, answers: ANSWERS })],
   ])("壊れた・古い値（%s）は黙って無視して初回の扱い", (_, raw) => {
     localStorage.setItem(ANALYZER_STORAGE_KEY, raw);
     renderPage();
@@ -367,6 +386,48 @@ describe("保存と復元", () => {
     expect(row("マイセカイ").textContent).toContain("使う（300,000・ブーストなし）");
     expect(row("詳細").textContent).toContain("1,200,000");
     expect(row("ラストプレイ").textContent).toContain("希望Ptを稼ぐ（120 Pt）");
+  });
+});
+
+describe("保存の書き込み", () => {
+  it("読むときに捨てる形（長すぎる欄）は書かず、前の保存も残さない。結果は出る", () => {
+    seed();
+    renderPage();
+    const d = openSheet("ポイント");
+    // 後ろに字が付いていても計算は通る（parseInt）。読む側は 32 文字までなので、書かない
+    type(within(d).getByLabelText("現在ポイント"), "1000000 くらい（イベント中盤の時点で、ランキングの画面から控えておいた値です）");
+    decideSheet(d);
+    startSimulation();
+    expect(resultHeading()!.textContent).toMatch(/^今回の結果/);
+    expect(stored()).toBeNull();
+  });
+});
+
+describe("フォーカスの行き先（押したボタンが画面から消えるとき）", () => {
+  it("開始で問いの見出し、戻るで開始ボタン、決定で結果の見出し、やり直すで現在ポイントの欄", () => {
+    renderPage();
+    fillFirstInput(SMALL);
+    startSimulation();
+    expect(document.activeElement).toBe(question());
+    fireEvent.click(button("戻る"));
+    expect(document.activeElement).toBe(button("シミュレーション開始"));
+    startSimulation();
+    chooseLastPlay({ mode: "scoreZero" });
+    decideLastPlay();
+    expect(document.activeElement).toBe(resultHeading());
+    fireEvent.click(button("答えを消して最初からやり直す"));
+    expect(document.activeElement).toBe(document.getElementById("pa-current"));
+  });
+
+  it("一覧のラストプレイの行から来たときは、決定でも戻るでもその行へ戻る", () => {
+    seed();
+    renderPage();
+    fireEvent.click(row("ラストプレイ"));
+    fireEvent.click(button("戻る"));
+    expect(document.activeElement).toBe(row("ラストプレイ"));
+    fireEvent.click(row("ラストプレイ"));
+    chooseLastPlay({ mode: "none" });
+    expect(document.activeElement).toBe(row("ラストプレイ"));
   });
 });
 
@@ -439,6 +500,19 @@ describe("i（補足）", () => {
     fireEvent.click(info);
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it("窓の中で i を開いて Escape を押すと、吹き出しだけが閉じて窓は開いたまま", () => {
+    renderPage();
+    const d = openSheet("詳細");
+    fireEvent.click(within(d).getByRole("button", { name: "スコア上限の補足" }));
+    const text = "調整・ラストプレイで狙えるスコアの上限。空欄で既定値（内部上限 3,000,000）";
+    expect(screen.getByText(text)).toBeTruthy();
+    fireEvent.keyDown(within(d).getByLabelText("スコア上限（詳細設定）"), { key: "Escape" });
+    expect(screen.queryByText(text)).toBeNull();
+    expect(screen.getByRole("dialog", { name: "詳細" })).toBeTruthy();
+    fireEvent.keyDown(within(d).getByLabelText("スコア上限（詳細設定）"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("画面に補足を直置きしない（文は i の中だけ）", () => {

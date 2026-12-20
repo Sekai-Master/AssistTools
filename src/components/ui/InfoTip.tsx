@@ -36,14 +36,18 @@ export function InfoTip({
     const onDown = (e: PointerEvent) => {
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
+    // 開いている間の Escape は吹き出しだけを閉じる。窓（useModalA11y）も document で Escape を聞いているので、
+    // 捕獲の段で先に受けて止める（止めないと窓ごと閉じる）
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setOpen(false);
     };
     document.addEventListener("pointerdown", onDown);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
     return () => {
       document.removeEventListener("pointerdown", onDown);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     };
   }, [open]);
 
@@ -54,6 +58,7 @@ export function InfoTip({
         aria-label={label}
         aria-expanded={open}
         aria-controls={open ? popId : undefined}
+        aria-describedby={open ? popId : undefined}
         onClick={() => setOpen((v) => !v)}
         className={cn(
           "hit-44 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-slate-500",

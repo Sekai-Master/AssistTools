@@ -25,6 +25,7 @@ import type { SongForBase } from "./steps/liveAdjust/planView";
 import { JACKET_BASE } from "./assetPaths";
 import { getActiveProfile, type Profile } from "../../lib/profiles";
 import { AnalyzerForm } from "./input/AnalyzerForm";
+import { FOCUS_ID } from "./input/focusIds";
 import { answersError, sameAnswers } from "./input/answers";
 import {
   clearSavedRun,
@@ -147,6 +148,8 @@ export default function PointAnalyzer() {
   const [error, setError] = useState<string | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const scrollOnResult = useRef(false);
+  // 画面を切り替えたあと、どこへフォーカスを送るか（押したボタンは画面から消えるので、読み上げの位置を失わないように）
+  const pendingFocus = useRef<{ id: string; preventScroll?: boolean } | null>(null);
   // 計算実行時に固定した全入力のスナップショット（R6 §6-1）。null は「未計算」。
   const appliedInputs = useRef<AppliedInputs | null>(null);
 
@@ -156,6 +159,13 @@ export default function PointAnalyzer() {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     resultRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
   }, [state]);
+
+  useEffect(() => {
+    const f = pendingFocus.current;
+    if (!f) return;
+    pendingFocus.current = null;
+    document.getElementById(f.id)?.focus({ preventScroll: f.preventScroll });
+  }, [view, state]);
 
   // 致命傷対策: 新しい計算結果が来るたびに Step2 の採択状態を初期化する。
   // 残額が変わった新しい結果に対して古い代替案の index が無言で横滑りするのを防ぐ。
@@ -332,6 +342,8 @@ export default function PointAnalyzer() {
     if (restore) return;
     writeSavedRun({ at, answers: a });
     setCurrentStale(false);
+    // 質問の「決定」から計算したときは押したボタンが消えるので、結果の見出しへ（スクロールは上の effect が行う）
+    if (view === "question") pendingFocus.current = { id: FOCUS_ID.result, preventScroll: true };
     setView("list");
   };
 
@@ -377,6 +389,7 @@ export default function PointAnalyzer() {
     };
     setForm(next);
     if (questionFrom === "list") {
+      pendingFocus.current = { id: FOCUS_ID.lastPlayRow };
       setView("list");
       return;
     }
@@ -393,6 +406,7 @@ export default function PointAnalyzer() {
     setRun(null);
     setError(null);
     setCurrentStale(false);
+    pendingFocus.current = { id: FOCUS_ID.current };
     setView("input");
   };
 
@@ -451,6 +465,7 @@ export default function PointAnalyzer() {
           error={error}
           onBack={() => {
             setError(null);
+            pendingFocus.current = { id: questionFrom === "list" ? FOCUS_ID.lastPlayRow : FOCUS_ID.start };
             setView(questionFrom);
           }}
           onCommit={handleCommitLastPlay}
@@ -476,7 +491,7 @@ export default function PointAnalyzer() {
         {state && (
           <>
             {run && (
-              <h2 className="text-base font-bold text-slate-700">
+              <h2 id={FOCUS_ID.result} tabIndex={-1} className="text-base font-bold text-slate-700 outline-none">
                 {/* 「今回」はこの画面で計算し、そのあと答えを変えていないときだけ。変えたら「前回」に戻る */}
                 {run.fresh && sameAnswers(run.answers, form) ? "今回の結果" : "前回の結果"}（{formatRunAt(run.at)}）
               </h2>

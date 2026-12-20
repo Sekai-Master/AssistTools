@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Field } from "../../../components/ui/Field";
 import { NeuInput } from "../../../components/ui/NeuInput";
 import { NeuButton } from "../../../components/ui/NeuButton";
@@ -77,11 +77,21 @@ export function LastPlayQuestion({
   const [anySong, setAnySong] = useState(initial.anySong);
   const [earnError, setEarnError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // 開始・行から来たとき、押したボタンは画面から消えるので、フォーカスを問いの見出しへ送る（読み上げの位置を失わない）
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
 
   const visibility = lastPlayFieldVisibility(draftMode ?? "none");
   const earnAnySong = draftMode === "earn" && anySong;
   const selectedSong = musics.find((m) => m.id === songId);
 
+  const pickMode = (m: Exclude<LastPlayMode, "none">) => {
+    setDraftMode(m);
+    setEarnError(null);
+  };
   const commit = (mode: LastPlayMode) => onCommit({ mode, finalText, songId, anySong });
   const decide = () => {
     if (draftMode === "earn") {
@@ -131,7 +141,7 @@ export function LastPlayQuestion({
         戻る
       </button>
       <div className="relative flex items-center gap-2">
-        <h2 id={headingId} className="text-base font-bold text-slate-700">
+        <h2 id={headingId} ref={headingRef} tabIndex={-1} className="text-base font-bold text-slate-700 outline-none">
           ラストプレイはどうしますか？
         </h2>
         <InfoTip label="ラストプレイの補足">{earnAnySong ? INFO.headingAnySong : INFO.heading}</InfoTip>
@@ -146,7 +156,7 @@ export function LastPlayQuestion({
           type="button"
           aria-expanded={draftMode === "earn"}
           className={cn(CARD, draftMode === "earn" ? "ring-2 ring-[color:var(--unit-color)]" : "neu-tactile")}
-          onClick={() => setDraftMode("earn")}
+          onClick={() => pickMode("earn")}
         >
           希望Ptを稼ぐ
         </button>
@@ -173,7 +183,10 @@ export function LastPlayQuestion({
                 id="pa-final"
                 inputMode="numeric"
                 value={finalText}
-                onChange={(e) => setFinalText(e.target.value)}
+                onChange={(e) => {
+                  setFinalText(e.target.value);
+                  setEarnError(null);
+                }}
                 placeholder="例: 1005（無ければ0）"
               />
             </Field>
@@ -191,7 +204,7 @@ export function LastPlayQuestion({
             type="button"
             aria-expanded={draftMode === "scoreZero"}
             className={cn(CARD, "pr-16", draftMode === "scoreZero" ? "ring-2 ring-[color:var(--unit-color)]" : "neu-tactile")}
-            onClick={() => setDraftMode("scoreZero")}
+            onClick={() => pickMode("scoreZero")}
           >
             スコア0でクリア
           </button>

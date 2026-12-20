@@ -36,8 +36,30 @@ export function clickableProps(onClick?: () => void) {
  *
  * ★ 入れ子にしてよい（窓の中の「取り込む」の確認など、ダイアログの中にダイアログが開く）。
  *   キー操作は内側のダイアログの中で起きたものを外側が拾わない（Escape で外側まで閉じない）。
- *   背面のスクロールの止め方は、閉じるときに開く前の値へ戻す（内側を閉じても外側の止めを外さない）。
+ *   背面のスクロールの止めは開いている数で数え、最後の 1 つが閉じたときだけ開く前の値へ戻す
+ *   （内側を閉じても外側の止めを外さない。外側と内側が同時に消えても、後始末の順に関係なく戻る）。
  */
+let scrollLocks = 0;
+let unlockedStyle = { overflow: "", paddingRight: "" };
+
+function lockScroll() {
+  if (scrollLocks === 0) {
+    unlockedStyle = { overflow: document.body.style.overflow, paddingRight: document.body.style.paddingRight };
+    // スクロールバーの幅は止める前に測る（止めると消えて 0 になる）。スマホは重なる表示なので 0
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = "hidden";
+    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
+  }
+  scrollLocks += 1;
+}
+
+function unlockScroll() {
+  scrollLocks = Math.max(0, scrollLocks - 1);
+  if (scrollLocks > 0) return;
+  document.body.style.overflow = unlockedStyle.overflow;
+  document.body.style.paddingRight = unlockedStyle.paddingRight;
+}
+
 export function useModalA11y(
   isOpen: boolean,
   onClose: () => void,
@@ -47,12 +69,7 @@ export function useModalA11y(
     if (!isOpen) return;
     const container = containerRef.current;
     const prevFocus = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    const prevPadding = document.body.style.paddingRight;
-    // スクロールバーの幅は止める前に測る（止めると消えて 0 になる）。スマホは重なる表示なので 0
-    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.overflow = "hidden";
-    if (scrollbar > 0) document.body.style.paddingRight = `${scrollbar}px`;
+    lockScroll();
 
     const focusables = (): HTMLElement[] => {
       if (!container) return [];
@@ -98,8 +115,7 @@ export function useModalA11y(
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = prevOverflow;
-      document.body.style.paddingRight = prevPadding;
+      unlockScroll();
       // ★ preventScroll。押した要素は開く時点で見えていたので、戻すときに画面を動かさない。
       //   無いと、下が画面外にはみ出た縦長の要素（更新履歴の告知画像など）で、閉じた瞬間に
       //   その要素を画面内へ送るぶんスクロールが飛ぶ（1280×800 で 293px、2026-11-12 実測）

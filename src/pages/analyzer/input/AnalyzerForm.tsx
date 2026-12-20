@@ -9,6 +9,7 @@ import type { AnalyzerAnswers } from "./answerStorage";
 import { bonusSummary, detailSummary, formatIntAnswer, lastPlaySummary, mySekaiSummary } from "./answers";
 import { BottomSheet } from "./BottomSheet";
 import { BonusField, INFO, MaxScoreField, MySekaiFields, PointsFields, type Patch } from "./fields";
+import { FOCUS_ID } from "./focusIds";
 
 type SheetName = "points" | "bonus" | "mysekai" | "detail";
 
@@ -51,12 +52,14 @@ function SettingRow({ label, value, info, onOpen }: { label: string; value: stri
 
 /** 2 回目以降の答えの一覧の 1 行。押すとその項目だけ直せる。 */
 function AnswerRow({
+  id,
   label,
   onClick,
   numeric,
   dialog = true,
   children,
 }: {
+  id?: string;
   label: string;
   onClick: () => void;
   numeric?: boolean;
@@ -67,6 +70,7 @@ function AnswerRow({
   return (
     <li>
       <button
+        id={id}
         type="button"
         onClick={onClick}
         aria-haspopup={dialog ? "dialog" : undefined}
@@ -130,7 +134,7 @@ export function AnalyzerForm({
   );
 
   const start = (
-    <ActionButton onClick={onStart} disabled={loading} className="w-full text-base">
+    <ActionButton id={FOCUS_ID.start} onClick={onStart} disabled={loading} className="w-full text-base">
       {loading ? "楽曲データ読込中…" : "シミュレーション開始"}
     </ActionButton>
   );
@@ -186,7 +190,7 @@ export function AnalyzerForm({
               <AnswerRow label="マイセカイ" onClick={() => setSheet("mysekai")}>
                 {mySekaiSummary(answers)}
               </AnswerRow>
-              <AnswerRow label="ラストプレイ" dialog={false} onClick={onEditLastPlay}>
+              <AnswerRow id={FOCUS_ID.lastPlayRow} label="ラストプレイ" dialog={false} onClick={onEditLastPlay}>
                 {lastPlaySummary(answers)}
               </AnswerRow>
               <AnswerRow label="詳細" onClick={() => setSheet("detail")}>
