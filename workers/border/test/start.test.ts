@@ -117,6 +117,15 @@ describe('開始の告知を積む（runStart）', () => {
     expect(payload.prev.finals['2000']).toBe(7_234_025)
   })
 
+  // 230 の素材名は event_memories_nig_2026。対応表に無いと「告知の対象外」で飛ばされ、12/21 14:45 に告知が出なかった
+  it('230 25時、ナイトコードで。 Memories（素材名 nig）の告知は積まれる', async () => {
+    const env = await setup({ asset: 'event_memories_nig_2026', name: '25時、ナイトコードで。 Memories' })
+    expect(await runStart(env, START - 30 * M)).toMatchObject({ status: 'queued' })
+    const [post] = await unsentPosts(env.DB, 'x')
+    expect(post.text).toContain('「25時、ナイトコードで。 Memories」')
+    expect(JSON.parse(post.payload as string)).toMatchObject({ kind: 'start', event: { type: 'memories', unit: 'school_refusal' } })
+  })
+
   it('15分前を過ぎてから気づいた回・開始後は積まない', async () => {
     expect(await runStart(await setup(), START - 15 * M)).toEqual({ status: 'idle' })
     expect(await runStart(await setup(), START + 5 * M)).toEqual({ status: 'idle' })
