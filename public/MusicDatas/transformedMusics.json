@@ -18779,6 +18779,33 @@
     "appendPlus": true
   },
   {
+    "id": "778",
+    "title": "キラー（REMIX）",
+    "pronunciation": "きらー りみっくす",
+    "creatorArtistId": 346,
+    "artistName": "夏代孝明 REMIX by cosMo@暴走P",
+    "default": 2372101,
+    "Unit": "2_MMJ",
+    "categories": [
+      "image"
+    ],
+    "publishedAt": 1797832800000,
+    "published": true,
+    "isNewlyWrittenMusic": true,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_778.webp",
+    "music_time": 126.1,
+    "event_rate": 115,
+    "singers": [21],
+    "maxSingers": 1,
+    "dancerCount": 1,
+    "expertLevel": 28,
+    "masterLevel": 33,
+    "appendLevel": 35,
+    "masterNotes": 1570,
+    "masterPlus": true
+  },
+  {
     "id": "782",
     "title": "プシ",
     "pronunciation": "ぷし",
