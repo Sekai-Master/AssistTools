@@ -59,6 +59,8 @@ const MEMORIES_UNIT: Record<string, string> = {
   wds: 'theme_park',
   // 227 Leo/need Memories のマスタの素材名は event_memories_lon_2026（ln ではない。2026-11-24 にマスタで確認。ln も残す）
   lon: 'light_sound',
+  // 230 25時、ナイトコードで。 Memories のマスタの素材名は event_memories_nig_2026（'25' ではない。2026-12-21 15:00 の開始でも告知が出なかったことで判明）
+  nig: 'school_refusal',
   // ★ '25'・vs は推測のまま（マスタにまだ出ていない）。新しい Memories がマスタに入ったら素材名を照合する
   '25': 'school_refusal',
   vs: 'piapro',
