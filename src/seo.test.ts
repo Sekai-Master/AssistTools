@@ -94,7 +94,8 @@ describe("<head> の差し替え（renderHead）", () => {
       "@context": "https://schema.org",
       "@type": "WebSite",
       name: "Sekai-Master",
-      alternateName: ["SekaiMaster", "セカイマスター"],
+      // 末尾のドメインは、Google がサイト名を選ばないときの予備（小文字。site-names の公式手順）
+      alternateName: ["SekaiMaster", "セカイマスター", "sekaimaster.pages.dev"],
       url: "https://sekaimaster.pages.dev/",
     });
     expect(renderHead(html, "/", PAGES["/"])).toBe(html);

@@ -199,7 +199,8 @@ export function websiteJsonLd(): string {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
-    alternateName: [...SITE_ALT_NAMES],
+    // 末尾のドメインは、Google がサイト名を選ばないときの予備。小文字で書く（site-names の公式手順）
+    alternateName: [...SITE_ALT_NAMES, new URL(SITE_URL).host],
     url: `${SITE_URL}/`,
   });
 }
