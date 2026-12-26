@@ -19468,6 +19468,32 @@
     "masterPlus": true
   },
   {
+    "id": "827",
+    "title": "まるで二重振り子のセカイ！",
+    "pronunciation": "まるでにじゅうふりこのせかい",
+    "creatorArtistId": 355,
+    "artistName": "霧四面体",
+    "default": 1172201,
+    "Unit": "0_VS",
+    "categories": [
+      "image"
+    ],
+    "publishedAt": 1798264800000,
+    "published": true,
+    "isNewlyWrittenMusic": false,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_827.webp",
+    "music_time": 140.1,
+    "event_rate": 118,
+    "singers": [21],
+    "maxSingers": 1,
+    "dancerCount": 1,
+    "expertLevel": 31,
+    "masterLevel": 34,
+    "appendLevel": 37,
+    "masterNotes": 1569
+  },
+  {
     "id": "828",
     "title": "プレデター",
     "pronunciation": "ぷれでたー",
