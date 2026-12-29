@@ -19595,5 +19595,30 @@
     "masterLevel": 30,
     "masterNotes": 891,
     "bannerCharacterId": 16
+  },
+  {
+    "id": "856",
+    "title": "BOSS",
+    "pronunciation": "ぼす",
+    "creatorArtistId": 356,
+    "artistName": "NIL",
+    "default": 1172301,
+    "Unit": "0_VS",
+    "categories": [
+      "image"
+    ],
+    "publishedAt": 1798524000000,
+    "published": true,
+    "isNewlyWrittenMusic": false,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_856.webp",
+    "music_time": 112.1,
+    "event_rate": 111,
+    "singers": [26],
+    "maxSingers": 1,
+    "dancerCount": 1,
+    "expertLevel": 24,
+    "masterLevel": 30,
+    "masterNotes": 790
   }
 ]
