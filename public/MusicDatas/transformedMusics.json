@@ -17703,7 +17703,8 @@
     "default": 2769201,
     "Unit": "9_oth",
     "categories": [
-      "mv_3d"
+      "mv_3d",
+      "mv_2d"
     ],
     "publishedAt": 1790694000000,
     "published": true,
@@ -19389,6 +19390,31 @@
     "masterLevel": 34,
     "appendLevel": 37,
     "masterNotes": 1506
+  },
+  {
+    "id": "823",
+    "title": "メンタルチェンソー",
+    "pronunciation": "めんたるちぇんそー",
+    "creatorArtistId": 81,
+    "artistName": "かいりきベア",
+    "default": 1272401,
+    "Unit": "1_L/n",
+    "categories": [
+      "image"
+    ],
+    "publishedAt": 1798610400000,
+    "published": true,
+    "isNewlyWrittenMusic": false,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_823.webp",
+    "music_time": 127.4,
+    "event_rate": 115,
+    "singers": [1, 2, 3, 4, 21],
+    "maxSingers": 5,
+    "dancerCount": 1,
+    "expertLevel": 26,
+    "masterLevel": 30,
+    "masterNotes": 1385
   },
   {
     "id": "824",
