@@ -19596,6 +19596,31 @@
     "masterPlus": true
   },
   {
+    "id": "832",
+    "title": "アイラ",
+    "pronunciation": "あいら",
+    "creatorArtistId": 39,
+    "artistName": "n-buna",
+    "default": 1172601,
+    "Unit": "0_VS",
+    "categories": [
+      "image"
+    ],
+    "publishedAt": 1798783200000,
+    "published": true,
+    "isNewlyWrittenMusic": false,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_832.webp",
+    "music_time": 122.8,
+    "event_rate": 114,
+    "maxSingers": 1,
+    "dancerCount": 1,
+    "expertLevel": 23,
+    "masterLevel": 29,
+    "masterNotes": 1062,
+    "masterPlus": true
+  },
+  {
     "id": "837",
     "title": "ミューテーション",
     "pronunciation": "みゅーてーしょん",
