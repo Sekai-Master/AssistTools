@@ -19417,6 +19417,32 @@
     "masterNotes": 1506
   },
   {
+    "id": "821",
+    "title": "デイバイデイズ",
+    "pronunciation": "でいばいでいず",
+    "creatorArtistId": 28,
+    "artistName": "syudou",
+    "default": 1472701,
+    "Unit": "3_VBS",
+    "categories": [
+      "original"
+    ],
+    "publishedAt": 1798869600000,
+    "published": true,
+    "isNewlyWrittenMusic": false,
+    "isFullLength": false,
+    "jacketLink": "jacket_s_821.webp",
+    "music_time": 131.4,
+    "event_rate": 116,
+    "singers": [9, 10, 11, 12, 21, 25],
+    "maxSingers": 5,
+    "dancerCount": 1,
+    "expertLevel": 26,
+    "masterLevel": 30,
+    "masterNotes": 1266,
+    "masterPlus": true
+  },
+  {
     "id": "823",
     "title": "メンタルチェンソー",
     "pronunciation": "めんたるちぇんそー",
